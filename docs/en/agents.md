@@ -80,3 +80,5 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 ```
 
 Save project.id. Reopen with `prepareWorkspace({ kind: 'managed', root: dataRoot, id })`. The Host can edit project.directory between members. For direct edits to a trusted dirty checkout use `{ kind: 'borrowed', directory: repoRoot }`. Changes immediately affect user files. Private homes under the same UID provide no security boundary. Omit workspace for private projects. Native tool permissions remain separate. Writes can overlap and do not wake peers. Check inventory.projects and reconcile pending resources before reusing the project. Released compute leaves data intact. Never assume a stopped member can export a stable tree or recover its process.
+
+For shared Pi sessions the built-in worker replaces literal project, HOME and client installation prefixes in outgoing request text. This does not prevent a shell tool from disclosing other data. Check other native clients' own context generation before using sensitive checkouts.

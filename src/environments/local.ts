@@ -254,6 +254,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       if (entry.shared) {
         requireValue(entry.binding, 'CONFLICT');
         verifyWorkspace(entry.binding);
+        command = { ...command, env: { ...command.env, ANYSWARM_SHARED_CWD: '1' } };
       }
       return await supervised(lease, entry, command, io, entry.project, options.user);
     },

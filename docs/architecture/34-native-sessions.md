@@ -228,3 +228,9 @@ before each ACP tool request and requires the exact digest in the final
 answer. It exercises the real client against scripted Responses data.
 The regression also sends a tool followed only by `end_turn` and requires
 failure. Neither test requires model credentials.
+
+### Shared project visibility in Pi
+
+Pi can add an absolute cwd section and documentation paths after the Host has assembled NativeInput. For shared commands the local adapter sets ANYSWARM_SHARED_CWD=1. The Pi worker installs an outbound payload hook on its own freshly created runtime for both stream methods. It applies any existing hook first, then projects literal cwd, private HOME and the Pi module package root to relative or symbolic values in serialized request strings. Missing stream methods fail closed before the turn. Private leases keep the original client behavior. Session state, file operations and cwd identity still use the real paths.
+
+The [loopback check](../../test/cutover/native-sessions/loopback.ts) exercises the installed client through a local Responses receiver across a tool reply and resumed turn. It checks the body separately from authentication headers. This projection covers known literal prefixes in the Pi worker. It cannot conceal arbitrary content that trusted shell tools choose to read, encoded values or other independently supplied native clients. Keep credentials out of project files and review provider-bound inputs for other deployments.

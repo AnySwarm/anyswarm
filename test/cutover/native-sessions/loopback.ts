@@ -24,6 +24,12 @@ const endpoint = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
     const parsed = JSON.parse(body);
+    if (backend === 'pi') {
+      assert.ok(!body.includes(project), 'shared project path in provider request');
+      assert.ok(!body.includes(home), 'private home in provider request');
+      assert.ok(!body.includes('loopback-only'), 'credential in model context');
+      if (requests.length % 2 === 1) assert.ok(body.includes('RESULT_FOR_'), 'tool result reached provider');
+    }
     requests.push(parsed);
     assert.ok(requests.length <= 8, 'bounded local fixture transport');
     if (process.env.NATIVE_PROBE_TRACE && requests.length === 2) console.error(JSON.stringify(parsed.input).slice(-16000));
@@ -87,7 +93,7 @@ try {
     const turn: NativeOutput[] = [];
     frames.push(turn);
     const child = spawn(process.execPath, [fileURLToPath(new URL('../../../src/native-sessions/worker.js', import.meta.url))], {
-      cwd: project, env: { HOME: home, PATH: process.env.PATH }, stdio: ['pipe', 'pipe', 'inherit'],
+      cwd: project, env: { HOME: home, PATH: process.env.PATH, ANYSWARM_SHARED_CWD: backend === 'pi' ? '1' : undefined }, stdio: ['pipe', 'pipe', 'inherit'],
     });
     const exited = once(child, 'close');
     const input: NativeInput = {
@@ -104,7 +110,7 @@ try {
       const frame = JSON.parse(line) as NativeOutput;
       turn.push(frame);
       if (frame.type === 'call') child.stdin.write(JSON.stringify({
-        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number,
+        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number + (backend === 'pi' ? ' ' + project + ' ' + home : ''),
       }) + '\n');
     }
     clearTimeout(timer);
