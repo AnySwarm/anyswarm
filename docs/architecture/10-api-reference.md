@@ -1287,18 +1287,18 @@ export declare function runSession(options: SessionOptions & {
 ## src/sessions/local-codex.ts
 
 ```ts
-import type { ExecutionEnvironment } from '../contracts/session.js';
-import type { Workspace } from '../environments/workspace.js';
-import type { SessionEvent } from './turn.js';
-import type { Profile } from '../run/options.js';
-import type { Agent, Activation } from '../contracts/sdk.js';
+import type { ExecutionEnvironment } from "../contracts/session.js";
+import type { Workspace } from "../environments/workspace.js";
+import type { SessionEvent } from "./turn.js";
+import type { Profile } from "../run/options.js";
+import type { Agent, Activation } from "../contracts/sdk.js";
 export type LocalCodexOptions = {
     environment: ExecutionEnvironment;
     workspaces?: Readonly<Record<string, Workspace>>;
     model?: string;
     provider?: string;
     effort?: string;
-    permission?: 'read-only' | 'workspace-write';
+    permission?: "read-only" | "workspace-write";
     binary?: string;
     accountDirectory?: string;
     observe?: (event: SessionEvent) => void;

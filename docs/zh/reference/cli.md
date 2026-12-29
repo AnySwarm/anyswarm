@@ -15,3 +15,26 @@ anyswarm verify <record.json>
 ```
 
 报告缺少 `execution`、`resources`、`artifacts` 或 `unresolved` 时，无法通过 `verify`。证据缺失会得到 `inconclusive`，有确凿矛盾时得到 `violated`。两种情况的退出码都是 1。
+
+
+## 后台团队控制（开发候选包）
+
+`anyswarm swarm <start|create|list|inspect|spawn|send|interrupt|stop|close>` 和 `anyswarm swarm mcp` 共用输入、校验和回执。普通 stdout 为 JSON。完整流程见[后台团队指南](../live-swarm.md)。start/create 必须给出 goal 和有限 timeMs（最长24小时）；默认4个初始成员、最多6成员、4个 active turn、单 turn30分钟、4096 activations、128队列。create 默认零成员。小于4的显式成员上限也会降低未指定的初始/并发默认值。token上限不支持。
+
+| 旧入口或环境 | 候选包兼容与迁移 |
+| --- | --- |
+| 0.7 的九个 swarm MCP 工具 | 工具名保留；协议、launch回执、项目身份和revision规则更新。重装0.2.0插件；不接管0.7私有live状态。 |
+| serve、host、旧 worker/control aliases | 不提供旧别名；使用 swarm mcp 和九个明确动作。用旧二进制先结束旧Run。 |
+| inspect record / verify record | 继续是离线分析，不重连live owner。后台查询使用 swarm inspect。 |
+| run / recover module | 保留前台Program合同；动态交互Run不支持透明Host恢复。 |
+| 插件升级/卸载 | codex plugin remove anyswarm@anyswarm-local；需要时另行删除marketplace。重新安装候选包，在后续会话激活；当前会话在宿主允许时用CLI。 |
+| 本地登录 | 引用已有ChatGPT账户，不需要额外API key；可明确账户、binary、provider/model。API-only配置不算登录验收。 |
+| Worktree与managed | 同一Git worktree子目录共享发现，兄弟worktree分开。managed只导入一次，成员退出仍保留，删除前核查writer和资源。 |
+| Pi、DSH worker | 通过现有Profile与显式受信任deployment使用；无Codex steer时排下一turn。 |
+| Claude Code、Orca caller | 宿主支持监督时可通过CLI/MCP调用；不声称新增专属集成。 |
+| OpenSandbox与远程worker | 维持已配置部署合同；不转交本地账户、不跨机器接管owner、不降级隔离。 |
+| Linux/macOS | Linux需要procfs/pidfd/Python；macOS监督、登录与清理仍是未验收发布门槛。 |
+
+--codex-binary、--account-directory、--deployment 仅受信任CLI可配置，不对模型MCP参数开放。deployment导出 profile({environment,project,observe,command,row,signal})，必须遵守批准的环境和取消边界。不要加载不受信任模块。owner在准备返回后再次核查取消/到期。
+
+常见错误：CONFLICT、AMBIGUOUS、DENIED、FULL、WRITERS_UNCERTAIN、MISSING_LOGIN、UNSUPPORTED、BACKGROUND_UNAVAILABLE、OWNER_UNREACHABLE。endpoint身份或协议不匹配时先拒绝再发送任务数据；不重放未知副作用。pending、session-open、turn settled与成功查询均不是业务验证通过。

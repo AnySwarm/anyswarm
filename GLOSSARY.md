@@ -41,3 +41,12 @@ A **Swarm** is a system of members sharing one or more media. A human is optiona
 | Quiescent | No eligible work right now. A business completion decision is still required. |
 
 See the [execution manual](docs/architecture/30-swarm-program.md) and [migration decisions](docs/architecture/31-program-cutover.md).
+
+
+## Live control terms
+
+- **Launch**: a project/request reservation made before a background owner forks. It has its original deadline and becomes associated with a real Run only after allocation.
+- **Owner**: the local process holding one interactive Run's existing Host/Handle. CLI and MCP are reconnectable clients, not schedulers.
+- **Goal revision**: the versioned shared instruction. A member's admitted revision, confirmed settlement and independently checked outcome are distinct.
+- **Redirect**: withdrawal of obsolete queued work and a writer fence before any conflicting replacement. It never undoes existing files.
+- **Continuation evidence**: an ordinary shared file changed after a completed round; its hash proves change, while task correctness needs an independent check.

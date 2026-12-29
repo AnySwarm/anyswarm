@@ -92,3 +92,6 @@ For shared Pi sessions the built-in worker replaces literal project, private HOM
 A borrowed directory recognized as managed uses its original writer lock. Shared Codex sessions using an explicit Responses route project known location prefixes after the client assembles each request. Codex and ACP children inherit the member’s temporary directory. Retry pending cleanup with reconcile before starting a successor.
 
 Rebuild the Docker relay image with the current SDK for long commands. Heartbeats keep quiet tasks connected without changing their deadline. If a container exits, the Host verifies ownership and terminal state before release. A missing network before creation can be corrected and retried in a new Run after cleanup. Retain registries for any unresolved requests.
+
+
+Local signed-in Codex uses `localCodexProfile` on a trusted local Environment. It references the selected account in place, verifies the actual sandbox, declines approvals and never forwards credentials to Docker. See [the live guide](live-swarm.md) for provider/model selection and shared same-UID boundaries.

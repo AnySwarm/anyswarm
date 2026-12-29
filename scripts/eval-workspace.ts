@@ -14,6 +14,7 @@ import {
   type WorkspaceCost,
 } from '@anyswarm/core/sessions';
 import { WorkspaceCohort } from './workspace-cohort.js';
+import {nativeProbe} from './workspace-native.js';
 import { workload, revision } from './workspace-input.js';
 
 const image = process.env.ENVIRONMENT_PROBE_IMAGE;
@@ -73,6 +74,8 @@ for (const n of sizes)
     const leases = join(root, 'leases'),
       managedRoot = join(root, 'data');
     const remote = mode === 'docker';
+    const nativeBinary=remote?process.env.WORKSPACE_DOCKER_CODEX:process.env.WORKSPACE_NATIVE_CODEX;
+    const worker=nativeBinary?nativeProbe(nativeBinary):command;
     let totals = count();
     const meter = (key: WorkspaceCost, amount: number) => {
       totals[key] += amount;
@@ -97,6 +100,7 @@ for (const n of sizes)
       const prepared = { ...totals },
         prepMs = now() - start;
       let firstMs = Infinity,
+        transportAcceptedMs = Infinity,
         cleanupMs = 0,
         peakBytes = 0,
         peak = 0,
@@ -118,12 +122,14 @@ for (const n of sizes)
               environment
                 .execute(
                   lease,
-                  { command: remote ? '/usr/bin/node' : process.execPath, args: ['-e', command] },
+                  { command: remote ? '/usr/bin/node' : process.execPath, args: ['-e', worker] },
                   {
                     input: 'check',
                     signal,
                     async onLine(line) {
+                      if(line==='project-ready'){firstMs=Math.min(firstMs,now()-start);return;}
                       assert.equal(line, 'ready');
+                      transportAcceptedMs=Math.min(transportAcceptedMs,now()-start);
                       firstMs = Math.min(firstMs, now() - start);
                       if (++ready === cohort) barrier.resolve();
                       await barrier.promise;
@@ -177,6 +183,10 @@ for (const n of sizes)
       assert.equal(totals.seed, trial === 'cold' && ['managed', 'docker'].includes(mode) ? 1 : 0);
       assert.equal(totals.checkout, project ? 0 : n);
       await waitForAccounting();
+      const handoffStart=now();
+      assert.ok(readFileSync(join(project?.directory??seed.directory,'src/run/swarm.ts'),'utf8').includes('planSwarm'));
+      const handoffMs=now()-handoffStart;
+      assert.deepEqual(JSON.parse(readFileSync(join(base,'pending.json'),'utf8')),[]);
       const result = {
         mode,
         n,
@@ -186,6 +196,13 @@ for (const n of sizes)
         staged: n > peak,
         prepMs: Math.round(prepMs),
         firstMs: Math.round(firstMs),
+        scriptedTransportAcceptedMs:Math.round(transportAcceptedMs),
+        nativeTurnAcceptedMs:nativeBinary?Math.round(transportAcceptedMs):null,
+        nativeTurnAcceptance:nativeBinary?'actual Codex turn/start ACK with private loopback stub; protocol-only, zero inference':'unverified: cohort uses a scripted Environment transport, no native model client',
+        controlLatencyMs:null,
+        controlLatencyEvidence:process.env.SWARM_CONTROL_METRICS?JSON.parse(readFileSync(process.env.SWARM_CONTROL_METRICS,'utf8')):null,
+        handoffMs:Math.round(handoffMs),
+        cleanupVerified:true,
         hostPeakAllocatedBytes: peakBytes,
         storageScope:
           'Host input, Git metadata, leases and project only. Excludes Docker engine storage and container tmpfs.',

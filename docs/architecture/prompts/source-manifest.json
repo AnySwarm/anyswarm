@@ -1333,7 +1333,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "1c3d050f4ddc1f7b10c36ee64fe94f659f67c6a0931038c35c07bc0decff575c"
+    "sha256": "9a19e108d3cabd940fee58355251e4d3d7c7b96c39a179d37c6cf9c33402d0f0"
   },
   {
     "path": "examples/swarm-program/workspace/index.ts",
@@ -1352,6 +1352,14 @@
       "08-prompts.md"
     ],
     "sha256": "4db7cb6eb3f873dcb68dfa5db296ff140d4599a6198d185de8f25764048405ae"
+  },
+  {
+    "path": "src/cli/swarm/prompts.ts",
+    "chapters": [
+      "38-live-control.md",
+      "08-prompts.md"
+    ],
+    "sha256": "ae295a8ef7effa07526dea77498508ed262a6df7f381435a7c53d3051037cbd4"
   },
   {
     "path": "src/codex/index.ts",
@@ -1436,7 +1444,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "bd46d4cac46a53999298c2e513106a4e75c7cde0320fba6db9b51c15ba57f168"
+    "sha256": "d9ecbe618a8ce0d1b5572fca34e6988f1e45dedf79c830302966fbd849718262"
   },
   {
     "path": "src/native-sessions/local-codex.ts",
@@ -1445,7 +1453,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "d4e4fc00e4b6562f72300ac90cde53a3ffa53c83b59dee92d0d35d8df512d7fa"
+    "sha256": "d80ebcdcc46b5fe0da87febb0dde88984d7c69eaf9508c793ed43a724d1d97b1"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -1542,7 +1550,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "098372a9ff680731df48f61f95b4722bd5053402346b082efaa29be3105956e9"
+    "sha256": "6dea178bf1f716342a3a811fb206e82a6411bd4fb68431e5d3ba1d495eaf051f"
   },
   {
     "path": "src/sessions/tools.ts",
@@ -1559,5 +1567,13 @@
       "08-prompts.md"
     ],
     "sha256": "642b0f080fa77e608989a907aef9fa968bcd69099372a712ba8dc4e208f9300f"
+  },
+  {
+    "path": "plugins/anyswarm/skills/swarm/SKILL.md",
+    "chapters": [
+      "08-prompts.md",
+      "38-live-control.md"
+    ],
+    "sha256": "14686bf3975da8d604a053c17f8df042851dd1dc8f0d175e86a03c1abcac4be1"
   }
 ]

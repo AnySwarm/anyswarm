@@ -191,7 +191,7 @@ export class RpcProcess {
         const entry = this.responses.get(frame.id);
         if (entry) {
           this.responses.delete(frame.id);
-          if (frame.error !== undefined) entry.reject(Error('UNAVAILABLE'));
+          if (frame.error !== undefined) entry.reject(Object.assign(Error('UNAVAILABLE'),{rpcCode:typeof object(frame.error).code==='number'?object(frame.error).code:undefined}));
           else entry.resolve(frame.result);
         }
       }

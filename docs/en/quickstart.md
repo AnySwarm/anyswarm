@@ -5,6 +5,8 @@ section: PROGRAM SDK
 order: 2
 ---
 
+To launch peers from your current conversation, start with [the live Codex guide](live-swarm.md). The example below remains the no-model SDK author path.
+
 Use the repository root and Node.js 22.19+. No provider or credentials are needed. Choose a new record filename per run. The installed package for a historical release has different commands.
 
 ```sh
