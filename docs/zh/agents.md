@@ -88,3 +88,5 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 仅支持同机 Linux Docker 默认 Unix 套接字，宿主和容器命令用户的 UID、GID 均为 1000。租约目录与托管根目录分开，使用带新版 relay 的镜像。每个容器仅将共享数据挂载到 /project，HOME、/tmp 和 /workspace 互相独立。不要把凭据、Git 管理目录放进共享树。并发写入可能冲突。成员全部退出后 Host 仍可读写 project.directory，数据保留不会恢复已销毁的进程。确认资源已释放且没有新 Run 后，再备份并按 ID 删除目标项目。借用目录仅支持本地进程，OpenSandbox 仍使用私有项目。
 
 共享项目中的内置 Pi 会话会替换请求文本中的项目目录、私有 HOME、操作系统账户主目录和客户端安装目录前缀。Shell 工具仍可能主动读取其他信息。使用敏感工作树之前，还应检查其他原生客户端自行添加的上下文。
+
+借用已识别的托管项目目录时仍使用原写入锁。共享 Codex 会话使用显式 Responses 路由时，在客户端组装请求后替换已知的目录前缀。Codex 和 ACP 子进程继承成员的临时目录。清理未完成时，先用 reconcile 重试，再启动下一次运行。
