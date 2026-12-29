@@ -2038,7 +2038,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "d75e0ee526d928477a12dbeaf05e88522b6cf42fdac1340e94cba656fd86a30b"
+    "sha256": "98d902c478be76ebd96da87c23435b2589d6990c74e565d24e3848c7f2a95a0a"
   },
   {
     "path": "npm-shrinkwrap.json",
@@ -2052,7 +2052,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "5a06e487601645412bcb9a4fecf34f8d33c78e3cf84176f76c73ce327928dcf2"
+    "sha256": "a76bf5363e8feab01ef21c20ddf6463f8346a254b1e2c212f6ef35adf35914ad"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -2074,6 +2074,13 @@
       "31-program-cutover.md"
     ],
     "sha256": "b58829df1954f2dbb94a7fcf77ce5d3e29a7e38331fd34203a06ac2020b1e89b"
+  },
+  {
+    "path": "scripts/eval-workspace.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "6eea4c78e4cf9d3a9ad97bb021f6f25cb264fa6ae83854b6193b8d40c85e76f1"
   },
   {
     "path": "scripts/fidelity-ci.ts",
@@ -2136,7 +2143,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "94f1879077322bcf9a6c6a89ae30a881e9b91434ddad9bffcd65400f0f723749"
+    "sha256": "dc92dd70ca9c53726bc62d6fb7076668a9368a3a39b37ee8d8d1bb4147e44a71"
   },
   {
     "path": "src/adapters/index.ts",

@@ -30,7 +30,7 @@ export function deployment(root: string, image?: string) {
     : localWorktree({ root: leases });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, path, goal] = process.argv.slice(2);
   function required(key: string) {
     const value = process.env[key];

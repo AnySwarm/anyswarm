@@ -1,0 +1,194 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { availableParallelism } from 'node:os';
+import { randomUUID } from 'node:crypto';
+import {
+  localWorktree,
+  dockerEnvironment,
+  prepareWorkspace,
+  type Workspace,
+  type WorkspaceCost,
+} from '@anyswarm/core/sessions';
+import type { Lease } from '../src/contracts/ports.js';
+import { workload, revision } from './workspace-input.js';
+
+const image = process.env.ENVIRONMENT_PROBE_IMAGE;
+assert.ok(image, 'Set ENVIRONMENT_PROBE_IMAGE to the local relay image');
+const [flag, value] = process.argv.slice(2);
+const sizes = value?.split(',').map(Number);
+assert.ok(
+  flag === '--members' && sizes?.every(n => Number.isInteger(n) && n >= 1 && n <= 16),
+  'Expected --members 1,4,16',
+);
+const parent = resolve(process.env.WORKSPACE_EVIDENCE ?? 'experiments/workspace');
+mkdirSync(parent, { recursive: true, mode: 0o700 });
+const base = mkdtempSync(join(parent, 'trial-'));
+const seed = workload(base);
+const count = () => ({ prepare: 0, seed: 0, seedBytes: 0, checkout: 0, treeWalk: 0 });
+const limit = (name: string) => readFileSync('/sys/fs/cgroup/' + name, 'utf8').trim();
+const run = (cmd: string, ...args: string[]) =>
+  execFileSync(cmd, args, { encoding: 'utf8', timeout: 30000 }).trim();
+const bytes = (path: string) => Number(run('du', '-s', '-B1', path).split(/\s/)[0]);
+const values: object[] = [];
+const host = {
+  parallelism: availableParallelism(),
+  cpu: limit('cpu.max'),
+  memory: limit('memory.max'),
+  pids: limit('pids.max'),
+};
+console.log(JSON.stringify({ host, revision, files: seed.files.length, image, simultaneousLimit: 4 }));
+const now = () => performance.now();
+const command = `
+const fs=require('fs'),r=require('readline').createInterface({input:process.stdin});
+r.on('line',line=>{
+ if(line==='go'){r.close();process.stdin.destroy();return}
+ if(!fs.readFileSync('src/run/swarm.ts','utf8').includes('planSwarm'))process.exit(1);
+ console.log('ready');
+});`;
+for (const n of sizes)
+  for (const mode of ['private', 'borrowed', 'managed', 'docker']) {
+    const root = join(base, mode + '-' + n);
+    mkdirSync(root, { mode: 0o700 });
+    const leases = join(root, 'leases'),
+      managedRoot = join(root, 'data');
+    const remote = mode === 'docker';
+    let totals = count();
+    const meter = (key: WorkspaceCost, amount: number) => {
+      totals[key] += amount;
+    };
+    let project: Workspace | undefined;
+    const environment: import('@anyswarm/core/sessions').ExecutionEnvironment = remote
+      ? dockerEnvironment({ root: leases, image, managedRoot })
+      : localWorktree({ root: leases, repository: seed.directory, revision, meter });
+    const provider = environment.provider;
+    const inventory = () => bytes(root) + bytes(seed.directory);
+    for (const trial of ['cold', 'warm']) {
+      totals = count();
+      const before = inventory(),
+        start = now();
+      if (!project && mode !== 'private')
+        project = await prepareWorkspace(
+          mode === 'borrowed'
+            ? { kind: 'borrowed', directory: seed.directory, meter }
+            : { kind: 'managed', root: managedRoot, seed, meter },
+        );
+      const prepared = { ...totals },
+        prepMs = now() - start;
+      let firstMs = Infinity,
+        cleanupMs = 0,
+        peakBytes = 0,
+        peak = 0,
+        peakCommands = 0;
+      const runId = randomUUID(),
+        containers: string[] = [];
+      for (let offset = 0; offset < n; offset += 4) {
+        const cohort = Math.min(4, n - offset);
+        const signal = AbortSignal.timeout(120000);
+        const live: Lease[] = [];
+        const barrier = Promise.withResolvers<void>();
+        signal.addEventListener('abort', () => barrier.resolve(), { once: true });
+        try {
+          const allocations = await Promise.allSettled(
+            Array.from({ length: cohort }, async (_, i) => {
+              const agent = {
+                kind: 'agent' as const,
+                run: runId,
+                generation: 1,
+                id: 'member-' + (offset + i),
+              };
+              const request = { requestId: randomUUID() };
+              const lease = project
+                ? await provider.allocateInWorkspace!(agent, request, signal, project)
+                : await provider.allocate(agent, request, signal);
+              live.push(lease);
+            }),
+          );
+          for (const result of allocations) if (result.status === 'rejected') throw result.reason;
+          peak = Math.max(peak, live.length);
+          let ready = 0;
+          const states = await Promise.all(
+            live.map(lease =>
+              environment
+                .execute(
+                  lease,
+                  { command: remote ? '/usr/bin/node' : process.execPath, args: ['-e', command] },
+                  {
+                    input: 'check',
+                    signal,
+                    async onLine(line) {
+                      assert.equal(line, 'ready');
+                      firstMs = Math.min(firstMs, now() - start);
+                      if (++ready === cohort) barrier.resolve();
+                      await barrier.promise;
+                      return 'go';
+                    },
+                  },
+                )
+                .finally(() => {
+                  if (ready < cohort) barrier.resolve();
+                }),
+            ),
+          );
+          assert.ok(states.every(state => state === 'settled') && ready === cohort);
+          peakCommands = Math.max(peakCommands, ready);
+          if (remote) {
+            const found = live.map(l =>
+              run(
+                'docker',
+                'ps',
+                '-q',
+                '--no-trunc',
+                '--filter',
+                'label=anyswarm.environment=' + l.resourceKey,
+              ),
+            );
+            assert.equal(new Set(found).size, cohort);
+            const mounts = JSON.parse(run('docker', 'inspect', ...found));
+            for (const info of mounts) {
+              assert.ok(
+                info.State.Running &&
+                  info.Mounts.length === 1 &&
+                  info.Mounts[0].Source === project!.directory &&
+                  info.Mounts[0].Destination === '/project' &&
+                  info.Mounts[0].RW,
+              );
+            }
+            containers.push(...found);
+          }
+          peakBytes = Math.max(peakBytes, inventory() - before);
+        } finally {
+          barrier.resolve();
+          const release = now();
+          for (const lease of live)
+            assert.equal(await provider.release(lease, { requestId: randomUUID() }), 'released');
+          cleanupMs += now() - release;
+        }
+      }
+      const extra = { ...totals };
+      for (const key of Object.keys(extra) as WorkspaceCost[]) extra[key] -= prepared[key];
+      if (project) assert.deepEqual(extra, count());
+      assert.equal(totals.seed, trial === 'cold' && ['managed', 'docker'].includes(mode) ? 1 : 0);
+      assert.equal(totals.checkout, project ? 0 : n);
+      const result = {
+        mode,
+        n,
+        trial,
+        peak,
+        peakCommands,
+        staged: n > peak,
+        prepMs: Math.round(prepMs),
+        firstMs: Math.round(firstMs),
+        peakBytes,
+        cleanupMs: Math.round(cleanupMs),
+        retainedBytes: inventory() - before,
+        totals,
+        extra,
+        containers: containers.length,
+      };
+      values.push({ ...result, containerIds: containers });
+      console.log(JSON.stringify(result));
+      writeFileSync(join(base, 'trials.json'), JSON.stringify({ host, revision, image, values }));
+    }
+  }

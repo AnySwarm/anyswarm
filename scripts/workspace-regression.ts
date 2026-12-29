@@ -147,7 +147,7 @@ export async function scripted(root: string, project: Workspace, image?: string)
     }),
   );
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const image = process.env.ENVIRONMENT_PROBE_IMAGE;
   assert.ok(image);
   const base = resolve(process.argv[2]);
