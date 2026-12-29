@@ -146,11 +146,14 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
     try {
       value = JSON.parse(await docker(['network', 'inspect', network]))[0];
     } catch (error) {
-      if (
-        String((error as { stderr?: string }).stderr ?? '')
-          .toLowerCase()
-          .includes('no such')
-      )
+      // A sibling can remove the last container and bridge while this
+      // release is still confirming its container is gone. Only the named
+      // network's absence is evidence, never a missing daemon socket.
+      const message = String((error as { stderr?: string }).stderr ?? '')
+        .trim()
+        .replace(/^error(?: response from daemon)?: /i, '')
+        .toLowerCase();
+      if (message === 'no such network: ' + network || message === 'network ' + network + ' not found')
         return;
       throw error;
     }

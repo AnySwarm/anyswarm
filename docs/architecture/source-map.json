@@ -2317,7 +2317,14 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "a0b6f2b68cda807eb3d2110456eb2284b9145020e8f11ebd2b8309291289f298"
+    "sha256": "9ca5c745f611bbbe26b05f68db1f891912d2c8ca61cbd071d5e8d4e6ba9b772b"
+  },
+  {
+    "path": "src/cli/swarm/files.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "fb4851837f860e4f24f3c240daeb2e1e0d66467c33b9d0455dfd11e72a29e395"
   },
   {
     "path": "src/cli/swarm/mcp.ts",
@@ -2374,7 +2381,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "12655385ba734d6b84f03527851a32a485a083cfe979584549554f168a1945f1"
+    "sha256": "964d937974d72498488e3bed97868c0d21cef5ff8aef22030b21c9cc5987fc32"
   },
   {
     "path": "src/codex/index.ts",
@@ -2597,7 +2604,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "5ce293024ad098ca4f9e90d0fda765fe80c1d2a01982487695607db43184f43f"
+    "sha256": "c7c129acbd8cc4fae8a3f3b409d211afb4d2e98c9727750b5bd55abd4030bf49"
   },
   {
     "path": "src/environments/index.ts",
