@@ -2054,21 +2054,21 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "a76bf5363e8feab01ef21c20ddf6463f8346a254b1e2c212f6ef35adf35914ad"
+    "sha256": "3b40d86fda0cedb412e2f4fa6aa35581189dab633ebce17abe6a46b8aaca5f82"
   },
   {
     "path": "scripts/anyswarm.ts",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "d8efa1861ab042ccf4d03aa91adff12f1aa650bca78970497b40c782b01e8779"
+    "sha256": "64e606d177d863b2c1dfc4387dfa6e333630348d17b0bad25392ff22e562e873"
   },
   {
     "path": "scripts/architecture.ts",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "075893aabc268ee2279d36cb7791d480887ac909e6ed1d24b483e80fbf47e3fc"
+    "sha256": "0f3fa39f1d2b4795784cfe02aa49383ae7f52a8758db2edf00ccc8414f30b5e1"
   },
   {
     "path": "scripts/build.ts",
@@ -2125,6 +2125,13 @@
       "31-program-cutover.md"
     ],
     "sha256": "179a081edce3918e909fb7e1987b7c733db40194f30c741beab4f382332d1e8e"
+  },
+  {
+    "path": "scripts/swarm-long.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "6cdcda36e5fcafd39af851564b331d4eefc530dbb0a3ef64b200346a91d0aed7"
   },
   {
     "path": "scripts/test-focused.ts",
@@ -2213,6 +2220,69 @@
       "30-swarm-program.md"
     ],
     "sha256": "595d4fd0bebec2f896f2387985a42f30df6bec6fe6a003f43fd448e759fca455"
+  },
+  {
+    "path": "src/cli/swarm/cli.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "cfd8e417336bc80ad3cbf7394cd654f9c3edeb3c656b2ac7432614d7733be262"
+  },
+  {
+    "path": "src/cli/swarm/client.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "cd87d3bded652d832c76fd50ea04f2af9080b63f9eb3b50cecefb1ac77fa59a0"
+  },
+  {
+    "path": "src/cli/swarm/contracts.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "364139059b73f1d085a17fc442825a8b9e7ef933e2733231321fdebf92d993cd"
+  },
+  {
+    "path": "src/cli/swarm/deployment.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "7ed255c4c1256c42a645de9984081c80e479ab822c5b2d34a37b2b71e9c643dc"
+  },
+  {
+    "path": "src/cli/swarm/mcp.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "cc3f978d2d773b5c2705e16435e8cb5de1a2741c4d4340931fd5976e483d1565"
+  },
+  {
+    "path": "src/cli/swarm/owner.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "464b9710bbfff8e61175bf773d8a86817b2eaa80d2f12aa95ed42bafcff1a45f"
+  },
+  {
+    "path": "src/cli/swarm/program.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "2b79f6ae2589052480585c669353b7e3563c61d5776829f10b484470e70c6a47"
+  },
+  {
+    "path": "src/cli/swarm/store.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "4e0c442473453efacebdf188c6de96cdf97d9b34c845369ca9ebaf9b6a079ef0"
+  },
+  {
+    "path": "src/cli/swarm/validate.ts",
+    "chapters": [
+      "38-live-control.md"
+    ],
+    "sha256": "0b9f8776355ed63d8e998639ef275dc9a1bafdca41aa160e6253b23c513b08f5"
   },
   {
     "path": "src/codex/index.ts",
@@ -2669,6 +2739,14 @@
       "08-prompts.md"
     ],
     "sha256": "f2ec5d950d0ab0be23c6861e165b12f5df5def3b5269327bc377e9adde786ce6"
+  },
+  {
+    "path": "src/sessions/local-codex.ts",
+    "chapters": [
+      "32-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "54795698088a9a989c3aa7da829dcf5e33bd966f49894e1c2fdd472ee206a2fb"
   },
   {
     "path": "src/sessions/tools.ts",

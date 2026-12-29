@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Add a live Swarm control owner, retryable CLI and MCP commands, goal revisions and project discovery. A scripted deployment supports deterministic reconnect and long-run checks.
+
 - Opt into one live managed project across isolated same-host Linux Docker members. The relay checks the mounted directory and non-root access before the first command. See the [four-peer example](examples/swarm-program/workspace/README.md).
 
 - Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Project inventory records pending writers and retained data. Shared Pi sessions redact known project and home prefixes in provider inputs, including paths from shell tool results.

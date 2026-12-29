@@ -1,0 +1,54 @@
+import {createServer} from 'node:http';
+import {timingSafeEqual} from 'node:crypto';
+import {once} from 'node:events';
+import {ControlStore,projectIdentity} from './store.js';
+import {InteractiveRun} from './program.js';
+import {deployment} from './deployment.js';
+import {proof} from './client.js';
+import {validate} from './validate.js';
+import {requireValue,type Command} from './contracts.js';
+async function main(){
+ const [root,id]=process.argv.slice(2);const store=new ControlStore(root);const row=store.row(id);
+ if(!store.claim(id,process.pid)){store.close();return;}
+ requireValue(projectIdentity(row.directory).identity===row.project,'CONFLICT');
+ const command=JSON.parse(row.config) as Command;
+ const run=new InteractiveRun(row,store,command);
+ let finishing=false;
+ const server=createServer(async(req,res)=>{
+  const json=(body:unknown)=>res.writeHead(200,{'content-type':'application/json'}).end(JSON.stringify(body));
+  try{
+   const url=new URL(req.url!,'http://127.0.0.1');
+   if(req.method==='GET'&&url.pathname==='/challenge'){
+    const nonce=url.searchParams.get('nonce');requireValue(nonce&&nonce.length<=160);return json({protocol:1,launch:id,project:row.project,proof:proof(row.token,nonce)});
+   }
+   const actual=Buffer.from(String(req.headers['x-anyswarm-control']??'')),expected=Buffer.from(row.token);
+   requireValue(actual.length===expected.length&&timingSafeEqual(actual,expected),'DENIED');
+   requireValue(req.method==='POST'&&url.pathname==='/command');
+   let body='';for await(const part of req){body+=part;requireValue(Buffer.byteLength(body)<=65536,'FULL');}
+   const c=validate(JSON.parse(body),false);
+   if(['start','create'].includes(c.action))return json({error:'CONFLICT'});
+   if(['inspect','list'].includes(c.action))return json(run.snapshot(c));
+   const previous=store.command(id,c);
+   if(previous.existing)return json({requestId:c.requestId,status:previous.state,result:previous.result});
+   const pending=run.action(c).then(result=>store.finish(id,c.requestId!,result),error=>store.finish(id,c.requestId!,{error:(error as {code?:string}).code??'UNAVAILABLE'}));
+   void pending.catch(()=>{});
+   // Mutation admission is queryable without waiting for a turn or slow allocation.
+   return json({requestId:c.requestId,status:'pending',launch:id,run:run.view.run});
+  }catch(error){json({error:(error as {code?:string}).code??'UNAVAILABLE'});}
+ });
+ server.requestTimeout=5000;server.listen(0,'127.0.0.1');await once(server,'listening');
+ const address=server.address();requireValue(address&&typeof address!=='string');store.endpoint(id,address.port);
+ const stop=()=>{if(finishing)return;void run.action({action:'close',requestId:'signal'}).catch(()=>{});};
+ process.on('SIGINT',stop);process.on('SIGTERM',stop);
+ let timer:NodeJS.Timeout|undefined;
+ try{
+  const config=await deployment(row,command,store.files(id).root,event=>run.observe(event as never));
+  await run.start(config.profile,config.directory,config.projectId);
+ }catch(error){run.view.status='closed';run.view.reason=(error as {code?:string}).code??'UNAVAILABLE';store.update(id,run.view);}
+ finally{
+  finishing=true;
+  // Allow a fresh client to obtain the final receipt before the owner exits.
+  timer=setTimeout(()=>{server.closeAllConnections();server.close();store.close();},1000);
+ }
+}
+void main().catch(()=>{process.exitCode=1;});

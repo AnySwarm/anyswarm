@@ -1,0 +1,9 @@
+# 38. Interactive Run ownership
+
+The live CLI owns one background Host per Run. A private versioned SQLite registry reserves the launch request before forking. Project identity uses the verified Git worktree root and directory identity. Identical project/request/payload retries return the original receipt and deadline. Different payloads conflict. The launch ID identifies preparation. A Run ID appears only after the Host creates it.
+
+The owner opens an authenticated loopback server before preparing members. The client checks a fresh challenge proof, project identity, launch ID and protocol before submitting task data. CLI and MCP share validation and mutation receipts. Each mutation is recorded before dispatch and remains queryable across retries. Inspection can return a final private snapshot after owner exit. An unreachable owner provides a read-only snapshot and never replays member work.
+
+The built-in Policy keeps membership and turn admission on the existing Host. It handles failed and interrupted turns explicitly. A bounded command queue runs through serialized events. Close and exact-activation interruption use the Handle independently of that queue. Goal revisions are checked before broadcast. Busy transports without steering queue one newest note. Scope withdrawal retires the exact member and waits for writer confirmation before replacement. The initial implementation uses ordinary FreeSwarm prompts. Continued work requires checkable evidence and pauses after two rounds without change.
+
+The state root holds private goal, receipts and bounded summary data outside the project. The project contains an atomic shared goal file. No credentials are placed in that tree. Persisted files use owner-only modes. Record failures request stop and retain uncertain cleanup. Native processes use the selected environment and its writer supervision. Destroyed owners cannot restore in-process Policy state.

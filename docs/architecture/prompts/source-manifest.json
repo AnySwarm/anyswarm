@@ -1510,6 +1510,14 @@
     "sha256": "f2ec5d950d0ab0be23c6861e165b12f5df5def3b5269327bc377e9adde786ce6"
   },
   {
+    "path": "src/sessions/local-codex.ts",
+    "chapters": [
+      "32-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "54795698088a9a989c3aa7da829dcf5e33bd966f49894e1c2fdd472ee206a2fb"
+  },
+  {
     "path": "src/sessions/tools.ts",
     "chapters": [
       "32-sessions.md",

@@ -1,0 +1,121 @@
+import {createHash,randomUUID} from 'node:crypto';
+import {readFileSync,writeFileSync,renameSync} from 'node:fs';
+import {join} from 'node:path';
+import {startSwarm,type SwarmHandle} from '../../run/index.js';
+import type {Profile} from '../../run/options.js';
+import type {Member,Swarm,Turn} from '../../contracts/policy.js';
+import type {Json} from '../../contracts/sdk.js';
+import {requireValue,type Command,type View,type MemberState} from './contracts.js';
+import {ControlStore,type Row,projectIdentity} from './store.js';
+
+type Entry={member:Member;state:MemberState;note?:string;queued?:string;turn?:Turn};
+type Work={command:Command;resolve:(value:unknown)=>void};
+export class InteractiveRun {
+ readonly view:View;private run?:SwarmHandle;private entries=new Map<string,Entry>();private queue:Work[]=[];
+ private closing=false;private nextName=0;private changes:View['changes']=[];private goalFile?:string;
+ private continueRound=0;private lastEvidence='';private noProgress=0;private control?:Swarm;
+ constructor(private row:Row,private store:ControlStore,private command:Command){
+  this.view={protocol:1,launch:row.launch,projectMode:command.workspace??'borrowed',status:'starting',createdAt:row.created,deadline:row.deadline,revision:0,goal:command.goal!,members:[],maxAgents:command.maxAgents??6,maxConcurrent:command.maxConcurrent??4,counts:{starting:0,active:0,waiting:0,blocked:0,stopped:0},remainingMs:Math.max(0,row.deadline-Date.now()),sequence:0,changes:[],progress:'starting',usage:{inputTokens:null,outputTokens:null,cost:null},cwd:row.directory};
+  this.note('launch.reserved');
+ }
+ private note(kind:string,member?:string){this.changes.push({sequence:++this.view.sequence,kind,member,at:Date.now()});if(this.changes.length>256)this.changes.shift();this.refresh();}
+ private refresh(){
+  this.view.remainingMs=Math.max(0,this.row.deadline-Date.now());this.view.members=[...this.entries.values()].map(e=>({...e.state}));
+  const counts={starting:0,active:0,waiting:0,blocked:0,stopped:0};for(const m of this.view.members){if(m.status==='starting')counts.starting++;else if(m.status==='busy')counts.active++;else if(m.status==='idle')counts.waiting++;else if(m.status==='stopped')counts.stopped++;else counts.blocked++;}
+  this.view.counts=counts;this.view.changes=[...this.changes];this.view.progress=this.view.status==='closed'?'closed':counts.active?'working':counts.starting?'starting':counts.blocked?'blocked':'waiting';
+  try{this.store.update(this.row.launch,this.view);this.store.persist(this.store.files(this.row.launch).snapshot,this.view);}catch{this.view.reason='RECORDING_FAILED';this.closing=true;void this.run?.stop().catch(()=>{});}
+ }
+ observe(event:{agent:{id:string};activation:{id:string};type:string;[key:string]:unknown}){
+  const entry=this.entries.get(event.agent.id);if(!entry)return;
+  if(event.type==='session'&&typeof event.sessionId==='string')entry.state.session=event.sessionId;
+  if(event.type==='event'&&event.name==='native.turn.started'&&event.data&&typeof event.data==='object')entry.state.nativeTurn=String((event.data as {turnId?:unknown}).turnId??'');
+  if(event.type==='final'){entry.state.output=String(event.text??'').slice(-2000);}
+  this.refresh();
+ }
+ async start(profile:Profile,directory:string,projectId?:string){
+  this.view.projectId=projectId;this.view.resultDirectory=directory;this.goalFile=join(directory,'.anyswarm-goal.md');this.writeGoal();
+  const max=()=>Math.max(1,this.row.deadline-Date.now());
+  this.run=await startSwarm({profiles:{peer:{...profile,externalControl:true,externalInput:true}},timeout:max(),maxConcurrent:this.view.maxConcurrent,limits:{maxMembers:this.view.maxAgents,maxActivations:this.command.maxActivations??4096,maxQueue:this.command.maxQueue??128,turnMs:Math.min(this.command.turnMs??1800000,max())},cleanupMs:10000}, {
+   name:'interactive-swarm',failures:'handle',tickMs:100,
+   setup:async s=>{for(let i=0;i<(this.command.count??(this.command.action==='create'?0:4));i++){if(this.closing)break;await this.spawn(s);}},
+   onEvent:async(s,event)=>{
+    this.control=s;
+    if(event.kind==='open'){this.view.status='open';this.note('run.ready');}
+    if('agent' in event){const entry=this.entries.get(event.agent.id);if(entry){
+     if(event.kind==='accepted'){entry.state.status='busy';entry.state.activation=event.turn.id;entry.turn=event.turn;}
+     if(['settled','failed','cancelled','refused','unknown'].includes(event.kind)){
+      entry.state.status=event.kind==='settled'?'idle':event.kind==='unknown'?'unknown':'idle';entry.state.outcome=event.kind;entry.state.activation=undefined;entry.state.nativeTurn=undefined;
+      if(event.kind==='settled')entry.state.confirmedRevision=entry.state.revision;
+      if(entry.queued&&!this.closing){const note=entry.queued;entry.queued=undefined;await this.input(s,entry,note);}
+     }
+     this.note('turn.'+event.kind,entry.state.id);
+    }}
+    while(this.queue.length&&!this.closing){const item=this.queue.shift()!;try{item.resolve(await this.perform(s,item.command));}catch(e){item.resolve({error:(e as {code?:string}).code??'UNAVAILABLE'});}}
+    if(this.command.continue&&!this.closing&&this.entries.size&&[...this.entries.values()].every(e=>e.state.status==='idle'||e.state.status==='stopped'))await this.continueWork(s);
+   },
+  });
+  this.view.run=this.run.run.id;this.note('run.allocated');
+  if(this.closing)void this.run.stop();
+  const report=await this.run.result();this.view.report=report as unknown as Json;this.view.status=report.resources==='pending'?'closing':'closed';this.view.reason??=report.outcome;
+  for(const e of this.entries.values())e.state.status=report.inventory?.members.find(m=>m.agent.id===e.member.id)?.released?'stopped':'unknown';
+  this.note('run.closed');
+  try{const bytes=await this.run.exportRecord();writeFileSync(this.store.files(this.row.launch).record,bytes,{mode:0o600});}catch{this.view.reason='RECORDING_FAILED';this.refresh();}
+  for(const work of this.queue.splice(0))work.resolve({error:'CLOSING'});
+ }
+ private writeGoal(){if(!this.goalFile)return;const temp=this.goalFile+'.'+randomUUID();writeFileSync(temp,`# Shared goal\n\nRevision ${this.view.revision}\n\n${this.view.goal}\n`,{mode:0o600});renameSync(temp,this.goalFile);}
+ private prompt(note?:string){return [`Shared goal revision ${this.view.revision}`,this.view.goal,'Work with the other peers through ordinary shared files. Preserve user edits. Do not start or manage another team. Do not commit, reset or merge unless the owner explicitly requests it.',...(note?[note]:[])].join('\n\n');}
+ private async spawn(s:Pick<Swarm,'spawn'|'input'>){
+  requireValue([...this.entries.values()].filter(e=>e.state.status!=='stopped').length<this.view.maxAgents,'FULL');
+  const name='peer-'+this.nextName++;const member=await s.spawn({name,profile:'peer',workspace:'project'});
+  const entry:Entry={member,state:{id:member.id,name,status:'idle',revision:this.view.revision}};this.entries.set(member.id,entry);this.note('member.ready',member.id);
+  if(this.closing){return member.id;}await this.input(s,entry);return member.id;
+ }
+ private async input(s:Pick<Swarm,'input'>,entry:Entry,note?:string){entry.state.revision=this.view.revision;const turn=await s.input(entry.member,this.prompt(note));entry.turn=turn;entry.state.activation=turn.id;entry.state.status='busy';this.note('input.queued',entry.state.id);return turn.id;}
+ private async continueWork(s:Swarm){
+  let evidence:string;try{evidence=createHash('sha256').update(readFileSync(join(this.view.resultDirectory!,'SWARM-EVIDENCE.md'))).digest('hex');}catch{evidence='none';}
+  this.noProgress=evidence===this.lastEvidence?this.noProgress+1:0;this.lastEvidence=evidence;
+  if(this.noProgress>=2){this.view.reason='NO_NEW_EVIDENCE';this.refresh();return;}
+  if(this.continueRound++>=32){this.view.reason='FOLLOWUP_LIMIT';this.refresh();return;}
+  for(const e of this.entries.values())if(e.state.status==='idle')await this.input(s,e,'Continue remaining work. Record independently checkable results and remaining work in SWARM-EVIDENCE.md. Pause when blocked.');
+ }
+ private async perform(s:Swarm,c:Command):Promise<unknown>{
+  if(c.action==='spawn'){const members=[];for(let i=0;i<(c.count??1);i++)try{members.push({id:await this.spawn(s),status:'ready'});}catch(error){members.push({status:'failed',error:(error as {code?:string}).code??'UNAVAILABLE'});break;}return {members};}
+  requireValue(c.action==='send');
+  requireValue(c.expectedRevision===undefined||c.expectedRevision===this.view.revision,'CONFLICT');
+  const targets=c.member?[this.entry(c.member)]:[...this.entries.values()].filter(e=>!['stopped','stopping'].includes(e.state.status));
+  if(!c.member){this.view.goal=c.goal??c.message!;this.view.revision++;this.noProgress=0;this.view.reason=undefined;this.writeGoal();this.note('goal.updated');}
+  const result=[];
+  for(let entry of targets){
+   if(c.redirect){
+    entry.queued=undefined;
+    const stopped=await this.run!.stopAgent(entry.member);entry.state.status=stopped.status==='confirmed'?'stopped':'unknown';
+    if(stopped.status!=='confirmed'){result.push({member:entry.state.id,status:'unknown'});continue;}
+    const old=entry.state.id;const id=await this.spawn(s);result.push({member:old,replacement:id,status:'replaced'});continue;
+   }
+   if(entry.state.status==='busy'||entry.state.status==='starting'){
+    entry.queued=c.message??c.goal!;result.push({member:entry.state.id,status:'queued',revision:this.view.revision});
+   }else if(entry.state.status==='idle'){const turn=await this.input(s,entry,c.member?c.message:undefined);result.push({member:entry.state.id,status:'queued',turn,revision:this.view.revision});}
+   else result.push({member:entry.state.id,status:'unavailable'});
+  }
+  this.refresh();return {revision:this.view.revision,members:result};
+ }
+ private entry(id:string){const e=this.entries.get(id)??[...this.entries.values()].find(e=>e.state.name===id);requireValue(e,'NOT_FOUND');return e;}
+ async action(command:Command):Promise<unknown>{
+  if(command.action==='list'||command.action==='inspect')return this.snapshot(command);
+  if(command.action==='close'){
+   this.closing=true;this.view.status='closing';this.note('close.requested');
+   if(!this.run)return {status:'closing'};
+   const receipt=await this.run.stop();return {status:receipt.status,remaining:receipt.remaining};
+  }
+  requireValue(!this.closing&&this.view.status!=='closed','CLOSING');
+  if(command.action==='interrupt'||command.action==='stop'){
+   const e=this.entry(command.member!);e.queued=undefined;
+   if(command.action==='stop'){e.state.status='stopping';const result=await this.run!.stopAgent(e.member);e.state.status=result.status==='confirmed'?'stopped':'unknown';this.note('member.stopped',e.state.id);return result;}
+   requireValue(e.state.activation===command.expectedTurnId&&e.turn,'CONFLICT');
+   const result=await this.run!.interrupt(e.member,e.turn);this.note('turn.interrupted',e.state.id);return result;
+  }
+  requireValue(this.queue.length<128,'FULL');
+  return new Promise(resolve=>{this.queue.push({command,resolve});void this.run?.tick().catch(()=>{});});
+ }
+ snapshot(command:Command){this.refresh();const value=structuredClone(this.view);if(command.member)value.members=value.members.filter(m=>m.id===command.member||m.name===command.member);if(command.cursor!==undefined){value.changes=value.changes.filter(c=>c.sequence>command.cursor!);if(command.cursor<this.view.sequence-256)value.reason='GAP_REFRESH';}return value;}
+}

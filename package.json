@@ -62,6 +62,7 @@
     "dist/src/",
     "dist/scripts/anyswarm.js",
     "dist/scripts/program-*.js",
+    "dist/scripts/swarm-*.js",
     "dist/examples/swarm-program/",
     "examples/swarm-program/**/*.ts",
     "GLOSSARY.md",
@@ -95,7 +96,9 @@
     "test:workspace": "node --test --test-concurrency=1 \"dist/test/cutover/workspace/*.test.js\"",
     "test:workspace:docker": "node --test --test-concurrency=1 dist/test/cutover/workspace/docker.js",
     "eval:workspace:regression": "node dist/scripts/workspace-regression.js",
-    "eval:workspace": "node dist/scripts/eval-workspace.js"
+    "eval:workspace": "node dist/scripts/eval-workspace.js",
+    "test:swarm-control": "node --test --test-concurrency=1 'dist/test/cutover/swarm-control/*.test.js'",
+    "test:swarm-long": "node dist/scripts/swarm-long.js"
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"

@@ -23,6 +23,7 @@ anyswarm recover <module> --run <id> [--request-id <id>]
 anyswarm inspect <record.json>
 anyswarm verify <record.json>
 anyswarm --version
+anyswarm swarm --help
 
 Use a trusted ESM module (.js, .mjs, .ts or .mts) with default Program and named options and limits.
 Input defaults to null. Reserve stdout for the CLI report. Recovery requires the original durable deployment.
