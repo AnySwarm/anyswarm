@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/**/*.ts",
+    "examples/swarm-program/expressiveness/reference/agensh/*.ts",
+    "examples/swarm-program/expressiveness/reference/legion/loop.ts",
+    "benchmarks/fidelity/candidate/agensh/launch.ts",
+    "test/cutover/fidelity/agensh-*.test.ts",
+    "test/cutover/fidelity/activation-outcome.test.ts",
+    "test/cutover/fidelity/managed-retry.test.ts"
+  ],
+  "exclude": ["test/cutover/fidelity/agensh-witness.test.ts"]
+}
