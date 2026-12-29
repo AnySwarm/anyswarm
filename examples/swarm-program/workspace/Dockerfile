@@ -1,0 +1,8 @@
+ARG BASE=node:24.21.0-bookworm-slim
+FROM $BASE
+USER root
+RUN if ! test -x /usr/bin/python3; then apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*; fi \
+ && if ! test -e /usr/bin/node; then ln -s /usr/local/bin/node /usr/bin/node; fi
+COPY package.json /opt/anyswarm/package.json
+COPY dist/src/ /opt/anyswarm/dist/src/
+WORKDIR /workspace

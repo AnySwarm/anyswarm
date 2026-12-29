@@ -2025,6 +2025,22 @@
     "sha256": "b200694a83017606694368d8e126cac2d3b8401041fa970d4ae0e99d32db935b"
   },
   {
+    "path": "examples/swarm-program/workspace/Dockerfile",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "3120b0b60deb6f26c787e4d067f6d5c4d4837724ba601e33f0077b0ebba2f30e"
+  },
+  {
+    "path": "examples/swarm-program/workspace/index.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "d75e0ee526d928477a12dbeaf05e88522b6cf42fdac1340e94cba656fd86a30b"
+  },
+  {
     "path": "npm-shrinkwrap.json",
     "chapters": [
       "31-program-cutover.md"
@@ -2036,7 +2052,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "6ffc08bacd065fbf0ca867048787227fcca727c9827ffb3433320a79c16bf802"
+    "sha256": "5a06e487601645412bcb9a4fecf34f8d33c78e3cf84176f76c73ce327928dcf2"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -2107,6 +2123,20 @@
       "31-program-cutover.md"
     ],
     "sha256": "616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d"
+  },
+  {
+    "path": "scripts/workspace-input.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "c354b556382ff6ec0fb0d1a29425edaa4e3a69425982d2b5051b8f60fa2ed1e9"
+  },
+  {
+    "path": "scripts/workspace-regression.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "94f1879077322bcf9a6c6a89ae30a881e9b91434ddad9bffcd65400f0f723749"
   },
   {
     "path": "src/adapters/index.ts",
@@ -2394,7 +2424,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "cebf7e7594a29130f49cc3888b824569003612f36c9f2bf79e07e749489c4faa"
+    "sha256": "59c59a726531ce0a1f9c6b4a41a7d51935101efe20a2347c644b9a884ac41464"
   },
   {
     "path": "src/environments/index.ts",
@@ -2426,7 +2456,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "345565bfe7dbf8e4f41d398c9b6122aabdb0d9a0fe4175b28056ff7525072b51"
+    "sha256": "f2d5e20f5ca2aadb06e5b2e4d90737dc1596ee3fd0c126a8db576f2f56404c20"
   },
   {
     "path": "src/environments/relay.ts",
@@ -2434,7 +2464,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "ecacaf124e36313512b3f3f669b601db6eab40fa6d8f5503ee330af36fe34177"
+    "sha256": "27a29af763ac0cc5fb9c3595eb384d70360f88516c8b68ee7c4787d93803ded9"
   },
   {
     "path": "src/environments/remote.ts",
@@ -2442,7 +2472,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "e20de7c008c70b5e553c79e9911600fb21c578c3a736c7650f7446dd67f0bfe3"
+    "sha256": "7eeaf9e17b61162467cee99675b480c1cce3d77ec91c25447a8eb1922364b4d9"
   },
   {
     "path": "src/environments/workspace.ts",

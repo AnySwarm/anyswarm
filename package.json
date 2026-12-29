@@ -92,7 +92,9 @@
     "eval:routing": "node dist/scripts/measure-routing.js",
     "eval:infra": "node dist/test/m4/cli.js",
     "test:cutover": "tsc -p test/cutover/tsconfig.json && node --test --test-concurrency=1 'dist/test/cutover/**/*.test.js' 'dist/test/*.test.js' 'benchmarks/**/*.test.ts'",
-    "test:workspace": "node --test --test-concurrency=1 \"dist/test/cutover/workspace/*.test.js\""
+    "test:workspace": "node --test --test-concurrency=1 \"dist/test/cutover/workspace/*.test.js\"",
+    "test:workspace:docker": "node --test --test-concurrency=1 dist/test/cutover/workspace/docker.js",
+    "eval:workspace:regression": "node dist/scripts/workspace-regression.js"
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"

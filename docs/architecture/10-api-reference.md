@@ -1303,7 +1303,9 @@ import type { ExecutionEnvironment } from '../contracts/session.js';
 import { type RemoteEnvironmentOptions } from './remote.js';
 export interface DockerEnvironmentOptions extends RemoteEnvironmentOptions {
     image: string;
-    /** Existing isolated Docker network. No host network or host mounts are accepted. */
+    /** Opt into same-host Linux managed projects under this private root. */
+    managedRoot?: string;
+    /** Existing isolated Docker network. Host networking is forbidden. */
     network?: string;
     docker?: string;
     relayCommand?: readonly string[];
@@ -1345,17 +1347,26 @@ export declare function openSandboxEnvironment(options: OpenSandboxEnvironmentOp
 ## src/environments/remote.ts
 
 ```ts
+import type { Workspace } from './workspace.js';
 export interface RemoteResource {
     id: string;
     url: string;
 }
+export type ProjectMount = {
+    id: string;
+    directory: string;
+    identity: string;
+    mode: 'rw';
+    protocol: 'workspace-v1';
+};
 export interface EnvironmentDriver {
+    mount?(project: Workspace): Promise<ProjectMount>;
     kind: string;
     configuration: string;
-    create(identity: string, token: string, signal: AbortSignal): Promise<RemoteResource>;
-    find(identity: string): Promise<RemoteResource[]>;
-    verify(resource: RemoteResource, identity: string): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-    remove(resource: RemoteResource, identity: string): Promise<'released' | 'unknown'>;
+    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount): Promise<RemoteResource>;
+    find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
+    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
+    remove(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'released' | 'unknown'>;
     headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = {
