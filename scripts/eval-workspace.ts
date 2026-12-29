@@ -13,7 +13,7 @@ import {
   type Workspace,
   type WorkspaceCost,
 } from '@anyswarm/core/sessions';
-import type { Lease } from '../src/contracts/ports.js';
+import { WorkspaceCohort } from './workspace-cohort.js';
 import { workload, revision } from './workspace-input.js';
 
 const image = process.env.ENVIRONMENT_PROBE_IMAGE;
@@ -106,26 +106,11 @@ for (const n of sizes)
       for (let offset = 0; offset < n; offset += 4) {
         const cohort = Math.min(4, n - offset);
         const signal = AbortSignal.timeout(120000);
-        const live: Lease[] = [];
+        const group = new WorkspaceCohort(provider, join(base, 'pending.json'), runId, offset, cohort);
         const barrier = Promise.withResolvers<void>();
         signal.addEventListener('abort', () => barrier.resolve(), { once: true });
         try {
-          const allocations = await Promise.allSettled(
-            Array.from({ length: cohort }, async (_, i) => {
-              const agent = {
-                kind: 'agent' as const,
-                run: runId,
-                generation: 1,
-                id: 'member-' + (offset + i),
-              };
-              const request = { requestId: randomUUID() };
-              const lease = project
-                ? await provider.allocateInWorkspace!(agent, request, signal, project)
-                : await provider.allocate(agent, request, signal);
-              live.push(lease);
-            }),
-          );
-          for (const result of allocations) if (result.status === 'rejected') throw result.reason;
+          const live = await group.allocate(signal, project);
           peak = Math.max(peak, live.length);
           let ready = 0;
           const states = await Promise.all(
@@ -182,8 +167,7 @@ for (const n of sizes)
         } finally {
           barrier.resolve();
           const release = now();
-          for (const lease of live)
-            assert.equal(await provider.release(lease, { requestId: randomUUID() }), 'released');
+          await group.drain();
           cleanupMs += now() - release;
         }
       }
