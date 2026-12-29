@@ -414,3 +414,47 @@ exec /usr/bin/docker "$@"
     assert.equal(result.resources, 'released');
     assert.equal(readFileSync(marker, 'utf8'), fault === 'exit' ? 'initial/peer/peer' : 'initial/peer');
   });
+
+test(
+  'a paused member and a restart after stop cannot authorize stale removal',
+  { timeout: 60000 },
+  async t => {
+    const base = mkdtempSync(join(tmpdir(), 'exit-recheck-'));
+    const root = join(base, 'leases'),
+      managedRoot = join(base, 'projects');
+    const project = await prepareWorkspace({ kind: 'managed', root: managedRoot });
+    const env = dockerEnvironment({ root, managedRoot, image });
+    t.after(() => drain(base, root, managedRoot));
+    const lease = await env.provider.allocateInWorkspace!(
+      actor,
+      request,
+      AbortSignal.timeout(30000),
+      project,
+    );
+    const id = docker(
+      'ps',
+      '-q',
+      '--no-trunc',
+      '--filter',
+      'label=anyswarm.environment=' + lease.resourceKey,
+    );
+    assert.ok(id);
+    docker('pause', id);
+    try {
+      assert.equal(await env.stop(lease), 'unknown');
+      assert.equal(await env.provider.find(actor, request), 'unknown');
+    } finally {
+      docker('unpause', id);
+    }
+    docker('kill', id);
+    assert.equal(await env.stop(lease), 'stopped');
+    docker('start', id);
+    try {
+      assert.equal(await env.provider.release(lease, request), 'unknown');
+      assert.equal(docker('inspect', '--format', '{{.State.Running}}', id), 'true');
+    } finally {
+      docker('kill', id);
+    }
+    assert.equal(await env.provider.release(lease, request), 'released');
+  },
+);

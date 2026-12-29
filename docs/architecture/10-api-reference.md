@@ -1363,10 +1363,12 @@ export interface EnvironmentDriver {
     mount?(project: Workspace): Promise<ProjectMount>;
     kind: string;
     configuration: string;
-    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount): Promise<RemoteResource>;
+    /** Drivers with an explicit issue boundary can prove a failed preparation never sent create. */
+    readonly tracksCreate?: true;
+    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount, issue?: () => void): Promise<RemoteResource>;
     find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
-    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-    remove(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'released' | 'unknown'>;
+    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'exited' | 'missing' | 'unknown'>;
+    remove(resource: RemoteResource, identity: string, project?: ProjectMount, requireExit?: boolean): Promise<'released' | 'unknown'>;
     headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = {

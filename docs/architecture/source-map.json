@@ -2054,7 +2054,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "a76bf5363e8feab01ef21c20ddf6463f8346a254b1e2c212f6ef35adf35914ad"
+    "sha256": "7a3c0cdf86646a275408b989e65bac974f80adf3741e539a52b64bb24f0016dd"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -2082,7 +2082,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "af111ff26ef4ac939fec852371cdafccc279576f89f8c153976c803410585244"
+    "sha256": "a26659c6cc23619f4d51eed5c286a05a2491d05fa2cc043b16194d3a124ff2fc"
   },
   {
     "path": "scripts/fidelity-ci.ts",
@@ -2134,6 +2134,13 @@
     "sha256": "616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d"
   },
   {
+    "path": "scripts/workspace-cohort.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "e9320059d24f0c0c4c835cbe1929675d8c05fffd7594d15506fe6910f9d96e32"
+  },
+  {
     "path": "scripts/workspace-input.ts",
     "chapters": [
       "31-program-cutover.md"
@@ -2147,7 +2154,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "dc92dd70ca9c53726bc62d6fb7076668a9368a3a39b37ee8d8d1bb4147e44a71"
+    "sha256": "4db7cb6eb3f873dcb68dfa5db296ff140d4599a6198d185de8f25764048405ae"
   },
   {
     "path": "src/adapters/index.ts",
@@ -2435,7 +2442,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "486e9f8995db93b7aa04df438c913404eef4fe81d39e858a3d720d02c760cd31"
+    "sha256": "5ce293024ad098ca4f9e90d0fda765fe80c1d2a01982487695607db43184f43f"
   },
   {
     "path": "src/environments/index.ts",
@@ -2467,7 +2474,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "f2d5e20f5ca2aadb06e5b2e4d90737dc1596ee3fd0c126a8db576f2f56404c20"
+    "sha256": "f6ace2736ead84e5b9560cf78f92ab7cb1f5a2d758d964784c5401552898cf29"
   },
   {
     "path": "src/environments/relay.ts",
@@ -2483,7 +2490,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "24f6090b8570b00c42c32b81503cbf36eebb2a9ffc28f2e57e867846a860c7ac"
+    "sha256": "556d9da45ac909120c839e458fa7722a6758c4b2b0b1e8710f99ccb0e1d23d3c"
   },
   {
     "path": "src/environments/workspace.ts",

@@ -1351,7 +1351,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "dc92dd70ca9c53726bc62d6fb7076668a9368a3a39b37ee8d8d1bb4147e44a71"
+    "sha256": "4db7cb6eb3f873dcb68dfa5db296ff140d4599a6198d185de8f25764048405ae"
   },
   {
     "path": "src/codex/index.ts",
