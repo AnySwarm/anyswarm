@@ -1445,7 +1445,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "0d78e567387fb22842fe57cc06fbcc86061f08ab70c0f5f4961cf33479ed9a1b"
+    "sha256": "6aa23a27c00794c22f0636977c0eb7beb37e753747c2e93b4c1cb66d40a64fec"
   },
   {
     "path": "src/native-sessions/worker.ts",

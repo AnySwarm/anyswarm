@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,7 @@ assert.ok(['codex', 'pi', 'dsh', 'freehand'].includes(backend));
 const home = mkdtempSync(join(tmpdir(), 'native-loopback-'));
 const project = join(home, 'project');
 mkdirSync(project);
+const accountTool = backend === 'pi' ? join(userInfo().homedir, '.local/bin/npm') : '';
 const requests: Record<string, unknown>[] = [];
 const declaredTools = new Set<string>();
 const endpoint = createServer(async (req, res) => {
@@ -28,7 +29,11 @@ const endpoint = createServer(async (req, res) => {
       assert.ok(!body.includes(project), 'shared project path in provider request');
       assert.ok(!body.includes(home), 'private home in provider request');
       assert.ok(!body.includes('loopback-only'), 'credential in model context');
-      if (requests.length % 2 === 1) assert.ok(body.includes('RESULT_FOR_'), 'tool result reached provider');
+      assert.ok(!body.includes(accountTool), 'account installation path in provider request');
+      if (requests.length % 2 === 1) {
+        assert.ok(body.includes('RESULT_FOR_'), 'tool result reached provider');
+        assert.ok(body.includes('[account]/.local/bin/npm'), 'account prefix replaced in tool output');
+      }
     }
     requests.push(parsed);
     assert.ok(requests.length <= 8, 'bounded local fixture transport');
@@ -110,7 +115,7 @@ try {
       const frame = JSON.parse(line) as NativeOutput;
       turn.push(frame);
       if (frame.type === 'call') child.stdin.write(JSON.stringify({
-        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number + (backend === 'pi' ? ' ' + project + ' ' + home : ''),
+        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number + (backend === 'pi' ? ' ' + project + ' ' + home + ' ' + accountTool : ''),
       }) + '\n');
     }
     clearTimeout(timer);
