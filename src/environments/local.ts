@@ -212,7 +212,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       allocateInWorkspace: allocateProject,
       async find(agent, request) {
         const found = await base.find(agent, request);
-        if (found !== 'unknown') for (const lease of found) if (!entries.has(key(lease))) register(lease, agent);
+        if (found !== 'unknown') for (const lease of found) if (!entries.has(key(lease)) && !base.deleting!(lease)) register(lease, agent);
         return found;
       },
       async release(lease, request) {
@@ -231,9 +231,10 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
               readFileSync(join(base.workspace(lease), 'owned'), 'utf8') === directoryIdentity(entry.privateRoot), 'CONFLICT');
             await rm(entry.privateRoot, { recursive: true, force: true });
           }
-          const result = await base.release(lease, request);
-          if (result === 'released') entries.delete(key(lease));
-          return result;
+          // All local teardown has finished. DirectoryStore owns the final
+          // stamped deletion and can resume it without reopening an active lease.
+          entries.delete(key(lease));
+          return await base.release(lease, request);
         } catch { return 'unknown'; }
       },
       async stopWriters(agent, lease) {

@@ -261,6 +261,7 @@ export type { SessionTool } from './tools.js';
 export type { SessionEvent, SessionOptions } from './turn.js';
 /** One persistent native thread per Agent and one short-lived transport per activation. */
 export declare function sessionProfile(config: SessionOptions): Profile;
+export { localCodexProfile, type LocalCodexOptions, type LocalProfile } from './local-codex.js';
 ```
 
 ## @anyswarm/core/http
@@ -1096,6 +1097,8 @@ export interface SessionIO {
 /** Each invocation starts in the same selected project with its own persistent home. */
 export interface ExecutionEnvironment {
     provider: Provider;
+    /** Only trusted host-process environments may use local account authentication. */
+    trustedLocal?: true;
     execute(lease: Lease, command: SessionCommand, io: SessionIO): Promise<'settled' | 'failed' | 'unknown'>;
     stop(lease: Lease): Promise<'stopped' | 'unknown'>;
     readFile(lease: Lease, path: string, maxBytes: number): Promise<Uint8Array>;
@@ -1107,6 +1110,14 @@ export interface NativeTool {
 }
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
     backend: Backend;
+    localAuth?: {
+        directory: string;
+        permission: 'read-only' | 'workspace-write';
+        control?: {
+            path: string;
+            token: string;
+        };
+    };
     model: string;
     effort: string;
     baseUrl: string;
@@ -1271,6 +1282,32 @@ export declare function runSession(options: SessionOptions & {
 }, session: MemberSession, cause: Cause, port: AgentPort, signal: AbortSignal, received?: (turn: Activation) => void): Promise<'settled' | 'failed' | 'unknown'>;
 ```
 
+## src/sessions/local-codex.ts
+
+```ts
+import type { ExecutionEnvironment } from '../contracts/session.js';
+import type { Workspace } from '../environments/workspace.js';
+import type { SessionEvent } from './turn.js';
+import type { Profile } from '../run/options.js';
+import type { Agent, Activation } from '../contracts/sdk.js';
+export type LocalCodexOptions = {
+    environment: ExecutionEnvironment;
+    workspaces?: Readonly<Record<string, Workspace>>;
+    model?: string;
+    effort?: string;
+    permission?: 'read-only' | 'workspace-write';
+    binary?: string;
+    accountDirectory?: string;
+    observe?: (event: SessionEvent) => void;
+};
+export type LocalProfile = Profile & {
+    steer(agent: Agent, activation: Activation, nativeTurn: string, text: string): Promise<{
+        turnId: string;
+    }>;
+};
+export declare function localCodexProfile(options: LocalCodexOptions): LocalProfile;
+```
+
 ## src/environments/local.ts
 
 ```ts
@@ -1364,10 +1401,12 @@ export interface EnvironmentDriver {
     mount?(project: Workspace): Promise<ProjectMount>;
     kind: string;
     configuration: string;
-    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount): Promise<RemoteResource>;
+    /** Drivers with an explicit issue boundary can prove a failed preparation never sent create. */
+    readonly tracksCreate?: true;
+    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount, issue?: () => void): Promise<RemoteResource>;
     find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
-    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-    remove(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'released' | 'unknown'>;
+    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'exited' | 'missing' | 'unknown'>;
+    remove(resource: RemoteResource, identity: string, project?: ProjectMount, requireExit?: boolean): Promise<'released' | 'unknown'>;
     headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = {

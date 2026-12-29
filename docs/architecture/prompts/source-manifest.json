@@ -1351,7 +1351,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "dc92dd70ca9c53726bc62d6fb7076668a9368a3a39b37ee8d8d1bb4147e44a71"
+    "sha256": "4db7cb6eb3f873dcb68dfa5db296ff140d4599a6198d185de8f25764048405ae"
   },
   {
     "path": "src/codex/index.ts",
@@ -1412,13 +1412,22 @@
     "sha256": "a00ab9fce69af1642b9e97b3f07a6a7f782500e38fc337c69d02900b1c42634e"
   },
   {
+    "path": "src/native-sessions/codex-route.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "7de404eedf2222f8b612ac93d97cc2432b03d067cab2c1b860ab4ff1ef42bd14"
+  },
+  {
     "path": "src/native-sessions/codex.ts",
     "chapters": [
       "32-sessions.md",
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "eb3bdb4c91522f6e0f272a658ddc673671d23df7a3c37103f23d1159fc41284d"
+    "sha256": "1ecf65ffcd8556169e41af413306ce4c72e2dffae5722d6ec472262554104428"
   },
   {
     "path": "src/native-sessions/common.ts",
@@ -1427,7 +1436,16 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "01d59c704f4cbaf9601dcd25365ebcdd14ca586c7ba1d6c4da314ea4cde71c90"
+    "sha256": "32ba1de0875373b57d71cf38b7a9f31d747afb6b8aee0652267db1145991feb4"
+  },
+  {
+    "path": "src/native-sessions/local-codex.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1b7fec0ef3c2b2f48404cbd6118c3aa0683f4e499ed6b603e9a586c1fdb0fb70"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -1445,7 +1463,16 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "6aa23a27c00794c22f0636977c0eb7beb37e753747c2e93b4c1cb66d40a64fec"
+    "sha256": "e17040316868f7b01f34b8c76412e8afec4213da033bdc06be81712e514a504e"
+  },
+  {
+    "path": "src/native-sessions/projection.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "c85660c3de1b6b88606cbc8581b1df87b0e5dca74fb7136a21ba7648e5bfc89c"
   },
   {
     "path": "src/native-sessions/worker.ts",
@@ -1490,7 +1517,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "b90e4a8d967bac5e61dc8eb439fae1493353d3149767d39cc6464083a6d1774b"
+    "sha256": "ca8b3814d0d74f0e2d89e9d6f979bbf22ffe03fb44afad95f05f94248b2a8261"
   },
   {
     "path": "src/process/supervisor.py",
@@ -1507,7 +1534,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "f2ec5d950d0ab0be23c6861e165b12f5df5def3b5269327bc377e9adde786ce6"
+    "sha256": "d84ed4cf63dd16bfb33a826499c147ec9da1fb2eff2cd127e8f03832ab43c456"
   },
   {
     "path": "src/sessions/local-codex.ts",
@@ -1515,7 +1542,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "54795698088a9a989c3aa7da829dcf5e33bd966f49894e1c2fdd472ee206a2fb"
+    "sha256": "5919b76aa7028c4ee21ff3056fcd524a4bed7b9f577489de6efa1aa0e918f0dd"
   },
   {
     "path": "src/sessions/tools.ts",

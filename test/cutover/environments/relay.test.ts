@@ -75,3 +75,18 @@ test('a confirmed stop fences an earlier delayed execute without blocking the ne
   assert.equal((await post('/execute', fresh)).status, 409, 'the same delivery cannot execute twice');
   assert.equal((await post('/stop', { order: 2 })).status, 409, 'an older stop cannot interrupt a new turn');
 });
+
+test('opted-in execute flushes headers before the first output and never sends heartbeats to a command',async t=>{
+  const {post}=await sandbox(t);
+  const request=post('/execute',{id:randomUUID(),order:1,heartbeat:true,input:'quiet',command:{
+    command:process.execPath,args:['-e','setInterval(()=>{},60000)'],
+  }});
+  try {
+    const reply=await Promise.race([request, new Promise<undefined>(resolve=>setTimeout(()=>resolve(undefined),1200).unref())]);
+    assert.equal(reply?.status,200);
+  } finally {
+    const stopped=await post('/stop',{order:2});
+    assert.equal((await stopped.json()).status,'stopped');
+    await (await request).text();
+  }
+});

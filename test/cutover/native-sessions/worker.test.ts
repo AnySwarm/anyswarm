@@ -264,3 +264,23 @@ for (const backend of ['freehand','dsh'] as const) {
     assert.equal(silent.frames.some(frame=>frame.type==='final'),false);
   });
 }
+
+test('native RPC children keep distinct approved temporary directories across launches', async t => {
+  const {RpcProcess}=await import('../../../src/native-sessions/common.js');
+  const previous=process.env.TMPDIR;
+  const homes=[fixture(t).home,fixture(t).home];
+  try {
+    for (const temp of [...homes,...homes]) {
+      process.env.TMPDIR=temp;
+      const rpc=new RpcProcess(process.execPath,['-e',`
+        require('node:readline').createInterface({input:process.stdin}).once('line', line=>{
+          console.log(JSON.stringify({id:JSON.parse(line).id,result:require('node:os').tmpdir()}));
+        });
+      `],{HOME:join(temp,'private')});
+      try{assert.equal(await rpc.request('temp',{}),temp);}
+      finally{await rpc.close();}
+    }
+  }finally{
+    if(previous===undefined)delete process.env.TMPDIR;else process.env.TMPDIR=previous;
+  }
+});

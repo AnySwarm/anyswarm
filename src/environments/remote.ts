@@ -19,10 +19,12 @@ export interface EnvironmentDriver {
   mount?(project: Workspace): Promise<ProjectMount>;
   kind: string;
   configuration: string;
-  create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount): Promise<RemoteResource>;
+  /** Drivers with an explicit issue boundary can prove a failed preparation never sent create. */
+  readonly tracksCreate?: true;
+  create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount, issue?: () => void): Promise<RemoteResource>;
   find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
-  verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-  remove(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'released' | 'unknown'>;
+  verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'exited' | 'missing' | 'unknown'>;
+  remove(resource: RemoteResource, identity: string, project?: ProjectMount, requireExit?: boolean): Promise<'released' | 'unknown'>;
   headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = { kind: 'allocated' | 'released' | 'stopped'; provider: string; resourceId: string; identity: string };
@@ -31,7 +33,7 @@ export interface RemoteEnvironmentOptions {
   /** Observation only. Events contain resource identities, never endpoint credentials. */
   observe?(event: EnvironmentEvent): void;
 }
-type Row = { project?: ProjectMount; agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource; order?: number };
+type Row = { exited?: boolean; issued?: boolean; project?: ProjectMount; agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource; order?: number };
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 /** @internal Shared authenticated control transport for Docker and OpenSandbox. */
@@ -136,6 +138,13 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
         // An expired verification must never send a delayed stop to a later turn.
         signal.throwIfAborted();
         if (state === 'missing') return 'stopped';
+        if (state === 'exited') {
+          current();
+          row.exited = true;
+          write();
+          observed('stopped', row);
+          return 'stopped';
+        }
         if (state !== 'live') return 'unknown';
         const order = nextOrder(row);
         const response = await control(row, '/stop', { order }, signal);
@@ -165,18 +174,27 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
     requireValue(agent.kind === 'agent' && !!agent.run && !!agent.id && Number.isSafeInteger(agent.generation) && agent.generation > 0 && !!request.requestId);
     const key = owner(agent);
     const existing = saved.rows.find(row => owner(row.agent) === key);
-    if (existing) requireValue(digest(existing.project ?? null) === digest(project ?? null) && existing.allocation === request.requestId && ['creating', 'active'].includes(existing.state), 'CONFLICT');
+    if (existing) requireValue(!existing.exited && digest(existing.project ?? null) === digest(project ?? null) && existing.allocation === request.requestId && ['creating', 'active'].includes(existing.state), 'CONFLICT');
     let pending = running.get(key);
     if (!pending) {
       pending = (async () => {
         signal.throwIfAborted();
         let row = saved.rows.find(row => owner(row.agent) === key);
         if (row) requireValue(row.allocation === request.requestId && ['creating', 'active'].includes(row.state), 'CONFLICT');
-        else { row = { project, agent: structuredClone(agent), allocation: request.requestId, identity: digest([saved.deployment, key, request.requestId]).slice(0, 63), token: randomBytes(32).toString('hex'), state: 'creating' }; saved.rows.push(row); write(); }
+        else { row = { ...(driver.tracksCreate && {issued:false}), project, agent: structuredClone(agent), allocation: request.requestId, identity: digest([saved.deployment, key, request.requestId]).slice(0, 63), token: randomBytes(32).toString('hex'), state: 'creating' }; saved.rows.push(row); write(); }
         if (!row.resource) {
           const found = await driver.find(row.identity, row.project);
           requireValue(found.length <= 1, 'CONFLICT');
-          row.resource = found[0] ?? await driver.create(row.identity, row.token, signal, row.project);
+          const creating = row;
+          const issue = () => {
+            if (creating.issued === false) {
+              creating.issued = true;
+              write();
+            }
+          };
+          if (found.length) issue();
+          else requireValue(!driver.tracksCreate || row.issued === false, 'CONFLICT');
+          row.resource = found[0] ?? await driver.create(row.identity, row.token, signal, row.project, issue);
           write();
         }
         requireValue(await driver.verify(row.resource, row.identity, row.project) === 'live', 'CONFLICT');
@@ -209,12 +227,19 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           requireValue(row.allocation === request.requestId, 'CONFLICT');
           if (!row.resource) {
             const found = await driver.find(row.identity, row.project);
+            if (!found.length && row.issued === false) {
+              // A fresh, empty lookup and a persisted pre-issue state prove absence.
+              row.state = 'released';
+              row.token = '';
+              write();
+              return [];
+            }
             if (found.length !== 1) return 'unknown';
             row.resource = found[0]; write();
           }
           const state = await driver.verify(row.resource, row.identity, row.project);
           if (running.has(key)) return 'unknown';
-          return state === 'live' || state === 'owned' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
+          return state === 'live' || state === 'owned' || state === 'exited' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
         } catch { return 'unknown'; }
       },
       async stopWriters(agent, lease) {
@@ -236,7 +261,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
             if (!row.resource) return 'unknown';
           }
           // Deleting the entire container also stops writers if its relay is unavailable.
-          const result = await driver.remove(row.resource, row.identity, row.project);
+          const result = await driver.remove(row.resource, row.identity, row.project, row.exited);
           if (result !== 'released') return 'unknown';
           row.state = 'released'; row.token = ''; write(); observed('released', row);
           return 'released';
@@ -247,7 +272,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       validateCommand(command);
       requireValue(typeof io.input === 'string' && !io.input.includes('\n'));
       const row = rowFor(lease);
-      requireValue(row.state === 'active' && row.resource && !active.has(row.identity) && !stopping.has(row.identity), 'CONFLICT');
+      requireValue(row.state === 'active' && !row.exited && row.resource && !active.has(row.identity) && !stopping.has(row.identity), 'CONFLICT');
       const finished = Promise.withResolvers<void>(); active.set(row.identity, finished.promise);
       let aborted = false;
       const abort = () => { aborted = true; void stop(lease); };
@@ -263,7 +288,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           requireValue(row.order === order && row.state === 'active' && !aborted, 'CONFLICT');
         }
         const execution = randomUUID();
-        const response = await control(row, '/execute', { id: execution, order, command, input: io.input }, io.signal);
+        const response = await control(row, '/execute', { id: execution, order, command, input: io.input, heartbeat:true }, io.signal);
         requireValue(response.body, 'UNAVAILABLE');
         const decoder = new TextDecoder('utf-8', { fatal: true });
         let pending = '', bytes = 0, expected = 0;
@@ -273,6 +298,10 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           for (let index; (index = pending.indexOf('\n')) >= 0;) {
             const frame = JSON.parse(pending.slice(0, index)) as { type: string; id?: string; line?: string; status?: string };
             pending = pending.slice(index + 1);
+            if (frame.type === 'heartbeat') {
+              requireValue(frame.id === execution && Object.keys(frame).length === 2, 'CONFLICT');
+              continue;
+            }
             if (frame.type === 'end') {
               requireValue(['settled', 'failed', 'unknown'].includes(frame.status!));
               return frame.status as 'settled' | 'failed' | 'unknown';

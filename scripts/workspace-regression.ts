@@ -74,7 +74,7 @@ export async function inject(
 
 // A deterministic application fixture. Each process independently races for the
 // first edit. The second edit requires reading the first peer's new source.
-const script = `
+export const script = `
 const f=require('fs'),assert=require('assert/strict');
 const wait=async fn=>{const end=Date.now()+45000;while(!fn()){
  if(Date.now()>end)throw Error('timeout');await new Promise(r=>setTimeout(r,20));
@@ -82,24 +82,29 @@ const wait=async fn=>{const end=Date.now()+45000;while(!fn()){
 const participants=()=>f.readdirSync('.').filter(n=>n.startsWith('joined-')).length;
 const claim=(path,value)=>{try{f.writeFileSync(path,value,{flag:'wx'});return true}
 catch(e){if(e.code!=='EEXIST')throw e;return false}};
+const publish=(path,value)=>{
+ const tmp='.partial-'+path+'-'+require('crypto').randomUUID();
+ f.writeFileSync(tmp,value,{flag:'wx'});
+ f.renameSync(tmp,path);
+};
 const read=p=>f.readFileSync(p,'utf8');
 const emit=x=>console.log(JSON.stringify(x));
 require('readline').createInterface({input:process.stdin}).once('line',async line=>{
  process.stdin.destroy();const {self}=JSON.parse(line);
  emit({type:'session',backend:'script',sessionId:self.id,resumed:false});
- claim('joined-'+self.id,self.id);
+ publish('joined-'+self.id,self.id);
  await wait(()=>participants()>=4);
  const units='src/run/swarm.ts',limits='src/contracts/limits.ts';
  if(claim('editor',self.id)){
    f.writeFileSync(units,read(units).replace('s: 1, m:', 's: 1000, m:'));
-   claim('converted',self.id);
+   publish('converted',self.id);
  }else{
    await wait(()=>f.existsSync('converted'));
    const author=read('converted');
    assert.ok(author && author!==self.id && read(units).includes('s: 1000, m:'));
    if(claim('dependent',self.id)){
      f.writeFileSync(limits,read(limits).replace("key === 'deadlineMs' ? 1 : limits[key]",'limits[key]'));
-     claim('checked',author);
+     publish('checked',author);
    }
    await wait(()=>participants()===5 && f.existsSync('checked'));
    assert.ok(read(limits).includes('requested[key] = limits[key];'));

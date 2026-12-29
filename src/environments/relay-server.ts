@@ -56,7 +56,7 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
       }
       requireValue(lease, 'CONFLICT');
       if (request.method === 'POST' && url.pathname === '/execute') {
-        const data = await body(request) as { id: string; order: number; command: SessionCommand; input: string };
+        const data = await body(request) as { id: string; order: number; command: SessionCommand; input: string; heartbeat?: boolean };
         requireValue(typeof data.id === 'string' && /^[a-f0-9-]{36}$/.test(data.id));
         // Another connection may have delivered a stop while this body was in flight.
         requireValue(!active && !stops && !response.destroyed, 'CONFLICT');
@@ -64,7 +64,16 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
         const controller = new AbortController();
         active = controller;
         response.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
-        response.on('close', () => { if (!response.writableEnded) controller.abort(); });
+        // Older clients only understand line/end. Opt in per execution.
+        response.flushHeaders();
+        const heartbeat = data.heartbeat === true ? setInterval(() => {
+          if (!response.destroyed && !response.writableEnded && !response.writableNeedDrain)
+            response.write(JSON.stringify({ type:'heartbeat', id:data.id }) + '\n');
+        }, 30000).unref() : undefined;
+        response.on('close', () => {
+          clearInterval(heartbeat);
+          if (!response.writableEnded) controller.abort();
+        });
         let sequence = 0;
         const result = await environment.execute(lease, data.command, {
           signal: controller.signal, input: data.input,
@@ -79,7 +88,7 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
             try { return await reply.promise; }
             finally { replies.delete(id); controller.signal.removeEventListener('abort', abort); }
           },
-        }).finally(() => { active = undefined; });
+        }).finally(() => { clearInterval(heartbeat); active = undefined; });
         if (!response.destroyed) response.end(JSON.stringify({ type: 'end', status: result }) + '\n');
         return;
       }

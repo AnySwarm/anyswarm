@@ -31,7 +31,15 @@ type Inspect = {
   Mounts: { Type: string; Source: string; Destination: string; RW: boolean }[];
   Id: string;
   Config: { Labels?: Record<string, string> };
-  State: { Running: boolean };
+  State: {
+    Running: boolean;
+    Status: string;
+    Paused: boolean;
+    Restarting: boolean;
+    Dead: boolean;
+    Pid: number;
+  };
+  HostConfig: { RestartPolicy?: { Name?: string } };
   NetworkSettings: { Networks: Record<string, { IPAddress: string }> };
 };
 
@@ -237,7 +245,16 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
       bind.RW === true
     );
   }
+  const exited = (value: Inspect) =>
+    value.State.Status === 'exited' &&
+    value.State.Running === false &&
+    value.State.Paused === false &&
+    value.State.Restarting === false &&
+    value.State.Dead === false &&
+    value.State.Pid === 0 &&
+    value.HostConfig.RestartPolicy?.Name === 'no';
   return remoteEnvironment(options, {
+    tracksCreate: true,
     kind: 'docker-environment-v1',
     ...(root && { mount }),
     configuration: createHash('sha256')
@@ -255,12 +272,16 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
         ]),
       )
       .digest('hex'),
-    async create(identity, token, signal, project) {
+    async create(identity, token, signal, project, issue) {
       creating++;
+      let submitted = false;
       try {
         await prepareNetwork();
         if (project) validate(project);
         // Container root owns only the relay. All actual native commands run under UID 1000.
+        signal.throwIfAborted();
+        issue!();
+        submitted = true;
         const id = await docker(
           [
             'create',
@@ -332,6 +353,7 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
         return resource(value);
       } finally {
         creating--;
+        if (!submitted && !options.network) await clearNetwork();
       }
     },
     async find(identity, project) {
@@ -348,18 +370,23 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
       const value = await inspect(target.id);
       if (!value) return 'missing';
       if (value.Id !== target.id || !matches(value, identity, project)) return 'unknown';
-      if (!value.State.Running) return 'owned';
+      if (exited(value)) return 'exited';
+      if (value.State.Paused || value.State.Restarting || value.State.Dead) return 'unknown';
+      if (!value.State.Running) return value.State.Status === 'created' ? 'owned' : 'unknown';
       requireValue(resource(value).url === target.url, 'CONFLICT');
       return 'live';
     },
-    async remove(target, identity, project) {
+    async remove(target, identity, project, requireExit) {
       const value = await inspect(target.id);
       if (!value) {
         await clearNetwork();
         return 'released';
       }
       if (value.Id !== target.id || !matches(value, identity, project)) return 'unknown';
-      await docker(['rm', '--force', target.id]);
+      if (requireExit && !exited(value)) return 'unknown';
+      if (value.State.Paused || value.State.Restarting || value.State.Dead) return 'unknown';
+      // A restart between inspect and rm must not let a stale stop kill the new process.
+      await docker(['rm', ...(requireExit ? [] : ['--force']), target.id]);
       if (await inspect(target.id)) return 'unknown';
       await clearNetwork();
       return 'released';

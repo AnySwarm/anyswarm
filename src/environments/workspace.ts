@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { boundedFile, requireValue, safePath } from './common.js';
 
 export type WorkspaceCost = 'prepare' | 'seed' | 'seedBytes' | 'checkout' | 'treeWalk';
@@ -24,6 +24,7 @@ export interface Workspace {
 }
 type Storage = { identity: string; control?: string; stamp?: string };
 const prepared = new WeakMap<Workspace, Storage>();
+const managedId = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 export function disjoint(a: string, b: string) {
   const inside = (x: string, y: string) => x === y || x.startsWith(join(y, '/'));
@@ -106,12 +107,24 @@ export async function prepareWorkspace(options: WorkspaceOptions): Promise<Works
   options.meter?.('prepare', 1);
   if (options.kind === 'borrowed') {
     const identity = directoryIdentity(options.directory);
+    // A user can open the managed data directory directly in a new Host.
+    // Preserve the local-only selector, but join its original writer fence.
+    const control = dirname(options.directory);
+    const id = basename(control);
+    if (
+      basename(options.directory) === 'data' &&
+      managedId.test(id) &&
+      lstatSync(join(control, 'identity'), { throwIfNoEntry: false })
+    ) {
+      const managed = await prepareWorkspace({ kind: 'managed', root: dirname(control), id });
+      return handle('borrowed', id, options.directory, verifyWorkspace(managed));
+    }
     return handle('borrowed', randomUUID(), options.directory, { identity });
   }
   const { root, seed, meter } = options;
   requireValue(options.kind === 'managed' && isAbsolute(root) && resolve(root) === root);
   const id = options.id ?? randomUUID();
-  requireValue(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id));
+  requireValue(managedId.test(id));
   const control = join(root, id);
   const directory = join(control, 'data');
   if (options.id === undefined) {
