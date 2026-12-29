@@ -18,7 +18,7 @@ function trace() {
   const call = (who: string, name: string, args: any, value: any) => {
     const id = 'c-' + native.length;
     add(who, { type: 'call', id, name, arguments: structuredClone(args) });
-    add(who, { type: 'result', id, ok: true, value: structuredClone(value) });
+    add(who, { type: 'result', id, ok: true, operationId: value.operationId, value: structuredClone(value) });
   };
   return { native, add, call };
 }
@@ -26,8 +26,8 @@ function boardFixture() {
   const t = trace();
   t.add('one', { type: 'input', prompt: 'PRIVATE_A' });
   t.add('two', { type: 'input', prompt: 'PRIVATE_B' });
-  const a = { author: 'one', generation: 1, text: 'PRIVATE_A' },
-    b = { author: 'two', generation: 1, text: 'PRIVATE_B' };
+  const a = { author: 'one', generation: 1, operationId: 'opA', text: 'PRIVATE_A' },
+    b = { author: 'two', generation: 1, operationId: 'opB', text: 'PRIVATE_B' };
   t.call('one', 'board_write', { text: a.text }, a);
   t.call('two', 'board_write', { text: b.text }, b);
   for (const [who, combo] of [
@@ -35,7 +35,12 @@ function boardFixture() {
     ['two', 'PRIVATE_B+PRIVATE_A'],
   ]) {
     t.call(who, 'board_read', {}, [a, b]);
-    t.call(who, 'board_write', { text: combo }, { author: who, generation: 1, text: combo });
+    t.call(
+      who,
+      'board_write',
+      { text: combo },
+      { author: who, generation: 1, operationId: who, text: combo },
+    );
   }
   return { 'delivery.json': {}, 'native.jsonl': t.native };
 }
@@ -49,6 +54,9 @@ test('Board verifies exact same-turn peer-read concatenation and preserves incom
     (x) => x.name !== 'board_read' && !(x.type === 'result' && Array.isArray(x.value)),
   );
   assert.equal(board(missing).status, 'FAIL');
+  const wrongRead = structuredClone(input);
+  wrongRead['native.jsonl'][7].value[1].operationId = 'different';
+  assert.equal(board(wrongRead).status, 'FAIL');
   const stale = structuredClone(input);
   stale['native.jsonl'][7].activation.id = 'another';
   assert.notEqual(board(stale).status, 'PASS');

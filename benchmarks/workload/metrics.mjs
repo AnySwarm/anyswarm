@@ -322,7 +322,21 @@ export function summarize(decoded) {
     if (!Number.isSafeInteger(seq)) throw Error('source position');
     if (seq !== lastSeq + 1) gaps.push('session sequence gap');
     lastSeq = seq;
-    if (!x.agent?.id || !x.activation?.id) continue;
+    if (!x.agent?.id || !x.activation?.id) {
+      const kind = [
+        'message.received',
+        'member.created',
+        'turn.requested',
+        'turn.settled',
+        'slot.closed',
+        'deadline.frozen',
+        'deadline.notice',
+      ].includes(x.kind)
+        ? x.kind
+        : 'other';
+      add('session', seq, at(x), kind, {});
+      continue;
+    }
     const a = actor(agentKey(x.agent)),
       t = turnId(x.activation.id);
     const kind =
@@ -340,7 +354,10 @@ export function summarize(decoded) {
           ? x.type
           : 'other';
     const fields = { agent: a, generation: x.agent.generation, activation: t };
-    if (kind === 'session') sessions.set(scope(x), session(x.sessionId));
+    if (kind === 'session') {
+      fields.session = session(x.sessionId);
+      sessions.set(scope(x), fields.session);
+    }
     if (kind === 'native.tool') {
       const hash = sha(JSON.stringify([x.activation, x.data.nativeId]));
       if (!x.data.nativeId || nativeIds.has(key(scope(x), hash))) throw Error('ambiguous native identity');
@@ -390,6 +407,13 @@ export function summarize(decoded) {
       attempt: r.attempt,
     };
     const ref = add('route', i + 1, start, 'provider.attempt', fields);
+    if (end !== null) {
+      const terminal = add('route-end', i + 1, end, 'provider.end', {
+        ...fields,
+        status: allowedStatus.has(r.status) ? r.status : 'unknown',
+      });
+      link(ref, terminal, 'attempt-before-end', 'exchange and attempt');
+    }
     const input = number(r.usage?.input_tokens),
       cached = number(r.usage?.cached_tokens),
       output = number(r.usage?.output_tokens);
@@ -609,14 +633,19 @@ export function summarize(decoded) {
     objects: side(
       calls.filter((c) => c.object),
       (c) => c.object,
-    ).map(([id, rows]) => ({
-      id,
-      kind: rows[0].kind,
-      calls: rows.length,
-      members: unique(rows.map((x) => x.agent)),
-      peakMembers: concurrency(rows, window)?.peakMembers ?? null,
-      overlapMs: concurrency(rows, window)?.overlapMs ?? null,
-    })),
+    ).map(([id, rows]) => {
+      const intervals = concurrency(rows, window);
+      const complete = intervals?.incomplete === 0;
+      return {
+        id,
+        kind: rows[0].kind,
+        calls: rows.length,
+        members: unique(rows.map((x) => x.agent)),
+        incomplete: intervals?.incomplete ?? rows.length,
+        peakMembers: complete ? intervals.peakMembers : null,
+        overlapMs: complete ? intervals.overlapMs : null,
+      };
+    }),
     perAgent,
     byOp,
     dispatchWaitMs: stats(turns.map((t) => t.dispatchWaitMs)),

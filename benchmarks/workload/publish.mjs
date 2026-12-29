@@ -153,7 +153,20 @@ function profile(row) {
     ' Observed ms can round to zero. No service or pure model timing is inferred. Role-specific aliases below are local to each witness, independent of the member table.\n\n';
   out +=
     '```json\n' +
-    json({ domain: w, observations: detail, score: row.assessment, missing: row.gaps }) +
+    json({
+      observedActivity: {
+        status: m.status,
+        toolWindows: m.toolWindows,
+        observedObjects: m.objects,
+        dispatchWaitMs: m.dispatchWaitMs,
+        listHist: m.listHist,
+        responseBrackets: m.responseBrackets,
+      },
+      domain: w,
+      observations: detail,
+      score: row.assessment,
+      missing: row.gaps,
+    }) +
     '```\n';
   out +=
     '\n## Next steps\n\nCollect pre-queue timestamps with operation and version identity before attributing waiting. D2 NOT_RUN.\n';
@@ -284,6 +297,10 @@ export function publish(result, write) {
       'sdk',
       'reads',
       'writes',
+      'witness',
+      'observedHandoffs',
+      'evidenceGaps',
+      'usageMissing',
       'budgetTruncation',
       'criticalSavingsMs',
     ],
@@ -306,10 +323,10 @@ export function publish(result, write) {
       m?.members,
       m?.sessions,
       m?.turns,
-      m?.active?.seatSeconds,
-      m?.active?.meanMembers,
-      m?.active?.peakMembers,
-      m?.upstream?.overlapMs,
+      m?.active?.incomplete ? null : m?.active?.seatSeconds,
+      m?.active?.incomplete ? null : m?.active?.meanMembers,
+      m?.active?.incomplete ? null : m?.active?.peakMembers,
+      m?.upstream?.incomplete ? null : m?.upstream?.overlapMs,
       row.attempts,
       row.complete,
       m?.usage.known,
@@ -319,6 +336,10 @@ export function publish(result, write) {
       m?.calls,
       m?.calls ? (m.logical.read ?? 0) : null,
       m?.calls ? (m.logical.write ?? 0) : null,
+      row.witness?.status,
+      row.witness?.handoffs?.length,
+      row.gaps.length,
+      m?.usage.missing,
       'unknown',
       null,
     ]);
@@ -387,6 +408,9 @@ export function publish(result, write) {
         (r.witness?.handoffs ?? []).map((h) => ({
           program: r.program,
           exp: r.expId,
+          clock: r.program === 'G' ? 'service and clone clock, host alignment unproven' : r.metrics.clock,
+          boundary: boundary[r.program],
+          witness: r.witness.status,
           ...h,
           critical: 'INCONCLUSIVE',
         })),
@@ -454,6 +478,7 @@ export function publish(result, write) {
         '. No estimate of handover cost.'
       : 'Handover opportunity unknown.',
     '## Next steps',
+    'First test paired fixed submissions before and after the native queue. If neither submission arrives before the first response, that pair supplies no simultaneous demand. If both arrive and the second waits, check the service envelope and artifact dependency before assigning any task impact.',
     'Capture pre-serialization arrival and dispatch on a shared monotonic clock, preserving native ID, Turn, receipt and artifact version. Validate instrumentation with fixed replies first. D2 NOT_RUN. No optimization, ranking or new model budget.',
   ];
   write('decision.md', decision.join('\n\n') + '\n');

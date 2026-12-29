@@ -317,6 +317,8 @@ export function decode(row) {
     if (files['check.json'] && delivery && files['check.json'].delivery !== digests['delivery.json'])
       return bad('check digest mismatch', integrity);
     const mirrors = [
+      [files['team/team-state.json']?.tasks, delivery?.state?.tasks],
+      [files['team/team-state.json']?.delivered, delivery?.state?.delivered],
       [files['run.json'], run],
       [files['deployment-result.json'], delivery],
       [files['run/live-result.json'], run],

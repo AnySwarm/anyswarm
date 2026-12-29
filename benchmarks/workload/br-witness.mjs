@@ -1,24 +1,16 @@
+import { pairFrames } from './pair.mjs';
 // Static checks over explicitly selected historical data. No artifact execution.
 const rows = (x) => (Array.isArray(x) ? x : []);
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const id = (x) => [x.agent?.run, x.agent?.id, x.agent?.generation, x.activation?.id, x.id].join('/');
 const seq = (x) => (Number.isFinite(x?.seq) ? x.seq : null);
 const duration = (a, b) =>
   Number.isFinite(a?.at) && Number.isFinite(b?.at) && b.at >= a.at ? b.at - a.at : null;
-const actorId = (x) => [x.agent?.run, x.agent?.id, x.agent?.generation].join('/');
+const actorId = (x) => JSON.stringify([x.agent?.run, x.agent?.id, x.agent?.generation]);
 function load(files) {
   const delivery = files['delivery.json'];
   const native = rows(files['native.jsonl'] ?? delivery?.run?.events);
-  const results = new Map();
-  const reasons = [];
-  for (const item of native.filter((x) => x.type === 'result')) {
-    if (results.has(id(item)) && !equal(results.get(id(item)), item))
-      reasons.push('conflicting-native-result');
-    else results.set(id(item), item);
-  }
-  const calls = native
-    .filter((x) => x.type === 'call')
-    .map((call) => ({ call, reply: results.get(id(call)) }));
+  const { calls, gaps, failures } = pairFrames(native);
+  const reasons = [...gaps, ...failures];
   if (!delivery || !native.length) reasons.push('missing-run-or-native-evidence');
   if (calls.some((x) => !x.reply)) reasons.push('unmatched-native-call');
   if (native.some((x) => seq(x) === null)) reasons.push('missing-source-order');
@@ -57,6 +49,8 @@ export function board(files) {
     const receipt = reply.value;
     if (
       !receipt ||
+      !reply.operationId ||
+      receipt.operationId !== reply.operationId ||
       receipt.author !== call.agent?.id ||
       receipt.generation !== call.agent?.generation ||
       receipt.text !== call.arguments?.text
@@ -108,7 +102,8 @@ export function board(files) {
         (x) =>
           actorId(x.call) === foreign[0] &&
           x.call.arguments?.text === pieces[1] &&
-          seq(x.reply) < seq(actualRead?.reply),
+          seq(x.reply) < seq(actualRead?.reply) &&
+          rows(actualRead?.reply?.value).some((entry) => equal(entry, x.reply.value)),
       );
     if (!foreign || !ownWrite || !actualRead || !peerWrite) {
       failed.push('combination-without-same-turn-read');
@@ -126,17 +121,15 @@ export function board(files) {
     });
   }
   const participants = originals.size;
+  const combined = new Set(handoffs.map((h) => h.recipient)).size;
+  if (!participants) reasons.push('missing-participants');
   return {
-    status: failed.length
-      ? 'FAIL'
-      : reasons.length || handoffs.length < participants
-        ? 'INCONCLUSIVE'
-        : 'PASS',
+    status: failed.length ? 'FAIL' : reasons.length || combined < participants ? 'INCONCLUSIVE' : 'PASS',
     reasons: [
       ...new Set([
         ...failed,
         ...reasons,
-        ...(handoffs.length < participants ? ['incomplete-team-combination'] : []),
+        ...(combined < participants ? ['incomplete-team-combination'] : []),
       ]),
     ],
     participants,
@@ -144,8 +137,8 @@ export function board(files) {
     readCalls: reads.length,
     writeCalls: writes.length,
     combinationAttempts: attempts,
-    verifiedCombinations: handoffs.length,
-    missingCombinations: Math.max(0, participants - handoffs.length),
+    verifiedCombinations: combined,
+    missingCombinations: Math.max(0, participants - combined),
     handoffs,
     limitations: [
       'Same-turn read and exact concatenation are independently checked against trusted receipts.',

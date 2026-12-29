@@ -18,6 +18,9 @@ function tally(files, digests, prefix, roster) {
   const raw = get('evaluation-raw.json'),
     report = get('report.json'),
     inv = get('source-inventory.json');
+  assert(inv.inventory && typeof inv.inventory === 'object' && !Array.isArray(inv.inventory));
+  const sourceFiles = Object.keys(inv.inventory).length;
+  assert.equal(inv.files, sourceFiles);
   assert(report.source.sha256 === inv.sha256 && inv.sha256 === digests[prefix + 'submission.tar.gz']);
   assert(
     report.inputs.testsSha256 === digests['roster.json'] &&
@@ -49,7 +52,7 @@ function tally(files, digests, prefix, roster) {
     returned: seen.size,
     scores,
     missing: required.size - seen.size,
-    sourceFiles: inv.files,
+    sourceFiles,
   };
 }
 export function assess({ program, files, digests }) {

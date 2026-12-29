@@ -112,7 +112,7 @@ function sample() {
 test('C04 call IDs are scoped by agent, generation and turn, including zero and unknown usage', () => {
   const r = sample();
   r.requests.push({ ...r.requests[2] });
-  const { metrics: m, calls, turns } = summarize(r);
+  const { metrics: m, calls, turns } = summarize(r)!;
   assert.deepEqual(
     calls.map((x: any) => x.agent),
     turns.map((x: any) => x.agent),
@@ -144,6 +144,7 @@ test('C05 unfinished and overlapping attempts count one active identity, not two
     ],
     25,
   );
+  assert.ok(p);
   assert.deepEqual(p.wallMs, { 0: 5, 1: 16, 2: 4 });
   assert.equal(p.overlapMs, 4);
   assert.equal(p.incomplete, 1);
@@ -162,7 +163,9 @@ test('C02 same event in delivery, run and native is counted once, disagreement i
   writeFileSync(join(root, 'delivery.json'), JSON.stringify({ run }));
   writeFileSync(join(root, 'native.jsonl'), JSON.stringify(run.events[0]));
   const read = () => decode(snapshot({ schema: 1, runs: [row] })[0]);
-  assert.equal(read().native.length, 1);
+  const first = read();
+  assert.ok('native' in first);
+  assert.equal(first.native.length, 1);
   writeFileSync(join(root, 'native.jsonl'), JSON.stringify({ ...run.events[0], name: 'changed' }));
   assert.equal(read().availability, 'mismatch');
   assert.deepEqual(JSON.parse(readFileSync(join(root, 'run.json'), 'utf8')), run);
@@ -191,13 +194,13 @@ test('C03/C11 historical Pi, older and variant arms, controls and condition pref
   }));
   writeFileSync(input, JSON.stringify({ schema: 1, runs: rows }));
   const items = snapshot({ schema: 1, runs: rows }).map(decode);
-  assert.ok(items.every((x) => x.availability === 'excluded'));
+  assert.ok(items.every((x: { availability: string }) => x.availability === 'excluded'));
   assert.equal(items[0].variant, 'L2');
   assert.equal(items[1].variant, 'L-Codex');
-  assert.equal(inventory().runs.find((r) => r.program === 'L')?.client, 'pi');
+  assert.equal(inventory().runs.find((r: { program: string }) => r.program === 'L')?.client, 'pi');
   assert.equal(inventory().runs.length, 7);
   assert.equal(
-    inventory().runs.reduce((n, r) => n + r.attempts, 0),
+    inventory().runs.reduce((n: number, r: { attempts: number }) => n + r.attempts, 0),
     1255,
   );
 });
@@ -255,7 +258,9 @@ test('D3 the retirement bound cannot shift releases or substitute missing identi
     detail: { cutoffMs: 900, retireMs: [901] },
     witness: { status: 'PASS', handoffs: [step] },
   };
-  assert.equal(admissionBound(row).eligibleWithInstantPostDeclaration, 0);
+  const bound = admissionBound(row);
+  assert.ok('eligibleWithInstantPostDeclaration' in bound);
+  assert.equal(bound.eligibleWithInstantPostDeclaration, 0);
   assert.equal(admissionBound(row).savingsMs, null);
   step.declaredAtMs = 890;
   assert.equal(admissionBound(row).status, 'INCONCLUSIVE');
@@ -269,5 +274,53 @@ test('no invented timeline points from missing or inconclusive chains', () => {
   assert.equal(timelines([row]), null);
   const detail = { retireMs: [979897], cutoffMs: 900000 };
   assert.equal(timelines([{ ...row, detail, witness: { status: 'INCONCLUSIVE' } }]), null);
-  assert.match(timelines([{ ...row, detail }]), /979\.897/);
+  assert.match(timelines([{ ...row, detail }]) ?? '', /979\.897/);
+});
+
+test('C05 missing response prevents a zero overlap estimate on a shared object', () => {
+  const data = sample();
+  data.native.pop();
+  const { metrics } = summarize(data)!;
+  assert.equal(metrics.objects[0].members, 2);
+  assert.equal(metrics.objects[0].incomplete, 1);
+  assert.equal(metrics.objects[0].peakMembers, null);
+  assert.equal(metrics.objects[0].overlapMs, null);
+});
+test('C12 invalid source file counts cannot carry private text through a locally consistent score', async () => {
+  const { assess } = await import('./scoring.mjs');
+  const prefix = 'review/assessment/';
+  const artifacts: any = {
+    'evaluation-raw.json': 'raw',
+    'report.json': 'report',
+    'source-inventory.json': 'list',
+    'submission.tar.gz': 'archive',
+    'business-records.json': 'business',
+  };
+  const digests = Object.fromEntries(
+    Object.entries(artifacts).map(([name, value]) => [prefix + name, value]),
+  );
+  digests['roster.json'] = 'roster';
+  const inventory: any = { sha256: 'archive', inventory: { privateName: {} }, files: 1 };
+  const files = {
+    'roster.json': { branches: { branch: { tests: ['case'] } } },
+    'review/binding.json': { id: 'A', head: 'head', exp: 'EXP-20261228-09' },
+    'delivery.json': { run: { frozen: { head: 'head' } } },
+    [prefix + 'receipt-integrity.json']: { artifacts },
+    [prefix + 'report.json']: {
+      source: { sha256: 'archive' },
+      inputs: { testsSha256: 'roster' },
+      official: { rawSha256: 'raw', denominator: 1, passed: 1 },
+    },
+    [prefix + 'evaluation-raw.json']: {
+      test_results: [{ branch: 'branch', name: 'case', status: 'passed' }],
+    },
+    [prefix + 'source-inventory.json']: inventory,
+  };
+  const check = () => assess({ program: 'A', files, digests });
+  assert.equal(check().status, 'MATCH');
+  for (const bad of ['PRIVATE_CANARY', {}, -1, 2, 1.1]) {
+    inventory.files = bad;
+    assert.doesNotMatch(JSON.stringify(check()), /PRIVATE_CANARY|privateName/);
+    assert.equal(check().status, 'MISMATCH');
+  }
 });

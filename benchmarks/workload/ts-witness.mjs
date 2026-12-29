@@ -1,8 +1,6 @@
+import { pairFrames } from './pair.mjs';
 // Offline evidence checks. Never execute an imported artifact or disclose its text.
 const array = (x) => (Array.isArray(x) ? x : []);
-const identity = (row) =>
-  [row.agent?.run, row.agent?.id, row.agent?.generation, row.activation?.id].join('/');
-const key = (row) => identity(row) + '/' + row.id;
 const order = (row) => (Number.isFinite(row?.seq) ? row.seq : null);
 const body = (x) => JSON.stringify(x ?? null);
 const equal = (a, b) => body(a) === body(b);
@@ -10,19 +8,10 @@ const has = (x, field) => body(x).includes(field.field) && body(x).includes(fiel
 function context(files) {
   const delivery = files['delivery.json'];
   const native = array(files['native.jsonl'] ?? delivery?.run?.events);
-  const results = new Map();
-  const conflicts = new Set();
-  for (const row of native.filter((x) => x.type === 'result')) {
-    const previous = results.get(key(row));
-    if (previous && !equal(previous, row)) conflicts.add(key(row));
-    else results.set(key(row), row);
-  }
-  const calls = native
-    .filter((x) => x.type === 'call')
-    .map((call) => ({ call, reply: results.get(key(call)) }));
-  const issues = [];
+  const { calls, gaps, failures } = pairFrames(native);
+  const issues = [...gaps, ...failures];
   if (!delivery || !native.length) issues.push('missing-run-or-native-evidence');
-  if (conflicts.size) issues.push('conflicting-result-identity');
+
   if (calls.some((x) => !x.reply)) issues.push('unmatched-native-call');
   if (native.some((x) => order(x) === null)) issues.push('missing-source-order');
   return { delivery, native, calls, issues };

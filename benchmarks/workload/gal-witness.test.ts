@@ -310,3 +310,21 @@ test('L refused parent/channel posts create no early-wake denominator or failure
   assert.equal(output.wakeFraction, null);
   assert.deepEqual(output.refusalReasons, { missing_parent: 1, unknown_channel: 1 });
 });
+
+test('A inbox snapshots can repeat a post and cannot prove client adoption', () => {
+  const input = agenshFixture();
+  const trace = input['delivery.json'].run.events;
+  const row = trace.find((e: any) => e.kind === 'member.created' && e.account === 'PRIVATE_ACCOUNT_B');
+  const message = { event: { id: 'private-post', kind: 'dm', text: 'PRIVATE_MESSAGE' } };
+  for (let n = 1; n < 3; n++) {
+    const scope = { agent: person(row.member), activation: { id: 'turn-b' }, id: 'inbox-' + n };
+    trace.push({ ...scope, type: 'call', name: 'messages_inbox', at: 200 + n });
+    trace.push({ ...scope, type: 'result', ok: true, value: [message], at: 200 + n });
+  }
+  const result = agensh(input);
+  assert.deepEqual(result.inboxSnapshots.sizes, [1, 1]);
+  assert.equal(result.inboxSnapshots.repeatedRecipientRows, 1);
+  assert.equal(result.inboxSnapshots.confirmedDirectIds, 1);
+  assert.equal(result.directMessageAdoption, 'INCONCLUSIVE');
+  assert.doesNotMatch(JSON.stringify(result), /private-post|PRIVATE_MESSAGE/);
+});

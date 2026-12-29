@@ -1,3 +1,4 @@
+import { pairFrames as paired, turnKey as context } from './pair.mjs';
 // Pure checks over caller-selected historical files. No I/O or imported artifact execution.
 import { createHash } from 'node:crypto';
 const rows = (value) => (Array.isArray(value) ? value : []);
@@ -20,8 +21,6 @@ const canonical = (value) =>
         )
       : item,
   );
-const context = (row) => [row.agent?.run, row.agent?.id, row.agent?.generation, row.activation?.id].join('/');
-const callKey = (row) => context(row) + '/' + row.id;
 const interval = (start, end) => (number(start) && number(end) && end >= start ? end - start : null);
 const sha = (value) => createHash('sha256').update(value).digest('hex');
 const bytes = (value) => typeof value === 'string' || value instanceof Uint8Array;
@@ -42,21 +41,6 @@ function result(failures, gaps, data) {
     reasons: [...new Set([...failures, ...gaps])],
     ...data,
   };
-}
-function paired(events) {
-  const replies = new Map(),
-    failures = [],
-    gaps = [];
-  for (const row of events.filter((row) => row.type === 'result')) {
-    const previous = replies.get(callKey(row));
-    if (previous && canonical(previous) !== canonical(row)) failures.push('conflicting-native-result');
-    replies.set(callKey(row), row);
-  }
-  const calls = events
-    .filter((row) => row.type === 'call')
-    .map((call) => ({ call, reply: replies.get(callKey(call)) }));
-  if (calls.some((row) => !row.reply)) gaps.push('missing-exact-turn-result');
-  return { calls, failures, gaps };
 }
 function history(delivery) {
   const events = rows(delivery?.history),
@@ -271,7 +255,24 @@ export function agensh(files) {
   const direct = events.filter((row) => row.kind === 'message.received' && row.direct === true);
   const sendCalls = calls.filter((row) => row.call.name === 'messages_send');
   const sends = sendCalls.filter((row) => row.reply?.ok);
+  // An inbox listing is a repeated view. It is not the broker's push
+  // batch or a consumer acknowledgement. Count each (recipient, post) once.
+  const listings = calls.filter(
+    (x) => x.call.name === 'messages_inbox' && x.reply?.ok && Array.isArray(x.reply.value),
+  );
+  const sizes = listings.map((x) => x.reply.value.length);
+  const inboxKeys = new Set();
+  let listed = 0;
+  for (const { call, reply } of listings) {
+    if (!created.some((c) => c.member === call.agent.id && c.generation === call.agent.generation)) continue;
+    for (const item of reply.value) {
+      if (typeof item.event?.id !== 'string') continue;
+      listed++;
+      inboxKeys.add(JSON.stringify([call.agent.id, item.event.id]));
+    }
+  }
   const messageHandoffs = [];
+  const confirmedIds = new Set();
   for (const { call, reply } of sends) {
     const value = json(reply.value);
     if (!value || typeof value.id !== 'string') {
@@ -289,11 +290,15 @@ export function agensh(files) {
       (row) => row.post === value.id && row.account === call.arguments.to && row.at >= call.at,
     );
     if (!visible) gaps.push('direct-message-visibility-unobserved');
+    const inboxId = JSON.stringify([recipient, value.id]);
+    if (confirmedIds.has(inboxId)) failures.push('duplicate-message-service-identity');
+    confirmedIds.add(inboxId);
     messageHandoffs.push({
       object: 'message-' + (messageHandoffs.length + 1),
       producer: label(call.agent.id),
       recipient: label(recipient),
       localInboxVisible: !!visible,
+      alsoInInboxResult: inboxKeys.has(inboxId),
       sendToLocalVisibilityMs: visible ? interval(call.at, visible.at) : null,
       clientPresentation: 'INCONCLUSIVE',
       adoption: 'INCONCLUSIVE',
@@ -350,6 +355,16 @@ export function agensh(files) {
         : 'REQUIRES_ADMISSION_EVIDENCE'
       : 'INCONCLUSIVE',
     directSendsObserved: sendCalls.length,
+    directReceiptRows: direct.length,
+    inboxSnapshots: {
+      sizes,
+      listed,
+      uniqueRecipientRows: inboxKeys.size,
+      repeatedRecipientRows: listed - inboxKeys.size,
+      confirmedDirectIds: [...confirmedIds].filter((k) => inboxKeys.has(k)).length,
+      noticeBatchOver32: null,
+      noticeAcknowledgements: null,
+    },
     confirmedDirectSends: sends.length,
     unknownDirectSends: sendCalls.filter((row) => row.reply?.code === 'UNKNOWN').length,
     localInboxVisibilityWitnesses: messageHandoffs.filter((row) => row.localInboxVisible).length,

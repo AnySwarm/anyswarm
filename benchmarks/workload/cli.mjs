@@ -13,7 +13,7 @@ import { teams, scale } from './ts-witness.mjs';
 import { board, research } from './br-witness.mjs';
 import { git, agensh, legion } from './gal-witness.mjs';
 import { teamGraph, admissionControl, researchDemand } from './observations.mjs';
-import { publish } from './publish.mjs';
+import { coverage, publish } from './publish.mjs';
 
 const verifyArtifact = { B: board, T: teams, S: scale, R: research, G: git, A: agensh, L: legion };
 const definitions = inventory();
@@ -87,6 +87,13 @@ function evaluate(snapshots) {
     runs,
     excluded,
     imported,
+    historyCoverage: { admitted: imported, candidates: runs.length },
+    freshModelCoverage: { observed: 0, programs: runs.length, status: 'NOT_RUN' },
+    verifiedOpportunityCoverage: {
+      programsWithMatchedCausalReplay: 0,
+      programsReviewed: imported,
+      eligibleOpportunities: null,
+    },
     decision: 'COVERAGE_GAP',
     recommendations: [],
     D2: 'NOT_RUN',
@@ -198,7 +205,12 @@ function main() {
         );
       emit(
         'runs.jsonl',
-        result.runs.map(({ details, ...row }) => row),
+        result.runs.map(({ details, ...row }) => ({
+          schema: 1,
+          run: row.program,
+          dataset: meta.sha256,
+          ...row,
+        })),
       );
       emit(
         'objects.jsonl',
@@ -206,13 +218,38 @@ function main() {
       );
       emit(
         'coverage.jsonl',
-        result.runs.map((r) => ({
-          run: r.program,
-          expected: r.attempts,
-          observed: r.metrics?.attempts ?? null,
-          gaps: r.gaps,
-          integrity: r.integrity,
-        })),
+        result.runs.flatMap((r) =>
+          coverage(r).map(
+            ([
+              run,
+              expId,
+              client,
+              metric,
+              available,
+              expected,
+              observed,
+              valid,
+              unknown,
+              censored,
+              reason,
+            ]) => ({
+              run,
+              expId,
+              client,
+              metric,
+              available,
+              expected,
+              observed,
+              valid,
+              unknown,
+              censored,
+              reason,
+              resolutionMs: r.metrics?.clockResolutionMs ?? null,
+              gaps: r.gaps,
+              integrity: r.integrity,
+            }),
+          ),
+        ),
       );
       emit(
         'verdicts.jsonl',
