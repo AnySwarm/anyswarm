@@ -26,6 +26,11 @@ export function treeEvidence(directory: string): TreeEvidence {
       .split("\0")
       .filter(Boolean);
   try {
+    if (
+      realpathSync(git(["rev-parse", "--show-toplevel"])[0].trimEnd()) !==
+      directory
+    )
+      throw Error("OUTER_GIT");
     let changed: string[];
     try {
       changed = git(["diff", "HEAD", "--name-only", "--no-renames", "-z"]);

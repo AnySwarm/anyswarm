@@ -78,25 +78,38 @@ test(
   "a trusted checker continues only the selected peer and completes with an exact handoff check",
   { timeout: 10000 },
   async (t) => {
-    const h = setup(t),
-      deployment = join(h.root, "verified.mjs");
-    writeFileSync(
-      deployment,
-      `export {profile} from ${JSON.stringify(new URL("file://" + fixture).href)};import {readFileSync} from 'node:fs';import {join} from 'node:path';import {spawnSync} from 'node:child_process';export async function review({directory,members}){const rows=readFileSync(join(directory,'proof'),'utf8').trim().split('\\n');const second=members.find(m=>m.name==='peer-1');const passed=rows.length===3&&rows.filter(id=>id===second.id).length===2;const check=spawnSync(process.execPath,['-e','process.exit('+Number(!passed)+')']);return {state:passed?'verified':'remaining',tasks:passed?[]:[{member:second.id,message:'Recheck the one remaining item'}],checks:[{name:'independent directed-followup checker',exitCode:check.status}]};}`,
-    );
-    await h.start({ continue: true, count: 2, deployment });
-    const final = await h.wait((view) => view.status === "closed");
-    assert.equal(final.report.outcome, "completed");
-    assert.equal(final.reason, "VERIFIED");
-    const rows = readFileSync(join(h.cwd, "proof"), "utf8").trim().split("\n");
-    assert.equal(rows.length, 3);
-    assert.equal(
-      final.handoff.checks.find(
-        (check: any) => check.name === "independent directed-followup checker",
-      ).exitCode,
-      0,
-    );
-    assert.equal(final.handoff.state, "verified");
+    for (const workspace of ["borrowed", "managed"]) {
+      const h = setup(t),
+        deployment = join(h.root, "verified.mjs");
+      writeFileSync(
+        deployment,
+        `export {profile} from ${JSON.stringify(new URL("file://" + fixture).href)};import {readFileSync} from 'node:fs';import {join} from 'node:path';import {spawnSync} from 'node:child_process';export async function review({directory,members}){const rows=readFileSync(join(directory,'proof'),'utf8').trim().split('\\n');const second=members.find(m=>m.name==='peer-1');const passed=rows.length===3&&rows.filter(id=>id===second.id).length===2;const check=spawnSync(process.execPath,['-e','process.exit('+Number(!passed)+')']);return {state:passed?'verified':'remaining',tasks:passed?[]:[{member:second.id,message:'Recheck the one remaining item'}],checks:[{name:'independent directed-followup checker',exitCode:check.status}]};}`,
+      );
+      await h.start({ continue: true, count: 2, deployment, workspace });
+      const final = await h.wait((view) => view.status === "closed");
+      assert.equal(final.report.outcome, "completed");
+      assert.equal(final.reason, "VERIFIED");
+      const rows = readFileSync(join(final.resultDirectory, "proof"), "utf8")
+        .trim()
+        .split("\n");
+      assert.equal(rows.length, 3);
+      assert.equal(
+        final.handoff.checks.find(
+          (check: any) =>
+            check.name === "independent directed-followup checker",
+        ).exitCode,
+        0,
+      );
+      assert.equal(final.handoff.state, "verified");
+      if (workspace === "managed") {
+        assert.equal(
+          final.handoff.checks.find((check: any) => check.scope === "git")
+            .status,
+          "unavailable",
+        );
+        assert.equal(final.tree.current.scope, "source-files");
+      }
+    }
   },
 );
 
@@ -123,4 +136,33 @@ test("evidence readers reject FIFOs, external symlinks and oversized files befor
   review = await reviewWork(h.cwd, [], "continue");
   assert.equal(review.evidenceSha256, "none");
   assert.ok(review.checks.every((check) => check.stale));
+});
+
+test("managed evidence never adopts Git metadata from an unrelated outer checkout", async (t) => {
+  const h = setup(t),
+    fs = await import("node:fs"),
+    directory = join(h.cwd, "nested", "data");
+  fs.mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, "source"), "managed input");
+  writeFileSync(join(h.cwd, "outer-only"), "outer private change");
+  const review = await reviewWork(directory, [], "handoff", async () => {
+    writeFileSync(join(h.cwd, "outer-only"), "outer edit during check");
+    return {
+      state: "verified",
+      tasks: [],
+      checks: [{ name: "managed check", exitCode: 0 }],
+    };
+  });
+  assert.equal(review.state, "verified");
+  assert.equal(
+    review.checks.find((check) => check.scope === "git")?.status,
+    "unavailable",
+  );
+  const { treeEvidence } = await import("../../../src/cli/swarm/evidence.js");
+  const tree = treeEvidence(directory);
+  assert.equal(tree.scope, "source-files");
+  assert.deepEqual(
+    tree.files.map((file) => file.path),
+    ["source"],
+  );
 });

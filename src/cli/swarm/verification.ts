@@ -7,6 +7,8 @@ import type { MemberState } from "./contracts.js";
 export type Check = {
   name: string;
   exitCode: number | null;
+  status: "passed" | "failed" | "unavailable";
+  scope: "git" | "task";
   inputSha256: string;
   stale: boolean;
 };
@@ -60,32 +62,36 @@ export async function reviewWork(
   const evidenceSha256 = evidence
     ? createHash("sha256").update(evidence).digest("hex")
     : "none";
-  let gitExit: number | null;
-  try {
-    execFileSync(
-      "git",
-      [
-        "--no-pager",
-        "-c",
-        "core.fsmonitor=false",
-        "-C",
-        directory,
-        "diff",
-        "--check",
-      ],
-      { timeout: 3000, stdio: "ignore" },
-    );
-    gitExit = 0;
-  } catch (error) {
-    gitExit =
-      typeof (error as { status?: unknown }).status === "number"
-        ? (error as { status: number }).status
-        : null;
-  }
+  let gitExit: number | null = null;
+  if (before.scope === "git-dirty")
+    try {
+      execFileSync(
+        "git",
+        [
+          "--no-pager",
+          "-c",
+          "core.fsmonitor=false",
+          "-C",
+          directory,
+          "diff",
+          "--check",
+        ],
+        { timeout: 3000, stdio: "ignore" },
+      );
+      gitExit = 0;
+    } catch (error) {
+      gitExit =
+        typeof (error as { status?: unknown }).status === "number"
+          ? (error as { status: number }).status
+          : null;
+    }
   const checks: Check[] = [
     {
       name: "git diff --check",
       exitCode: gitExit,
+      scope: "git",
+      status:
+        gitExit === null ? "unavailable" : gitExit === 0 ? "passed" : "failed",
       inputSha256,
       stale: !before.complete,
     },
@@ -129,6 +135,13 @@ export async function reviewWork(
         checks.push({
           name: check.name,
           exitCode: check.exitCode,
+          scope: "task",
+          status:
+            check.exitCode === null
+              ? "unavailable"
+              : check.exitCode === 0
+                ? "passed"
+                : "failed",
           inputSha256,
           stale: !before.complete,
         });
@@ -206,7 +219,11 @@ export async function reviewWork(
       decision = { state: "blocked", reason: "EVIDENCE_STALE", tasks: [] };
   }
   if (
-    checks.some((check) => check.exitCode !== 0) &&
+    checks.some(
+      (check) =>
+        check.status === "failed" ||
+        (check.scope === "task" && check.status === "unavailable"),
+    ) &&
     decision.state === "verified"
   )
     decision = { state: "blocked", reason: "CHECK_FAILED", tasks: [] };

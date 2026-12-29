@@ -433,3 +433,39 @@ test(
       assert.equal(proof.includes(old.id), false);
   },
 );
+
+test(
+  "CLI and MCP race one identical empty managed launch across client identities",
+  { timeout: 12000 },
+  async (t) => {
+    const h = setup(t),
+      { rpc, tool } = h.mcp();
+    await rpc.request("initialize", {});
+    const args = {
+      requestId: "cross-transport-launch",
+      goal: "prepare once",
+      timeMs: 10000,
+      workspace: "managed",
+      count: 0,
+    };
+    const [cli, mcp] = await Promise.all([
+      h.call("create", args),
+      tool("create", args),
+    ]);
+    h.setLaunch(cli.launch);
+    assert.equal(cli.launch, mcp.launch);
+    assert.equal(Number(cli.created) + Number(mcp.created), 1);
+    const view = await h.wait((value) => value.status === "open");
+    const projects = (await import("node:fs"))
+      .readdirSync(join(h.state, cli.launch, "projects"))
+      .filter((name) => !name.startsWith("."));
+    assert.equal(projects.length, 1);
+    assert.equal(view.members.length, 0);
+    const conflict = await tool("create", {
+      ...args,
+      goal: "changed under same key",
+    });
+    assert.equal(conflict.error, "CONFLICT");
+    assert.equal((await h.call("list")).runs.length, 1);
+  },
+);
