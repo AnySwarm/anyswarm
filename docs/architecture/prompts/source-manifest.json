@@ -1480,7 +1480,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "835759e0b532b194e0e16ebbeb8f4a498d76be5108530c40ac9d35492ea99ea9"
+    "sha256": "f2ec5d950d0ab0be23c6861e165b12f5df5def3b5269327bc377e9adde786ce6"
   },
   {
     "path": "src/sessions/tools.ts",
@@ -1496,6 +1496,6 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "43760a4f35ce727f89119df1e5da1aaa10fb74fe30b47ceb246f3b5d8dadbbb0"
+    "sha256": "642b0f080fa77e608989a907aef9fa968bcd69099372a712ba8dc4e208f9300f"
   }
 ]

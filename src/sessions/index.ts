@@ -116,5 +116,5 @@ export function sessionProfile(config: SessionOptions): Profile {
       return stopped;
     },
   };
-  return { provider: environment.provider, executor };
+  return { provider: environment.provider, executor, workspaces: config.workspaces };
 }

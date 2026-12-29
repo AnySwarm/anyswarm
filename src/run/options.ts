@@ -4,7 +4,7 @@ import type { AttachedMedium, ManagedDefinition, Executor, Provider, ArtifactSin
 export interface Profile {
   requireReceipt?: 'session' | 'client';
   /** Named overrides selected by trusted deployment configuration only. */
-  workspaces?: Readonly<Record<string, { provider: Provider; executor: Executor }>>;
+  workspaces?: Readonly<Record<string, { provider: Provider; executor: Executor } | import('../environments/workspace.js').Workspace>>;
   provider: Provider;
   executor: Executor;
   /** Only explicitly enabled profiles may be created by an Agent. */

@@ -91,7 +91,8 @@
     "test:m4": "tsc -p test/m4/tsconfig.json && node .github/test-program.mjs m4",
     "eval:routing": "node dist/scripts/measure-routing.js",
     "eval:infra": "node dist/test/m4/cli.js",
-    "test:cutover": "tsc -p test/cutover/tsconfig.json && node --test --test-concurrency=1 'dist/test/cutover/**/*.test.js' 'dist/test/*.test.js' 'benchmarks/**/*.test.ts'"
+    "test:cutover": "tsc -p test/cutover/tsconfig.json && node --test --test-concurrency=1 'dist/test/cutover/**/*.test.js' 'dist/test/*.test.js' 'benchmarks/**/*.test.ts'",
+    "test:workspace": "node --test --test-concurrency=1 \"dist/test/cutover/workspace/*.test.js\""
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"

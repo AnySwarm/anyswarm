@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Project inventory records pending writers and retained data.
+
 - Share confirmed admission outcomes between simultaneous identical inputs, preserve external status proofs across late original replies, and consume the exact Agensh prompt notices when their old tool lease has expired.
 
 - Enforce Run and turn budgets even when local tools delay Node timers. Fence uncertain reservations, close pending ticks and watchers, and validate status replies within the active reconciliation pass. A later independent MCP call can reopen a failed connection.

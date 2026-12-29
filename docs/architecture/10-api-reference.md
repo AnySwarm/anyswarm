@@ -572,6 +572,12 @@ export type Report = {
     };
     /** Allocation operation IDs correlate cleanup even when a lease never arrives. */
     inventory?: {
+        projects?: readonly {
+            id: string;
+            kind: 'managed' | 'borrowed';
+            state: 'pending' | 'preserved';
+            users: readonly string[];
+        }[];
         members: readonly {
             agent: Agent;
             operationId: string;
@@ -647,7 +653,7 @@ export interface Profile {
     workspaces?: Readonly<Record<string, {
         provider: Provider;
         executor: Executor;
-    }>>;
+    } | import('../environments/workspace.js').Workspace>>;
     provider: Provider;
     executor: Executor;
     /** Only explicitly enabled profiles may be created by an Agent. */
@@ -976,6 +982,7 @@ export interface Provider {
     stopWriters?(agent: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
     capabilities: readonly Requirement[];
     allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
+    allocateInWorkspace?(a: Agent, req: Request, signal: AbortSignal, project: import('../environments/workspace.js').Workspace): Promise<Lease>;
     find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
     release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
@@ -1085,7 +1092,7 @@ export interface SessionIO {
     input: string;
     onLine(line: string): Promise<string | undefined>;
 }
-/** Each invocation starts in the same lease-private project with its own persistent home. */
+/** Each invocation starts in the same selected project with its own persistent home. */
 export interface ExecutionEnvironment {
     provider: Provider;
     execute(lease: Lease, command: SessionCommand, io: SessionIO): Promise<'settled' | 'failed' | 'unknown'>;
@@ -1159,6 +1166,7 @@ export type { ExecutionEnvironment, SessionCommand, SessionIO } from '../contrac
 export { dockerEnvironment, type DockerEnvironmentOptions } from './docker.js';
 export { openSandboxEnvironment, type OpenSandboxEnvironmentOptions } from './opensandbox.js';
 export type { EnvironmentEvent } from './remote.js';
+export { prepareWorkspace, type Workspace, type WorkspaceOptions, type WorkspaceCost, type WorkspaceMeter } from './workspace.js';
 ```
 
 ## src/sessions/tools.ts
@@ -1237,6 +1245,7 @@ export type SessionEvent = {
 }));
 export interface SessionOptions {
     environment: ExecutionEnvironment;
+    workspaces?: Readonly<Record<string, import('../environments/workspace.js').Workspace>>;
     /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
     command?: SessionCommand;
     settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
@@ -1264,6 +1273,7 @@ export declare function runSession(options: SessionOptions & {
 ## src/environments/local.ts
 
 ```ts
+import { type WorkspaceMeter } from './workspace.js';
 import type { ExecutionEnvironment } from '../contracts/session.js';
 export interface LocalWorktreeOptions {
     /** Private lease registry. Existing directories must be owned by this user and mode 0700. */
@@ -1278,6 +1288,7 @@ export interface LocalWorktreeOptions {
         uid: number;
         gid: number;
     };
+    meter?: WorkspaceMeter;
     maxBytes?: number;
     stopMs?: number;
 }
@@ -1360,4 +1371,42 @@ export interface RemoteEnvironmentOptions {
     /** Observation only. Events contain resource identities, never endpoint credentials. */
     observe?(event: EnvironmentEvent): void;
 }
+```
+
+## src/environments/workspace.ts
+
+```ts
+export type WorkspaceCost = 'prepare' | 'seed' | 'seedBytes' | 'checkout' | 'treeWalk';
+export type WorkspaceMeter = (event: WorkspaceCost, amount: number) => void;
+export type WorkspaceOptions = {
+    kind: 'borrowed';
+    directory: string;
+    meter?: WorkspaceMeter;
+} | {
+    kind: 'managed';
+    root: string;
+    id?: string;
+    seed?: {
+        directory: string;
+        files: readonly string[];
+    };
+    meter?: WorkspaceMeter;
+};
+/** Trusted Host handle. The directory is intentionally absent from serialized configuration. */
+export interface Workspace {
+    readonly kind: 'managed' | 'borrowed';
+    readonly id: string;
+    readonly directory: string;
+}
+type Storage = {
+    identity: string;
+    control?: string;
+    stamp?: string;
+};
+export declare function disjoint(a: string, b: string): void;
+export declare function directoryIdentity(path: string, owned?: boolean): string;
+export declare function verifyWorkspace(project: Workspace): Storage;
+/** Prepare once outside planning. A supplied ID always means reopen, never create. */
+export declare function prepareWorkspace(options: WorkspaceOptions): Promise<Workspace>;
+export {};
 ```

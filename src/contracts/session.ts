@@ -16,7 +16,7 @@ export interface SessionIO {
   onLine(line: string): Promise<string | undefined>;
 }
 
-/** Each invocation starts in the same lease-private project with its own persistent home. */
+/** Each invocation starts in the same selected project with its own persistent home. */
 export interface ExecutionEnvironment {
   provider: Provider;
   execute(lease: Lease, command: SessionCommand, io: SessionIO): Promise<'settled' | 'failed' | 'unknown'>;

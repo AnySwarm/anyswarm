@@ -15,7 +15,7 @@ The two-reviewer example collects each reviewer’s replies across pages. A page
 
 ## Limit a member’s tools
 
-In the development [Swarm Program API](swarm-program.md), pass a selection such as `use: [board.only("read")]` to `spawn`. The Host checks the profile ceiling. A workspace name selects a deployment-defined provider and executor. It cannot supply a filesystem path.
+In the development [Swarm Program API](swarm-program.md), pass a selection such as `use: [board.only("read")]` to `spawn`. The Host checks the profile ceiling. A workspace name selects a prepared project or a deployment-defined provider and executor. It cannot supply a filesystem path.
 
 New managed declarations and MCP tools validate object inputs, nested properties, required keys, additionalProperties booleans, arrays with items and primitive types. Unknown schema keywords fail during preparation. Existing routed adapters retain their own validators. A Profile can require a receipt at the session or client boundary. Native sessions attest the session handshake. A client receipt requires an executor that explicitly supports it.
 
@@ -60,3 +60,23 @@ To retire one member while the rest continue, omit `until`, call `await run.stop
 For a write service use `await mcp(url, { submit: 'write' }, { status: 'status' })` and invoke `submit` with a stable request ID. The service must store the MCP request metadata field `anyswarm/operationId`. Its operator-only status tool accepts `{ operationId }` and returns the same ID, a nonempty `receiptRef`, `state: 'confirmed'` and `effect: 'committed'` or the pair `rejected` and `not_committed`. Omit the status option if unsupported. After `run.result()`, inspect `report.operations`, select the relevant member and turn and call `await run.lookup({ operationId })`. Run `await run.reconcile()` to recheck pending operations. Preserve unknown writes and their IDs. Resubmitting a write can duplicate the effect. The policy and its lookup table live in this process.
 
 If the initial tool connection fails, the next independent call can reconnect. No failed write is automatically sent again. Status replies may omit `target`. If present, it must match the original Medium, including Run, kind, ID and generation. Once the cleanup window ends, late status replies cannot override a later reconciliation. Inspect the updated report before acting on an unresolved ID.
+
+## Share live files locally
+
+Use separate absolute paths for the private lease registry, managed storage and source. Supply native settings and register worker in profiles. Review every relative seed filename and its contents. Omit seed to start empty.
+
+```ts
+import { localWorktree, prepareWorkspace, sessionProfile } from '@anyswarm/core/sessions';
+
+const project = await prepareWorkspace({
+  kind: 'managed', root: dataRoot,
+  seed: { directory: repoRoot, files: approvedFiles },
+});
+const worker = sessionProfile({
+  environment: localWorktree({ root: leaseRoot }), settings, workspaces: { project },
+});
+// Inside the Program
+await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project', prompt: goal });
+```
+
+Save project.id. Reopen with `prepareWorkspace({ kind: 'managed', root: dataRoot, id })`. The Host can edit project.directory between members. For direct edits to a trusted dirty checkout use `{ kind: 'borrowed', directory: repoRoot }`. Changes immediately affect user files. Private homes under the same UID provide no security boundary. Omit workspace for private projects. Native tool permissions remain separate. Writes can overlap and do not wake peers. Check inventory.projects and reconcile pending resources before reusing the project. Released compute leaves data intact. Never assume a stopped member can export a stable tree or recover its process.

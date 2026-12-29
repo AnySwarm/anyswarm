@@ -46,6 +46,7 @@ export interface Provider {
   stopWriters?(agent: Agent, lease: Lease): Promise<'stopped' | 'unknown'>;
   capabilities: readonly Requirement[];
   allocate(a: Agent, req: Request, signal: AbortSignal): Promise<Lease>;
+  allocateInWorkspace?(a: Agent, req: Request, signal: AbortSignal, project: import('../environments/workspace.js').Workspace): Promise<Lease>;
   find(a: Agent, req: Request): Promise<readonly Lease[] | 'unknown'>;
   release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }

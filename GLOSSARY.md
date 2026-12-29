@@ -28,6 +28,8 @@ A **Swarm** is a system of members sharing one or more media. A human is optiona
 | Operation | Host-selected logical execution of a command, distinct from a physical attempt. |
 | Receipt | Recorded outcome, including unresolved effects. |
 | Profile | Deployment choice of Provider, Executor, capability requirements, grant ceiling, optional external controls and publication. |
+| Workspace | A project directory selected by deployment name. It may outlive every member using it. |
+| Lease | A Provider allocation for one Agent generation. Its private resources are reclaimed independently of a shared Workspace. |
 | Adapter | Trusted code implementing a port for a concrete environment or protocol. |
 | Provider | Acquires, identifies and releases a specific resource lease. |
 | Executor | Opens a member, dispatches a turn and confirms execution status or uncertainty. |
