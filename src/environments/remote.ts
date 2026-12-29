@@ -227,6 +227,9 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           requireValue(row.allocation === request.requestId, 'CONFLICT');
           if (!row.resource) {
             const found = await driver.find(row.identity, row.project);
+            // A retry or another lookup may have started while discovery was in flight.
+            current();
+            if (running.has(key) || row.resource || row.state !== 'creating') return 'unknown';
             if (!found.length && row.issued === false) {
               // A fresh, empty lookup and a persisted pre-issue state prove absence.
               row.state = 'released';

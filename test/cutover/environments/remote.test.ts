@@ -155,3 +155,41 @@ test('environment configuration rejects host networking and remote plaintext cre
   assert.throws(() => dockerEnvironment({ root: '/tmp/unused', image: 'fixture', network: 'container:someone' }));
   assert.throws(() => openSandboxEnvironment({ root: '/tmp/unused', endpoint: 'http://example.invalid', image: 'fixture' }));
 });
+
+test('a lookup started before a retry cannot finalize an unissued create during that retry',{timeout:10000},async t=>{
+ const {remoteEnvironment}=await import('../../../src/environments/remote.js');
+ const root=mkdtempSync(join(tmpdir(),'retry-create-'));
+ t.after(()=>rmSync(root,{recursive:true,force:true}));
+ const entered=Promise.withResolvers<void>(),resume=Promise.withResolvers<void>();
+ const starting=Promise.withResolvers<void>(),issueNow=Promise.withResolvers<void>();
+ let lookups=0,creates=0;
+ const env=remoteEnvironment({root},{
+   kind:'fixture',configuration:'test',tracksCreate:true,
+   async find(){
+     if(++lookups===2){entered.resolve();await resume.promise;}
+     return [];
+   },
+   async create(_id,_token,_signal,_project,issue){
+     if(++creates===1)throw Error('preparation failed');
+     starting.resolve();
+     await issueNow.promise;
+     issue!();
+     throw Error('issued but lost');
+   },
+   async verify(){return 'unknown';},async remove(){return 'unknown';},
+ });
+ const allocate=()=>env.provider.allocate(agent,request,AbortSignal.timeout(5000));
+ await assert.rejects(allocate(),/preparation failed/);
+ const old=env.provider.find(agent,request);
+ await entered.promise;
+ const retry=assert.rejects(allocate(),/issued but lost/);
+ await starting.promise;
+ resume.resolve();
+ const observed=await old;
+ issueNow.resolve();
+ await retry;
+ assert.equal(observed,'unknown');
+ assert.equal(await env.provider.find(agent,request),'unknown');
+ await assert.rejects(allocate(),{code:'CONFLICT'});
+ assert.equal(creates,2);
+});
