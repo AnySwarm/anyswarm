@@ -595,10 +595,10 @@ export class Media {
     this.db.exec('BEGIN IMMEDIATE');
     this.inTransaction = true;
     try {
-      verify();
       openState(tx, () => guard(true));
       let value: Json;
       if (mount.managed) {
+        verify();
         value = mount.managed.run(tx, command);
       } else if (op === 'append') {
         value = tx.append(route.topic, (input as { data: Json }).data);

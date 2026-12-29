@@ -2464,7 +2464,7 @@
     "chapters": [
       "30-swarm-program.md"
     ],
-    "sha256": "18a42d26f983f463e2ba1099c4dc9726e8961cbb80740c4e494ae762b5fce39f"
+    "sha256": "0cb14368ae3ae396149ae03dde227829c3663466d63aab16d5ab85576b675941"
   },
   {
     "path": "src/native-sessions/acp.ts",
