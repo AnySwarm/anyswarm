@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
@@ -15,7 +15,11 @@ type PiSession = {
   subscribe(listener: (event: Record<string, unknown>) => void): () => void;
   dispose(): void;
 };
+type PayloadHook = (value: unknown, ...args: unknown[]) => unknown;
+type Stream = (model: unknown, context: unknown, options?: { onPayload?: PayloadHook }) => unknown;
 type PiRuntime = {
+  stream: Stream;
+  streamSimple: Stream;
   registerProvider(name: string, options: object): void;
   getModel(provider: string, id: string): unknown;
 };
@@ -27,6 +31,32 @@ type PiModule = {
   SessionManager: { create(cwd: string, directory: string): unknown; open(file: string): unknown };
 };
 
+// Pi constructs its own cwd and documentation sections after the session
+// envelope is accepted. Protect the serialized provider request too, including
+// replayed tool results and summaries. Keep local session files and real cwd intact.
+function protectWorkspace(runtime: PiRuntime, store: StateStore, entry: string) {
+  const replacements = [
+    [store.cwd, '.'],
+    [process.env.HOME!, '~'],
+    [dirname(dirname(entry)), '[pi]'],
+  ].filter(([path]) => path.length > 1).sort(([a], [b]) => b.length - a.length);
+  for (const method of ['stream', 'streamSimple'] as const) {
+    if (typeof runtime[method] !== 'function') throw Error('UNAVAILABLE');
+    const send = runtime[method].bind(runtime);
+    runtime[method] = (model, context, options) => send(model, context, {
+      ...options,
+      async onPayload(payload, ...args) {
+        const request = await options?.onPayload?.(payload, ...args) ?? payload;
+        return JSON.parse(JSON.stringify(request, (_key, value) => {
+          if (typeof value !== 'string') return value;
+          for (const [path, alias] of replacements) value = value.replaceAll(path, alias);
+          return value;
+        }));
+      },
+    });
+  }
+}
+
 export async function piTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const entry = input.settings.module ?? '/opt/anyswarm-backends/node_modules/@earendil-works/pi-coding-agent/dist/index.js';
   const sdk = await import(pathToFileURL(entry).href) as PiModule;
@@ -34,6 +64,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
     authPath: join(store.directory, 'auth.json'), modelsPath: null,
     modelsStorePath: join(store.directory, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false,
   });
+  if (process.env.ANYSWARM_SHARED_CWD === '1') protectWorkspace(runtime, store, entry);
   const settings = input.settings;
   runtime.registerProvider('anyswarm', {
     name: 'AnySwarm explicit route', api: 'openai-responses', baseUrl: settings.baseUrl,
