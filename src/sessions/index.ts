@@ -118,3 +118,5 @@ export function sessionProfile(config: SessionOptions): Profile {
   };
   return { provider: environment.provider, executor, workspaces: config.workspaces };
 }
+
+export {localCodexProfile,type LocalCodexOptions,type LocalProfile} from './local-codex.js';

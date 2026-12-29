@@ -12,6 +12,7 @@ type Entry={member:Member;state:MemberState;note?:string;queued?:string;turn?:Tu
 type Work={command:Command;resolve:(value:unknown)=>void};
 export class InteractiveRun {
  readonly view:View;private run?:SwarmHandle;private entries=new Map<string,Entry>();private queue:Work[]=[];
+ private localProfile?:import('../../sessions/local-codex.js').LocalProfile;
  private closing=false;private nextName=0;private changes:View['changes']=[];private goalFile?:string;
  private continueRound=0;private lastEvidence='';private noProgress=0;private control?:Swarm;
  constructor(private row:Row,private store:ControlStore,private command:Command){
@@ -33,6 +34,7 @@ export class InteractiveRun {
   this.refresh();
  }
  async start(profile:Profile,directory:string,projectId?:string){
+  this.localProfile=profile as import('../../sessions/local-codex.js').LocalProfile;
   this.view.projectId=projectId;this.view.resultDirectory=directory;this.goalFile=join(directory,'.anyswarm-goal.md');this.writeGoal();
   const max=()=>Math.max(1,this.row.deadline-Date.now());
   this.run=await startSwarm({profiles:{peer:{...profile,externalControl:true,externalInput:true}},timeout:max(),maxConcurrent:this.view.maxConcurrent,limits:{maxMembers:this.view.maxAgents,maxActivations:this.command.maxActivations??4096,maxQueue:this.command.maxQueue??128,turnMs:Math.min(this.command.turnMs??1800000,max())},cleanupMs:10000}, {
@@ -93,6 +95,10 @@ export class InteractiveRun {
     const old=entry.state.id;const id=await this.spawn(s);result.push({member:old,replacement:id,status:'replaced'});continue;
    }
    if(entry.state.status==='busy'||entry.state.status==='starting'){
+    const local=this.localProfile;
+    if(local?.steer&&entry.turn&&entry.state.nativeTurn){
+      try{await local.steer(entry.member,entry.turn,entry.state.nativeTurn,this.prompt(c.member?c.message:undefined));entry.state.revision=this.view.revision;result.push({member:entry.state.id,status:'native-accepted',revision:this.view.revision});continue;}catch(error){if((error as {code?:string}).code==='CONFLICT'){result.push({member:entry.state.id,status:'conflict'});continue;}}
+    }
     entry.queued=c.message??c.goal!;result.push({member:entry.state.id,status:'queued',revision:this.view.revision});
    }else if(entry.state.status==='idle'){const turn=await this.input(s,entry,c.member?c.message:undefined);result.push({member:entry.state.id,status:'queued',turn,revision:this.view.revision});}
    else result.push({member:entry.state.id,status:'unavailable'});

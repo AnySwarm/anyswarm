@@ -1,3 +1,4 @@
+import { localCodexTurn } from './local-codex.js';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Json } from '../contracts/sdk.js';
@@ -6,6 +7,7 @@ import { serialCalls, digest, object, RpcProcess, StateStore, text, type Emit, t
 
 export async function codexTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const settings = input.settings;
+  if(settings.localAuth)return localCodexTurn(input,store,emit);
   writeFileSync(join(store.directory, 'config.toml'), [
     'project_doc_max_bytes=0', 'agents.enabled=false', 'model_provider="anyswarm"',
     'model=' + JSON.stringify(settings.model), 'model_reasoning_effort=' + JSON.stringify(settings.effort),
