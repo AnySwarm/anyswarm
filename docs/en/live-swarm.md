@@ -54,3 +54,6 @@ Inspection reports active, waiting and blocked counts, remaining time, current/c
 By default a peer waits after one turn. `--continue` lets the built-in Program follow a changed `SWARM-EVIDENCE.md` after all peers are idle. Record reproducible checks, exit codes and remaining work there. Two consecutive rounds without new evidence pause with `NO_NEW_EVIDENCE`; a new owner instruction resumes work. There is no model polling. The deadline, per-turn time, member count, concurrency, activation count and queue limits apply separately. The default per-turn ceiling is thirty minutes; raise `--turn-ms` explicitly for a permitted long build. Evidence hashes establish a changed artifact, not correctness; inspect and independently verify the task's checks.
 
 For an SDK Program and a no-model example, continue with [the source quickstart](quickstart.md) and [Program author guide](swarm-program.md). For live/offline compatibility and upgrade, see [the CLI reference](reference/cli.md).
+
+
+See [the historical cleanup regression and shorter build/research/optimization examples](live-examples.md). Continuation now chooses explicit remaining recipients and records named independent checks through a trusted deployment reviewer; a hash alone never establishes verification.

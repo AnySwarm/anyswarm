@@ -11,6 +11,7 @@ import {
   type View,
   type MemberState,
 } from "./contracts.js";
+import { reviewWork, type Reviewer } from "./verification.js";
 import { watchRuntime } from "./observations.js";
 import {
   peerInstructions,
@@ -43,6 +44,8 @@ export class InteractiveRun {
   private lastEvidence = "none";
   private noProgress = 0;
   private paused = false;
+  private reviewer?: Reviewer;
+  private finalized = false;
   private observation = new AbortController();
   private evidenceTree?: string;
   constructor(
@@ -96,7 +99,7 @@ export class InteractiveRun {
     for (const m of this.view.members) {
       if (m.status === "starting") counts.starting++;
       else if (m.status === "busy") counts.active++;
-      else if (m.status === "idle") counts.waiting++;
+      else if (m.status === "idle" || m.status === "queued") counts.waiting++;
       else if (m.status === "stopped") counts.stopped++;
       else counts.blocked++;
     }
@@ -169,7 +172,13 @@ export class InteractiveRun {
     }
     this.refresh();
   }
-  async start(profile: Profile, directory: string, projectId?: string) {
+  async start(
+    profile: Profile,
+    directory: string,
+    projectId?: string,
+    reviewer?: Reviewer,
+  ) {
+    this.reviewer = reviewer;
     this.localProfile =
       profile as import("../../sessions/local-codex.js").LocalProfile;
     const baseline = treeEvidence(directory);
@@ -319,10 +328,11 @@ export class InteractiveRun {
     this.note("run.allocated");
     if (this.closing) void this.run.stop();
     const report = await this.run.result();
-    this.closing=true;this.preparation.abort();
+    this.closing = true;
+    this.preparation.abort();
     this.observation.abort();
     this.view.report = report as unknown as Json;
-    this.view.status = report.resources === "pending" ? "closing" : "closed";
+    this.view.status = "closing";
     this.view.reason ??=
       report.resources === "pending" ? "WRITERS_UNCERTAIN" : report.outcome;
     for (const e of this.entries.values())
@@ -331,6 +341,22 @@ export class InteractiveRun {
       )?.released
         ? "stopped"
         : "unknown";
+    const handoff = await reviewWork(
+      directory,
+      [...this.entries.values()].map((entry) => entry.state),
+      "handoff",
+      report.resources === "released" ? this.reviewer : undefined,
+    );
+    if (report.resources !== "released" || report.execution !== "stopped") {
+      handoff.state = "blocked";
+      handoff.reason = "WRITERS_UNCERTAIN";
+      for (const check of handoff.checks) check.stale = true;
+    }
+    const { tasks: _, ...summary } = handoff;
+    this.view.handoff = summary;
+    this.finalized = true;
+    this.view.status =
+      report.resources === "released" && this.finalized ? "closed" : "closing";
     this.note("run.closed");
     try {
       const bytes = await this.run.exportRecord();
@@ -397,37 +423,49 @@ export class InteractiveRun {
     return member.id;
   }
   private async input(s: Pick<Swarm, "input">, entry: Entry, note?: string) {
-    entry.state.revision = this.view.revision;
     const turn = await s.input(entry.member, this.prompt(note));
+    entry.state.revision = this.view.revision;
     entry.turn = turn;
     entry.state.activation = turn.id;
-    entry.state.status = "busy";
+    entry.state.status = "queued";
     this.note("input.queued", entry.state.id);
     return turn.id;
   }
   private async continueWork(s: Swarm) {
-    let evidence: string;
-    try {
-      evidence = createHash("sha256")
-        .update(
-          readFileSync(join(this.view.resultDirectory!, "SWARM-EVIDENCE.md")),
-        )
-        .digest("hex");
-    } catch {
-      evidence = "none";
-    }
+    const review = await reviewWork(
+      this.view.resultDirectory!,
+      [...this.entries.values()].map((entry) => entry.state),
+      "continue",
+      this.reviewer,
+      this.preparation.signal,
+    );
+    if (this.closing) return;
+    const { tasks, ...summary } = review;
+    this.view.verification = summary;
     this.view.evidence = [
       {
         path: "SWARM-EVIDENCE.md",
-        sha256: evidence,
-        changed: evidence !== this.lastEvidence,
+        sha256: review.evidenceSha256,
+        changed: review.evidenceSha256 !== this.lastEvidence,
       },
     ];
-    this.evidenceTree = evidenceDigest(
-      treeEvidence(this.view.resultDirectory!),
-    );
-    this.noProgress = evidence === this.lastEvidence ? this.noProgress + 1 : 0;
-    this.lastEvidence = evidence;
+    this.evidenceTree = review.inputSha256;
+    this.noProgress =
+      review.evidenceSha256 === this.lastEvidence ? this.noProgress + 1 : 0;
+    this.lastEvidence = review.evidenceSha256;
+    if (review.state === "verified") {
+      this.paused = true;
+      this.view.reason = "VERIFIED";
+      this.refresh();
+      await s.finish({ verified: true });
+      return;
+    }
+    if (review.state === "blocked") {
+      this.paused = true;
+      this.view.reason = review.reason ?? "BLOCKED";
+      this.refresh();
+      return;
+    }
     if (this.noProgress >= 2) {
       this.paused = true;
       this.view.reason = "NO_NEW_EVIDENCE";
@@ -440,9 +478,21 @@ export class InteractiveRun {
       this.refresh();
       return;
     }
-    for (const e of this.entries.values())
-      if (e.state.status === "idle")
-        await this.input(s, e, continuationInstructions);
+    for (const task of tasks) {
+      if (this.closing) break;
+      const entry = this.entry(task.member);
+      if (entry.state.status === "idle")
+        await this.input(
+          s,
+          entry,
+          continuationInstructions + "\n\n" + task.message,
+        );
+    }
+    if (!tasks.length) {
+      this.paused = true;
+      this.view.reason = "NO_ELIGIBLE_FOLLOWUP";
+      this.refresh();
+    }
   }
   private async perform(s: Swarm, c: Command): Promise<unknown> {
     if (c.action === "spawn") {
@@ -479,18 +529,30 @@ export class InteractiveRun {
       this.writeGoal();
       this.note("goal.updated");
     }
-    const result = [];
+    const result: {
+      member: string;
+      status: string;
+      revision?: number;
+      turn?: string;
+      error?: string;
+    }[] = [];
     if (c.redirect) {
       for (const entry of targets) {
         entry.queued = undefined;
         entry.state.status = "stopping";
       }
-      for (const entry of targets) {
-        const stopped = await this.run!.stopAgent(entry.member);
+      // Start every Host fence before waiting for any writer to stop.
+      const stopped = await Promise.allSettled(
+        targets.map((entry) => this.run!.stopAgent(entry.member)),
+      );
+      targets.forEach((entry, index) => {
+        const receipt = stopped[index];
         entry.state.status =
-          stopped.status === "confirmed" ? "stopped" : "unknown";
+          receipt.status === "fulfilled" && receipt.value.status === "confirmed"
+            ? "stopped"
+            : "unknown";
         result.push({ member: entry.state.id, status: entry.state.status });
-      }
+      });
       if (targets.some((entry) => entry.state.status !== "stopped")) {
         this.view.reason = "WRITERS_UNCERTAIN";
         this.refresh();
@@ -516,66 +578,74 @@ export class InteractiveRun {
       return { revision: this.view.revision, members: replacements };
     }
     for (const entry of targets) {
-      if (entry.state.status === "busy" || entry.state.status === "starting") {
-        const local = this.localProfile;
-        if (
-          local?.steer &&
-          entry.turn &&
-          entry.state.nativeTurn &&
-          c.expectedTurnId
-        ) {
-          if (c.expectedTurnId !== entry.state.nativeTurn) {
-            result.push({ member: entry.state.id, status: "conflict" });
+      try {
+        if (["busy", "queued", "starting"].includes(entry.state.status)) {
+          const local = this.localProfile;
+          if (
+            local?.steer &&
+            entry.turn &&
+            entry.state.nativeTurn &&
+            c.expectedTurnId
+          ) {
+            if (c.expectedTurnId !== entry.state.nativeTurn) {
+              result.push({ member: entry.state.id, status: "conflict" });
+              continue;
+            }
+            try {
+              await local.steer(
+                entry.member,
+                entry.turn,
+                entry.state.nativeTurn,
+                this.prompt(c.member ? c.message : undefined),
+              );
+              entry.state.revision = this.view.revision;
+              result.push({
+                member: entry.state.id,
+                status: "native-accepted",
+                revision: this.view.revision,
+              });
+              continue;
+            } catch (error) {
+              result.push({
+                member: entry.state.id,
+                status:
+                  (error as { code?: string }).code === "CONFLICT"
+                    ? "conflict"
+                    : "unknown",
+              });
+              continue;
+            }
+          }
+          if ((entry.queued?.length ?? 0) >= (this.command.maxQueue ?? 128)) {
+            result.push({ member: entry.state.id, status: "full" });
             continue;
           }
-          try {
-            await local.steer(
-              entry.member,
-              entry.turn,
-              entry.state.nativeTurn,
-              this.prompt(c.member ? c.message : undefined),
-            );
-            entry.state.revision = this.view.revision;
-            result.push({
-              member: entry.state.id,
-              status: "native-accepted",
-              revision: this.view.revision,
-            });
-            continue;
-          } catch (error) {
-            result.push({
-              member: entry.state.id,
-              status:
-                (error as { code?: string }).code === "CONFLICT"
-                  ? "conflict"
-                  : "unknown",
-            });
-            continue;
-          }
-        }
-        if ((entry.queued?.length ?? 0) >= (this.command.maxQueue ?? 128)) {
-          result.push({ member: entry.state.id, status: "full" });
-          continue;
-        }
-        (entry.queued ??= []).push(c.message ?? c.goal!);
+          (entry.queued ??= []).push(c.message ?? c.goal!);
+          result.push({
+            member: entry.state.id,
+            status: "queued",
+            revision: this.view.revision,
+          });
+        } else if (["idle", "failed"].includes(entry.state.status)) {
+          const turn = await this.input(
+            s,
+            entry,
+            c.member ? c.message : undefined,
+          );
+          result.push({
+            member: entry.state.id,
+            status: "queued",
+            turn,
+            revision: this.view.revision,
+          });
+        } else result.push({ member: entry.state.id, status: "unavailable" });
+      } catch (error) {
         result.push({
           member: entry.state.id,
-          status: "queued",
-          revision: this.view.revision,
+          status: "refused",
+          error: (error as { code?: string }).code ?? "UNAVAILABLE",
         });
-      } else if (["idle", "failed"].includes(entry.state.status)) {
-        const turn = await this.input(
-          s,
-          entry,
-          c.member ? c.message : undefined,
-        );
-        result.push({
-          member: entry.state.id,
-          status: "queued",
-          turn,
-          revision: this.view.revision,
-        });
-      } else result.push({ member: entry.state.id, status: "unavailable" });
+      }
     }
     this.refresh();
     return { revision: this.view.revision, members: result };
@@ -591,32 +661,41 @@ export class InteractiveRun {
     if (command.action === "list" || command.action === "inspect")
       return this.snapshot(command);
     if (command.action === "close") {
+      if (this.view.status === "closed")
+        return { status: "confirmed", remaining: [] };
       this.closing = true;
       this.preparation.abort();
       this.view.status = "closing";
       this.note("close.requested");
       if (!this.run) return { status: "closing" };
-      const receipt = await this.run.stop();
-      if (receipt.status !== "confirmed") {
-        const report = await this.run.reconcile();
-        this.view.report = report as unknown as Json;
-        this.view.status =
-          report.resources === "released" ? "closed" : "closing";
-        for (const entry of this.entries.values())
-          entry.state.status = report.inventory?.members.find(
-            (member) => member.agent.id === entry.member.id,
-          )?.released
-            ? "stopped"
-            : "unknown";
-        this.refresh();
-        return {
-          status: report.resources === "released" ? "confirmed" : "unknown",
-          remaining: report.unresolved,
-        };
-      }
-      return { status: receipt.status, remaining: receipt.remaining };
+      await this.run.stop();
+      const report = await this.run.reconcile();
+      this.view.report = report as unknown as Json;
+      this.view.status =
+        report.resources === "released" && this.finalized
+          ? "closed"
+          : "closing";
+      if (
+        report.resources === "released" &&
+        this.view.reason === "WRITERS_UNCERTAIN"
+      )
+        this.view.reason = report.outcome;
+      for (const entry of this.entries.values())
+        entry.state.status = report.inventory?.members.find(
+          (member) => member.agent.id === entry.member.id,
+        )?.released
+          ? "stopped"
+          : "unknown";
+      this.refresh();
+      return {
+        status: report.resources === "released" ? "confirmed" : "unknown",
+        remaining: report.unresolved,
+      };
     }
-    requireValue(!this.closing && !["closing","closed"].includes(this.view.status), "CLOSING");
+    requireValue(
+      !this.closing && !["closing", "closed"].includes(this.view.status),
+      "CLOSING",
+    );
     if (command.action === "interrupt" || command.action === "stop") {
       const e = this.entry(command.member!);
       if (command.action === "stop") {

@@ -5,6 +5,7 @@ The checkout has one execution path for Programs. Choose the guide matching your
 | Task | English | 中文 |
 | --- | --- | --- |
 | Start or reconnect a live Codex team | [Live Swarm](en/live-swarm.md) | [后台团队](zh/live-swarm.md) |
+| Reproduce a historical defect | [Live examples](en/live-examples.md) | [历史回归与示例](zh/live-examples.md) |
 | Run a Program | [First run](en/quickstart.md) | [从源码运行](zh/quickstart.md) |
 | Write the policy | [Program](en/swarm-program.md) | [编写协作程序](zh/swarm-program.md) |
 | Choose adapters | [Profiles](en/agents.md) | [成员与部署](zh/agents.md) |

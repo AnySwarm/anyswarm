@@ -32,7 +32,7 @@ const fs=require('fs'),r=require('readline').createInterface({input:process.stdi
 r.once('line',line=>{r.close();process.stdin.destroy();const x=JSON.parse(line);const home=process.env.HOME;
 let round=0;try{round=Number(fs.readFileSync(home+'/round','utf8'))}catch{};round++;fs.writeFileSync(home+'/round',String(round));
 console.log(JSON.stringify({type:'session',backend:'script',sessionId:x.self.id,resumed:round>1}));
-fs.appendFileSync('proof',round+'\\n');if(round<=2)fs.writeFileSync('SWARM-EVIDENCE.md','independently checkable generation '+round);
+fs.appendFileSync('proof',round+'\\n');if(round<=2)fs.writeFileSync('SWARM-EVIDENCE.md','Remaining: recheck the retained source. Generation '+round);
 console.log(JSON.stringify({type:'final',text:'generation '+round}));});
 `)}],env:{ANYSWARM_MEMBER:'1'}},settings:{backend:'script',model:'none',effort:'none',workspace:'writable',baseUrl:'http://localhost',apiKey:'none'}});
 }

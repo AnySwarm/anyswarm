@@ -61,6 +61,7 @@ export interface MemberState {
   name: string;
   status:
     | "starting"
+    | "queued"
     | "busy"
     | "idle"
     | "stopping"
@@ -106,6 +107,8 @@ export interface View {
     current: import("./evidence.js").TreeEvidence;
     attribution: "observed-only";
   };
+  verification?: Omit<import("./verification.js").Review, "tasks">;
+  handoff?: Omit<import("./verification.js").Review, "tasks">;
   runtime?: { cursor: string; coverage: "structural" };
   report?: Json;
   cwd?: string;

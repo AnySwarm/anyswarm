@@ -47,6 +47,7 @@ export async function deployment(
     requireValue(isAbsolute(command.deployment));
     const factory = (await import(pathToFileURL(command.deployment).href)) as {
       profile?: (context: unknown) => Promise<Profile> | Profile;
+      review?: import("./verification.js").Reviewer;
     };
     requireValue(typeof factory.profile === "function");
     const profile = await factory.profile({
@@ -59,6 +60,7 @@ export async function deployment(
     });
     return {
       profile,
+      review: factory.review,
       directory: project.directory,
       projectId: project.kind === "managed" ? project.id : undefined,
     };
@@ -78,6 +80,7 @@ export async function deployment(
   });
   return {
     profile,
+    review: undefined,
     directory: project.directory,
     projectId: project.kind === "managed" ? project.id : undefined,
   };

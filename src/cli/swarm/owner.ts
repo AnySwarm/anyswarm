@@ -117,7 +117,12 @@ async function main() {
       !run.preparation.signal.aborted && Date.now() < row.deadline,
       "EXPIRED",
     );
-    await run.start(config.profile, config.directory, config.projectId);
+    await run.start(
+      config.profile,
+      config.directory,
+      config.projectId,
+      config.review,
+    );
     while (run.view.status === "closing") await pause(250);
   } catch (error) {
     run.view.status = "closed";

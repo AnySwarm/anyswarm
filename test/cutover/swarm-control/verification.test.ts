@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { writeFileSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { reviewWork } from "../../../src/cli/swarm/verification.js";
+import { setup, fixture } from "./fixture.js";
+
+test("default continuation distinguishes remaining, blockers and unverified completion", async (t) => {
+  const h = setup(t),
+    member = (name: string) => ({
+      id: name,
+      name,
+      status: "idle" as const,
+      revision: 0,
+    }),
+    members = [member("peer-0"), member("peer-1")];
+  writeFileSync(
+    join(h.cwd, "SWARM-EVIDENCE.md"),
+    "## Remaining\n- peer-1: recheck the second regression\n",
+  );
+  const remaining = await reviewWork(h.cwd, members, "continue");
+  assert.equal(remaining.state, "remaining");
+  assert.deepEqual(
+    remaining.tasks.map((task) => task.member),
+    ["peer-1"],
+  );
+  writeFileSync(
+    join(h.cwd, "SWARM-EVIDENCE.md"),
+    "## Blockers\nMissing approved dataset\n## Remaining\nMore work\n",
+  );
+  const blocked = await reviewWork(h.cwd, members, "continue");
+  assert.equal(blocked.state, "blocked");
+  assert.equal(blocked.tasks.length, 0);
+  writeFileSync(
+    join(h.cwd, "SWARM-EVIDENCE.md"),
+    "Verified: all tests passed (reported by member)",
+  );
+  const claimed = await reviewWork(h.cwd, members, "continue");
+  assert.equal(claimed.state, "blocked");
+  assert.equal(claimed.reason, "OWNER_VERIFICATION_REQUIRED");
+});
+
+test("author verification requires successful named checks on unchanged inputs", async (t) => {
+  const h = setup(t);
+  writeFileSync(join(h.cwd, "source"), "stable");
+  const passed = await reviewWork(h.cwd, [], "handoff", async () => ({
+    state: "verified",
+    tasks: [],
+    checks: [{ name: "independent regression", exitCode: 0 }],
+  }));
+  assert.equal(passed.state, "verified");
+  assert.equal(
+    passed.checks.find((check) => check.name === "independent regression")
+      ?.exitCode,
+    0,
+  );
+  const failed = await reviewWork(h.cwd, [], "handoff", async () => ({
+    state: "verified",
+    tasks: [],
+    checks: [{ name: "independent regression", exitCode: 1 }],
+  }));
+  assert.equal(failed.state, "blocked");
+  const stale = await reviewWork(h.cwd, [], "handoff", async () => {
+    writeFileSync(join(h.cwd, "source"), "changed during test");
+    return {
+      state: "verified",
+      tasks: [],
+      checks: [{ name: "independent regression", exitCode: 0 }],
+    };
+  });
+  assert.equal(stale.state, "blocked");
+  assert.equal(stale.reason, "EVIDENCE_STALE");
+  assert.ok(stale.checks.every((check) => check.stale));
+});
+
+test(
+  "a trusted checker continues only the selected peer and completes with an exact handoff check",
+  { timeout: 10000 },
+  async (t) => {
+    const h = setup(t),
+      deployment = join(h.root, "verified.mjs");
+    writeFileSync(
+      deployment,
+      `export {profile} from ${JSON.stringify(new URL("file://" + fixture).href)};import {readFileSync} from 'node:fs';import {join} from 'node:path';import {spawnSync} from 'node:child_process';export async function review({directory,members}){const rows=readFileSync(join(directory,'proof'),'utf8').trim().split('\\n');const second=members.find(m=>m.name==='peer-1');const passed=rows.length===3&&rows.filter(id=>id===second.id).length===2;const check=spawnSync(process.execPath,['-e','process.exit('+Number(!passed)+')']);return {state:passed?'verified':'remaining',tasks:passed?[]:[{member:second.id,message:'Recheck the one remaining item'}],checks:[{name:'independent directed-followup checker',exitCode:check.status}]};}`,
+    );
+    await h.start({ continue: true, count: 2, deployment });
+    const final = await h.wait((view) => view.status === "closed");
+    assert.equal(final.report.outcome, "completed");
+    assert.equal(final.reason, "VERIFIED");
+    const rows = readFileSync(join(h.cwd, "proof"), "utf8").trim().split("\n");
+    assert.equal(rows.length, 3);
+    assert.equal(
+      final.handoff.checks.find(
+        (check: any) => check.name === "independent directed-followup checker",
+      ).exitCode,
+      0,
+    );
+    assert.equal(final.handoff.state, "verified");
+  },
+);

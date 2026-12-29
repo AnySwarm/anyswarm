@@ -394,3 +394,42 @@ test(
     }
   },
 );
+
+test(
+  "redirect fences Host-queued peers before a slow active writer releases its permit",
+  { timeout: 15000 },
+  async (t) => {
+    const h = setup(t);
+    await h.start({ goal: "BLOCK", count: 3, maxConcurrent: 1 });
+    const first = await h.wait(
+      (view) =>
+        view.members.length === 3 &&
+        view.members[0].session &&
+        view.members.slice(1).every((member: any) => !member.session),
+    );
+    assert.equal(first.counts.active, 1);
+    assert.equal(first.counts.waiting, 2);
+    await h.call("send", {
+      requestId: "fence-all",
+      redirect: true,
+      expectedRevision: 0,
+      message: "replacement scope",
+    });
+    const final = await h.wait(
+      (view) =>
+        view.members.length === 6 &&
+        view.counts.waiting === 3 &&
+        view.members
+          .slice(3)
+          .every((member: any) => member.confirmedRevision === 1),
+    );
+    assert.ok(
+      final.members
+        .slice(0, 3)
+        .every((member: any) => member.status === "stopped"),
+    );
+    const proof = readFileSync(join(h.cwd, "proof"), "utf8");
+    for (const old of first.members)
+      assert.equal(proof.includes(old.id), false);
+  },
+);

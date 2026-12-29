@@ -54,3 +54,6 @@ inspect 展示 active/waiting/blocked、剩余时间、共享与成员确认 rev
 默认一轮后等待。`--continue` 在成员全部空闲且 `SWARM-EVIDENCE.md` 有新证据时继续；在文件中记录可复现检查、退出码和剩余事项。连续两轮没有新证据则以 `NO_NEW_EVIDENCE` 暂停，新指令可恢复。失败或拒绝的 turn 显示 blocker，不通过付费轮询继续。哈希只证明证据文件变化，不证明结论正确。总时间、单 turn、成员数、并发、activation 和队列分别受限；默认单 turn 三十分钟，长构建要明确提高 `--turn-ms`。
 
 SDK 编写者仍可从[零模型快速开始](quickstart.md)和 [Program 指南](swarm-program.md)进入。[CLI 兼容表](reference/cli.md)解释旧命令、升级、其他 caller/worker 和离线记录边界。
+
+
+另见[真实历史清理回归和构建/研究/优化示例](live-examples.md)。继续执行选择明确的剩余任务成员，受信任 deployment reviewer 记录具名独立检查；哈希变化本身从不证明验证通过。

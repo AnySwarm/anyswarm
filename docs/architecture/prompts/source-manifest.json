@@ -1359,7 +1359,7 @@
       "38-live-control.md",
       "08-prompts.md"
     ],
-    "sha256": "ae295a8ef7effa07526dea77498508ed262a6df7f381435a7c53d3051037cbd4"
+    "sha256": "b64b08d9e8e44ced584e504c365584ad30e3caa0f60ee19ce1749c50721575e6"
   },
   {
     "path": "src/codex/index.ts",
