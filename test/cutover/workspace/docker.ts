@@ -14,13 +14,43 @@ assert.ok(image, 'Set ENVIRONMENT_PROBE_IMAGE to a local image with the updated 
 const docker = (...args: string[]) =>
   execFileSync('docker', args, { encoding: 'utf8', timeout: 30000 }).trim();
 const digest = (v: string) => createHash('sha256').update(v).digest('hex').slice(0, 24);
+// A failing assertion must not strand an owned container. Leave the registry
+// intact if discovery or removal cannot establish exact ownership.
+async function drain(base: string, root: string, managedRoot: string) {
+  const { provider } = dockerEnvironment({ root, managedRoot, image });
+  const rows = JSON.parse(readFileSync(join(root, 'environment.json'), 'utf8')).rows;
+  let confirmed = true;
+  for (const row of rows) {
+    const found = await provider.find(row.agent, { requestId: row.allocation });
+    if (found === 'unknown' || found.length > 1) {
+      confirmed = false;
+      continue;
+    }
+    if (found.length && (await provider.release(found[0], { requestId: randomUUID() })) !== 'released')
+      confirmed = false;
+    if (docker('ps', '-aq', '--filter', 'label=anyswarm.environment=' + row.identity)) confirmed = false;
+  }
+  assert.ok(confirmed, 'unresolved fixture ownership, registry retained');
+  assert.equal(
+    docker(
+      'network',
+      'ls',
+      '-q',
+      '--filter',
+      'label=anyswarm.environment.network=anyswarm-env-' + digest(root),
+    ),
+    '',
+  );
+  rmSync(base, { recursive: true, force: true });
+}
 for (const step of ['exchange' as const, ...faults])
-  test('Docker ' + step, { timeout: 240000 }, async () => {
+  test('Docker ' + step, { timeout: 240000 }, async t => {
     const base = mkdtempSync(join(tmpdir(), 'live-docker-'));
     const root = join(base, 'registry'),
       managedRoot = join(base, 'managed');
     const network = 'anyswarm-env-' + digest(root);
     const environment = dockerEnvironment({ root, managedRoot, image });
+    t.after(() => drain(base, root, managedRoot));
     assert.ok(environment.provider.allocateInWorkspace);
     const history: number[] = [];
     const seen = new Set<string>();
@@ -68,13 +98,12 @@ for (const step of ['exchange' as const, ...faults])
         networks: 0,
       }),
     );
-    rmSync(base, { recursive: true, force: true });
   });
 
 // Corrupt the actual create request at the Docker CLI boundary. Inspect, find,
 // startup and removal always talk to the real daemon. The independent fixture
 // label authorizes teardown even when the Runtime must refuse ownership.
-import { chmodSync, mkdirSync, writeFileSync, renameSync, existsSync } from 'node:fs';
+import { chmodSync, mkdirSync, writeFileSync, renameSync, existsSync, rmdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { prepareWorkspace } from '@anyswarm/core/sessions';
@@ -175,7 +204,7 @@ os.execv('/usr/bin/docker',['docker']+args)
   });
 }
 
-test('shared opt-in, access, stale directory, generation and rediscovery', { timeout: 60000 }, async () => {
+test('shared opt-in, access, stale directory, generation and rediscovery', { timeout: 60000 }, async t => {
   const base = mkdtempSync(join(tmpdir(), 'access-'));
   const root = join(base, 'leases'),
     managedRoot = join(base, 'store');
@@ -183,6 +212,7 @@ test('shared opt-in, access, stale directory, generation and rediscovery', { tim
   const project = await prepareWorkspace({ kind: 'managed', root: managedRoot });
   const second = await prepareWorkspace({ kind: 'managed', root: managedRoot });
   const env = dockerEnvironment(options);
+  t.after(() => drain(base, root, managedRoot));
   const allocate = (p: typeof project) =>
     env.provider.allocateInWorkspace!(actor, request, AbortSignal.timeout(20000), p);
   assert.equal(
@@ -199,19 +229,20 @@ test('shared opt-in, access, stale directory, generation and rediscovery', { tim
   assert.deepEqual(await replacement.provider.find(actor, request), [lease]);
   assert.equal(await replacement.provider.release({ ...lease, generation: 2 }, request), 'unknown');
   renameSync(project.directory, project.directory + '-old');
-  mkdirSync(project.directory);
-  assert.equal(await replacement.provider.find(actor, request), 'unknown');
-  assert.equal(await replacement.provider.release(lease, request), 'unknown');
-  rmSync(project.directory, { recursive: true });
-  renameSync(project.directory + '-old', project.directory);
+  try {
+    mkdirSync(project.directory);
+    assert.equal(await replacement.provider.find(actor, request), 'unknown');
+    assert.equal(await replacement.provider.release(lease, request), 'unknown');
+  } finally {
+    if (existsSync(project.directory)) rmdirSync(project.directory);
+    renameSync(project.directory + '-old', project.directory);
+  }
   assert.equal(await replacement.provider.release(lease, request), 'released');
   assert.deepEqual(await replacement.provider.find(actor, request), []);
-  rmSync(base, { recursive: true, force: true });
 });
 
 test('a shared client refuses a remote context, Git administration and a foreign managed root', async t => {
   const base = mkdtempSync(join(tmpdir(), 'scope-'));
-  t.after(() => rmSync(base, { recursive: true, force: true }));
   const root = join(base, 'registry'),
     managedRoot = join(base, 'projects');
   const options = { root, managedRoot, image };
@@ -224,6 +255,7 @@ test('a shared client refuses a remote context, Git administration and a foreign
     else process.env.DOCKER_HOST = old;
   }
   const env = dockerEnvironment(options);
+  t.after(() => drain(base, root, managedRoot));
   for (const directory of [join(base, 'foreign'), managedRoot]) {
     const project = await prepareWorkspace({ kind: 'managed', root: directory });
     if (directory === managedRoot) mkdirSync(join(project.directory, '.git'));

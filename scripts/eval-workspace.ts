@@ -202,9 +202,11 @@ for (const n of sizes)
         staged: n > peak,
         prepMs: Math.round(prepMs),
         firstMs: Math.round(firstMs),
-        peakBytes,
+        hostPeakAllocatedBytes: peakBytes,
+        storageScope:
+          'Host input, Git metadata, leases and project only. Excludes Docker engine storage and container tmpfs.',
         cleanupMs: Math.round(cleanupMs),
-        retainedBytes: inventory() - before,
+        hostRetainedAllocatedBytes: inventory() - before,
         totals,
         extra,
         containers: containers.length,

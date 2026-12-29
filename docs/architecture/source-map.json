@@ -2082,7 +2082,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "d5bce965282ec933d2fd3a90c0888ddd65c92addab7f0f0f2603e8f678d959c0"
+    "sha256": "af111ff26ef4ac939fec852371cdafccc279576f89f8c153976c803410585244"
   },
   {
     "path": "scripts/fidelity-ci.ts",
