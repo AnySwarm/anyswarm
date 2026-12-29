@@ -3,7 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { availableParallelism } from 'node:os';
-import { randomUUID } from 'node:crypto';
+import { statSync, unlinkSync } from 'node:fs';
+import { setTimeout as pause } from 'node:timers/promises';
+import { randomBytes, randomUUID } from 'node:crypto';
 import {
   localWorktree,
   dockerEnvironment,
@@ -31,6 +33,23 @@ const limit = (name: string) => readFileSync('/sys/fs/cgroup/' + name, 'utf8').t
 const run = (cmd: string, ...args: string[]) =>
   execFileSync(cmd, args, { encoding: 'utf8', timeout: 30000 }).trim();
 const bytes = (path: string) => Number(run('du', '-s', '-B1', path).split(/\s/)[0]);
+// Delayed allocation on ZFS can expose only one block for a just-written
+// multi-MiB file. Wait outside timing windows for a later incompressible write
+// on the same filesystem to acquire blocks before sampling the cohort.
+async function waitForAccounting() {
+  const marker = join(base, randomUUID());
+  writeFileSync(marker, randomBytes(65536), { flag: 'wx' });
+  const deadline = Date.now() + 20000;
+  try {
+    while (statSync(marker).blocks < 128) {
+      assert.ok(Date.now() < deadline, 'physical allocation accounting not available');
+      await pause(100);
+    }
+  } finally {
+    unlinkSync(marker);
+  }
+}
+await waitForAccounting();
 const values: object[] = [];
 const host = {
   parallelism: availableParallelism(),
@@ -64,6 +83,7 @@ for (const n of sizes)
       : localWorktree({ root: leases, repository: seed.directory, revision, meter });
     const provider = environment.provider;
     const inventory = () => bytes(root) + bytes(seed.directory);
+    await waitForAccounting();
     for (const trial of ['cold', 'warm']) {
       totals = count();
       const before = inventory(),
@@ -157,6 +177,7 @@ for (const n of sizes)
             }
             containers.push(...found);
           }
+          await waitForAccounting();
           peakBytes = Math.max(peakBytes, inventory() - before);
         } finally {
           barrier.resolve();
@@ -171,6 +192,7 @@ for (const n of sizes)
       if (project) assert.deepEqual(extra, count());
       assert.equal(totals.seed, trial === 'cold' && ['managed', 'docker'].includes(mode) ? 1 : 0);
       assert.equal(totals.checkout, project ? 0 : n);
+      await waitForAccounting();
       const result = {
         mode,
         n,
