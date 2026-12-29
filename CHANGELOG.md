@@ -5,6 +5,9 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Enforce Run and turn budgets even when local tools delay Node timers. Fence uncertain reservations, close pending ticks and watchers, and validate status replies within the active reconciliation pass. A later independent MCP call can reopen a failed connection.
+- Preserve Legion recovery eligibility after refusal, deliver a pending Teams task and its mail once per version, and prevent a private Agensh message from appearing in both the prompt and a tool reply.
+
 - Add `planSwarm`, `startSwarm`, `defineMedium` and `definePolicy` for bounded authoring on the existing Host. All seven reference Programs use these declarations. Policies can handle ticks, explicit changes, conditional inputs and recipient-bound delivery. Inspect deployment readiness, input receipts, operations and per-resource cleanup.
 - Connect selected external tools through `mcp` with an operator-installed MCP client. Reconcile uncertain writes by operation ID when the service supports status lookup.
 

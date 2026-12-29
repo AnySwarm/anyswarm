@@ -27,6 +27,7 @@ export interface SchedulerOptions extends Sources {
   current(agent: Agent): boolean;
   receipt?(agent: Agent, turn: Activation, level: 'session' | 'client', received: boolean): void;
   requiresReceipt?(agent: Agent): boolean;
+  inBudget?(): boolean;
   expired(): void;
   quiescent?(): void;
   transition?(
@@ -70,6 +71,7 @@ interface Turn extends Work {
   agent: Agent;
   executor: Executor;
   abort: AbortController;
+  deadlineAt: number;
   timeout?: NodeJS.Timeout;
   poll?: NodeJS.Timeout;
   unknown?: boolean;
@@ -296,6 +298,7 @@ export class Scheduler {
       !!t &&
       same(t.ref, x) &&
       same(t.agent, agent) &&
+      performance.now() < t.deadlineAt &&
       !t.earlyFinish &&
       !t.abort.signal.aborted &&
       this.phase === 'open' &&
@@ -442,6 +445,7 @@ export class Scheduler {
         continue;
       }
       this.checkInputs(member);
+      if (this.options.inBudget?.() === false) return;
       const work = this.next(member);
       if (!work) continue;
       this.members.delete(agent.id);
@@ -452,6 +456,7 @@ export class Scheduler {
         agent,
         executor: this.options.executor(agent),
         abort: new AbortController(),
+        deadlineAt: performance.now() + this.options.limits.turnMs,
       };
       this.running.set(agent.id, turn);
       this.dispatched++;
@@ -473,12 +478,16 @@ export class Scheduler {
     const { agent, ref, cause, executor, abort } = t;
     t.timeout = setTimeout(() => {
       void this.interrupt(t);
-    }, this.options.limits.turnMs);
+    }, Math.max(1, Math.ceil(t.deadlineAt - performance.now())));
     try {
       const port = this.options.port(agent, ref, structuredClone(cause), abort.signal);
       t.required = this.options.requiresReceipt?.(agent);
       const level = executor.inputReceipt;
       if (level) this.options.receipt?.(agent, ref, level, false);
+      if (this.options.inBudget?.() === false || performance.now() >= t.deadlineAt) {
+        t.dispatch = 'rejected';
+        return this.finish(t, 'cancelled');
+      }
       const reply = await executor.dispatch(
         ref,
         agent,
@@ -580,6 +589,9 @@ export class Scheduler {
     clearTimeout(t.poll);
     this.running.delete(t.agent.id);
     t.abort.abort();
+    // A local executor can finish before Node services the interrupt timer.
+    if (status === 'settled' && (this.options.inBudget?.() === false || performance.now() >= t.deadlineAt))
+      status = 'cancelled';
     if (status === 'settled' && !t.received && t.required) status = 'failed';
     if (status === 'failed') this.failed++;
     this.record(status, t.agent, t);

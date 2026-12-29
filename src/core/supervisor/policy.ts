@@ -35,6 +35,7 @@ interface Hooks {
   limits: SafetyEnvelope;
   signal: AbortSignal;
   current(a: Agent): boolean;
+  inBudget(): boolean;
   idle(a: Agent): boolean;
   executor(a: Agent): Executor;
   fail(code: 'UNKNOWN' | 'FULL'): void;
@@ -56,6 +57,7 @@ export class PolicyRun {
   readonly #sources = new Map<string, string>();
   #lastTime = 0;
   #tick?: PromiseWithResolvers<void>;
+  #activeTick?: PromiseWithResolvers<void>;
   #timer?: ReturnType<typeof setInterval>;
   private now() {
     const at = this.policy.now?.() ?? Date.now();
@@ -71,12 +73,21 @@ export class PolicyRun {
     this.#wake?.();
   }
   tick(): Promise<void> {
-    check(this.policy.tickMs && this.#open && !this.hooks.signal.aborted, 'CLOSING');
+    check(this.policy.tickMs && this.#open && !this.hooks.signal.aborted && this.hooks.inBudget(), 'CLOSING');
     if (!this.#tick) {
       this.#tick = Promise.withResolvers<void>();
       this.enqueue({ kind: 'tick', at: this.now() });
     }
     return this.#tick.promise;
+  }
+  close(outcome: Report['outcome']) {
+    clearInterval(this.#timer);
+    // There is at most one executing tick and one coalesced successor.
+    // Only a tick already executing can have completed the Run via finish().
+    if (outcome === 'completed') this.#activeTick?.resolve();
+    else this.#activeTick?.reject(failure('CLOSING'));
+    this.#tick?.reject(failure('CLOSING'));
+    this.#activeTick = this.#tick = undefined;
   }
   changed(medium: Medium) {
     const source = this.#sources.get(medium.id);
@@ -172,7 +183,7 @@ export class PolicyRun {
       check(value !== undefined, 'INVALID');
       this.checkMember(member);
       const initial = 'mount' in s;
-      check(!this.hooks.signal.aborted && initial !== this.#open, 'CLOSING');
+      check(!this.hooks.signal.aborted && this.hooks.inBudget() && initial !== this.#open, 'CLOSING');
       check(this.hooks.current(member), 'DENIED');
       check(
         !this.fixed || (initial && !this.#initial.has(member.id) && !this.#starting.has(member.id)),
@@ -290,24 +301,38 @@ export class PolicyRun {
 
   async setup(s: Setup) {
     await this.policy.setup(this.assembly(s));
+    check(!this.hooks.signal.aborted && this.hooks.inBudget(), 'CLOSING');
     for (const descriptor of this.policy.changes ?? []) {
       const entry = this.#mounts.get(descriptor.name);
       check(entry?.descriptor === descriptor && !!(descriptor.managed || descriptor.watch), 'UNSUPPORTED');
       const medium = await entry.mounted;
+      check(!this.hooks.signal.aborted && this.hooks.inBudget(), 'CLOSING');
       this.#sources.set(medium.id, descriptor.name);
       if (descriptor.watch) {
-        const disconnect = descriptor.watch(() => this.changed(medium));
-        this.hooks.signal.addEventListener(
-          'abort',
-          () => {
-            try {
-              disconnect();
-            } catch {
-              this.inputs.unresolved.add(medium.id);
-            }
-          },
-          { once: true },
-        );
+        let disconnect: (() => void) | undefined;
+        let closed = false;
+        const cleanup = () => {
+          closed = true;
+          if (!disconnect) return;
+          const dispose = disconnect;
+          disconnect = undefined;
+          try {
+            dispose();
+          } catch {
+            this.inputs.unresolved.add(medium.id);
+          }
+        };
+        // Register before entering user code. A watch can synchronously close
+        // the Run before returning its disposer.
+        this.hooks.signal.addEventListener('abort', cleanup, { once: true });
+        try {
+          disconnect = descriptor.watch(() => this.changed(medium));
+        } catch (error) {
+          this.hooks.signal.removeEventListener('abort', cleanup);
+          throw error;
+        }
+        if (closed || this.hooks.signal.aborted) cleanup();
+        check(!this.hooks.signal.aborted && this.hooks.inBudget(), 'CLOSING');
       }
     }
     if (this.problem) throw failure(this.problem.code, this.problem.operationId);
@@ -332,16 +357,14 @@ export class PolicyRun {
         return c.finish(value, request());
       },
     };
-    const wake = () => {
-      clearInterval(this.#timer);
-      this.#tick?.resolve();
-      this.#wake?.();
-    };
+    const wake = () => this.#wake?.();
     if (this.policy.tickMs)
       this.#timer = setInterval(() => {
         if (signal.aborted) return;
         try {
-          void this.tick().catch(() => this.hooks.fail('UNKNOWN'));
+          void this.tick().catch(() => {
+            if (!signal.aborted) this.hooks.fail('UNKNOWN');
+          });
         } catch {
           this.hooks.fail('UNKNOWN');
         }
@@ -363,13 +386,18 @@ export class PolicyRun {
         }
         if (!('turn' in event)) {
           const tick = event.kind === 'tick' ? this.#tick : undefined;
-          if (tick) this.#tick = undefined;
+          if (tick) {
+            this.#tick = undefined;
+            this.#activeTick = tick;
+          }
           try {
             await this.policy.onEvent?.(control, event);
             tick?.resolve();
           } catch (error) {
             tick?.reject(failure('UNAVAILABLE'));
             throw error;
+          } finally {
+            this.#activeTick = undefined;
           }
           continue;
         }
@@ -388,6 +416,7 @@ export class PolicyRun {
       }
     } finally {
       signal.removeEventListener('abort', wake);
+      clearInterval(this.#timer);
       wake();
       this.#queue.length = 0;
     }

@@ -53,6 +53,7 @@ for (const count of [32, 33])
       ids: string[];
       reference?: string;
       notice: boolean;
+      laterNotice: boolean;
       prompt: string;
     }> = [];
     let calls = 0;
@@ -82,7 +83,13 @@ for (const count of [32, 33])
           );
           if (turn === 2) {
             assert.equal(inbox.states().filter((row) => row.state === 'sent').length, 0);
-            assert.equal(inbox.states().filter((row) => row.state === 'admitted').length, count);
+            assert.equal(inbox.states().filter((row) => row.state === 'admitted').length, count + 1);
+            inbox.push({ id: 'n2', kind: 'dm', text: 'arrived-during-turn' });
+            system.notices.enqueue(identity.username, {
+              id: 'n2',
+              kind: 'direct-message',
+              text: 'arrived-during-turn',
+            });
           }
           const call = 'reply-' + turn;
           const reply = await io.onLine(
@@ -96,10 +103,12 @@ for (const count of [32, 33])
             ids,
             reference: envelope.files?.[0]?.reference,
             notice: !!reply?.includes('notice-only'),
+            laterNotice: !!reply?.includes('arrived-during-turn'),
             prompt: frame.prompt,
           });
           if (turn === 1) {
             for (let i = 1; i <= count; i++) inbox.push({ id: String(i), kind: 'post', text: 'post-' + i });
+            inbox.push({ id: 'n', kind: 'dm', text: 'notice-only' });
             system.notices.enqueue(identity.username, {
               id: 'n',
               kind: 'direct-message',
@@ -158,7 +167,11 @@ for (const count of [32, 33])
       assert.equal(frames[0].agent, frames[1].agent);
       assert.notEqual(frames[0].activation, frames[1].activation);
       assert.equal(system.notices.state(identity.username, 'n'), 'shown');
-      assert.equal(frames[1].notice, true);
+      assert.equal(frames[1].notice, false);
+      assert.equal(frames[1].prompt.includes('notice-only'), true);
+      assert.equal(frames[1].prompt.includes('arrived-during-turn'), false);
+      assert.equal(frames[1].laterNotice, true);
+      assert.equal(system.notices.state(identity.username, 'n2'), 'shown');
       assert.deepEqual(
         frames[1].ids,
         count === 33 ? Array.from({ length: 33 }, (_, i) => String(i + 1)) : [],
@@ -168,7 +181,7 @@ for (const count of [32, 33])
         frames[1].prompt.split('\n').filter((line) => /^post-\d+$/.test(line)),
         Array.from({ length: 32 }, (_, i) => 'post-' + (count - 31 + i)),
       );
-      assert.equal(inbox.states().filter((row) => row.state === 'sent').length, count);
+      assert.equal(inbox.states().filter((row) => row.state === 'sent').length, count + 2);
     } finally {
       await h.stop({ requestId: 'cleanup' });
       assert.deepEqual(
@@ -232,6 +245,67 @@ test('A04 #416 public environment: expired emission cannot acknowledge its succe
     assert.deepEqual(
       { active, deliveries, state: broker.state('p', 'dm') },
       { active: true, deliveries: 0, state: 'leased' },
+    );
+  } finally {
+    broker.close();
+  }
+});
+
+test('Agensh prompt reservation excludes only its IDs and a failed bootstrap leaves them pending for a retry', async () => {
+  const broker = new NoticeBroker(':memory:');
+  const self = { kind: 'agent', id: 'peer', run: 'review', generation: 1 } as Agent;
+  const activation = { kind: 'activation', id: 'first', run: 'review', generation: 1 } as Activation;
+  let attempts = 0;
+  broker.enqueue('p', { id: 'n', kind: 'direct-message', text: 'reserved in prompt' });
+  try {
+    const env = noticeEnvironment(
+      {
+        provider: localProvider(),
+        async execute(_lease, _command, io) {
+          if (++attempts === 1) throw Error('bootstrap failed before client input');
+          broker.enqueue('p', { id: 'n2', kind: 'direct-message', text: 'arrived later' });
+          const reply = await io.onLine(JSON.stringify({ type: 'call', id: 'read' }));
+          assert.equal(reply?.includes('reserved in prompt'), false);
+          assert.equal(reply?.includes('arrived later'), true);
+          assert.equal(broker.state('p', 'n'), 'pending');
+          await io.onLine(
+            JSON.stringify({ type: 'event', name: 'agensh.reply.emitted', data: { call: 'read' } }),
+          );
+          return 'settled';
+        },
+        async stop() {
+          return 'stopped';
+        },
+        async readFile() {
+          throw Error('unused');
+        },
+      },
+      broker,
+      () => 'p',
+      { promptEvents: () => ['n'] },
+    );
+    const execute = (id: string) =>
+      env.execute(
+        { provider: 'local', deployment: 'review', resourceKey: 'peer', generation: 1 },
+        { command: 'controlled' },
+        {
+          input: '{}',
+          start: { type: 'start', self, activation: { ...activation, id } } as never,
+          signal: new AbortController().signal,
+          async onLine(line) {
+            if (JSON.parse(line).type === 'call')
+              return JSON.stringify({ type: 'result', id: 'read', ok: true, value: 'base' });
+          },
+        },
+      );
+    await assert.rejects(execute('first'), /bootstrap failed/);
+    assert.equal(broker.state('p', 'n'), 'pending');
+    await execute('retry');
+    assert.equal(broker.state('p', 'n2'), 'shown');
+    assert.equal(broker.state('p', 'n'), 'pending');
+    assert.deepEqual(
+      broker.claim('p')?.notices.map((n) => n.id),
+      ['n'],
     );
   } finally {
     broker.close();

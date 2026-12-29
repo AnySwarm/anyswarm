@@ -155,3 +155,7 @@ const worker = {
 需要持续决策时传入包含 `name`、`setup` 和 `onEvent` 的 Policy。用 `tickMs` 声明共享时钟，用 `changes: [board]` 订阅明确发布变化的媒介。只更新状态不会产生提示。回合结束后重新检查领域状态。Host 串行调用策略，独立于诊断观察流。
 
 调用 `await s.input(member, value, { ifIdle: true, key: version })` 可以让忙碌成员暂缓接受新版本，返回 null。对在途或最近成功的同一版本提交相同内容会取回原 Turn。新工作使用新版本。可信邮箱适配器可通过 `s.delivery(receipt)` 获得投递句柄。预留时必须复核收件者、游标和内容，失败后可能需要对账。见 [Teams 策略](../../examples/swarm-program/expressiveness/reference/teams/delivery.ts)和[宿主执行说明](../architecture/30-swarm-program.md)。
+
+即使策略时钟暂停，或本地脚本连续等待工具调用，Run 和回合预算也按 Host 实际经过的时间计算。到期后禁止新调用。已经发出的写入需要按原操作 ID 核对。迟到的成功回报无法完成固定批次。
+
+`reserve` 必须同步返回。返回 Promise、预留结果不明或撤销失败都会保留原 Turn，列入待投递核对与未决清单。只有明确撤销后才能重试。外部关闭会让执行中和排队中的手动 tick 都以 `CLOSING` 结束。主动成功结束 Run 的 tick 正常返回。

@@ -10,6 +10,8 @@ from pathlib import Path
 root = Path(sys.argv[1])
 lock = threading.Lock()
 receipts = {}
+initializations = 0
+statuses = 0
 schema = {"type": "object", "properties": {"text": {"type": "string"}},
           "required": ["text"], "additionalProperties": False}
 
@@ -28,6 +30,7 @@ class Judge(BaseHTTPRequestHandler):
         self.send_error(405)
 
     def do_POST(self):
+        global initializations, statuses
         packet = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         method = packet["method"]
         params = packet.get("params", {})
@@ -36,6 +39,15 @@ class Judge(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if method == "initialize":
+            with lock:
+                initializations += 1
+                ordinal = initializations
+            if (root / "observe-initialize").exists():
+                record("initialize", str(ordinal), "")
+            failure = root / "fail-initialize"
+            if failure.exists() and failure.read_text().strip() == str(ordinal):
+                self.send_error(503)
+                return
             result = {"protocolVersion": params["protocolVersion"],
                       "serverInfo": {"name": "local-judge", "version": "1"},
                       "capabilities": {"tools": {}}}
@@ -65,6 +77,17 @@ class Judge(BaseHTTPRequestHandler):
                     self.close_connection = True
                     return
             value = receipts.get(args.get("operationId")) if name == "status" else {"digest": digest}
+            if name == "status":
+                with lock:
+                    statuses += 1
+                    ordinal = statuses
+                override = root / "status-override.json"
+                if override.exists() and value:
+                    value = dict(value, **json.loads(override.read_text()))
+                gate = root / ("status-hold-" + str(ordinal))
+                until = time.monotonic() + 10
+                while gate.exists() and time.monotonic() < until:
+                    time.sleep(0.005)
             if name == "status" and value and (root / "stale").exists():
                 value = dict(value, operationId="old")
             if (root / "delay").exists():

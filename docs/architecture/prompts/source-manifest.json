@@ -1081,7 +1081,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "0fcfe16173aa047a702a3b367b1628bbbe0fac09646db1ca5a491965bbd4a27f"
+    "sha256": "b0c818588937166baef26748e13267e9f3faadf7c3adee90bb079fb8d5b07cfd"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
@@ -1117,7 +1117,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "e96b86e6b1fc10875063a4b421a4772cbb5b7c37c805dcae078a662f0725f83f"
+    "sha256": "254af303ad25126b7c03897e97a6e83995f43b816da1cc7c17778a72dec3f96c"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
@@ -1171,7 +1171,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "e53a0e24c4d204a7bf1298eda945d2f3018af6e62f17184c141db5596ebc460c"
+    "sha256": "dd81a68f13d8031216537d318f2b3f1b366e6ea7ff3878a9d1cc7b49076be1ac"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/legion/repository.ts",
@@ -1279,7 +1279,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "0afd21eaedc89a336757d49b44a189d477537e5a73ace4fc117cf81174c71944"
+    "sha256": "ffce8a5512657cc27d866af0ded7f458faa6e4694cc7da3d877f35bc455e51ab"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",

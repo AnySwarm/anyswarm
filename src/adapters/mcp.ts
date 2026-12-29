@@ -18,7 +18,7 @@ export interface MCPDescriptor extends MediumDescriptor {
   connect(): AttachedMedium;
 }
 const clientPath = '@modelcontextprotocol/sdk/client/';
-async function open(url: URL, headers: Record<string, string>, timeout: number) {
+async function open(url: URL, headers: Record<string, string>, timeout: number, signal?: AbortSignal) {
   const [{ Client }, { StreamableHTTPClientTransport }] = await Promise.all([
     import(clientPath + 'index.js') as Promise<typeof import('@modelcontextprotocol/sdk/client/index.js')>,
     import(clientPath + 'streamableHttp.js') as Promise<
@@ -47,7 +47,10 @@ async function open(url: URL, headers: Record<string, string>, timeout: number) 
     }
   }
   try {
-    await client.connect(transport, { timeout, signal: AbortSignal.timeout(timeout) });
+    await client.connect(transport, {
+      timeout,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout),
+    });
     return { client, close };
   } catch {
     await client.close().catch(() => {});
@@ -81,7 +84,7 @@ export async function mcp(
     (status !== undefined && (!status || selected.has(status)))
   )
     throw failure('INVALID');
-  const start = () => open(url, headers, timeout);
+  const start = (signal?: AbortSignal) => open(url, headers, timeout, signal);
   const discovery = await start();
   const tools: SessionTool[] = [];
   const checks = new Map<string, (args: Json) => void>();
@@ -155,17 +158,26 @@ export async function mcp(
       async invoke(action) {
         if (closed || !checks.has(action.op)) throw failure('DENIED');
         checks.get(action.op)!(action.input);
-        const session = await (connection ??= start());
+        const opening = (connection ??= start());
+        let session: Awaited<typeof opening>;
+        try {
+          session = await opening;
+        } catch (error) {
+          if (connection === opening) connection = undefined;
+          throw error;
+        }
         action.signal.throwIfAborted();
         if (closed) throw failure('CLOSING');
         const value = await call(session, action.op, action.input, action.operationId, action.signal);
         return { value, effect: selected.get(action.op) === 'write' ? 'unverified' : 'none' };
       },
       ...(status && {
-        async resolve(operationId: string) {
-          const session = await start();
+        async resolve(operationId: string, signal?: AbortSignal) {
+          signal?.throwIfAborted();
+          const session = await start(signal);
           try {
-            return (await call(session, status, { operationId }, operationId)) as unknown as Status;
+            signal?.throwIfAborted();
+            return (await call(session, status, { operationId }, operationId, signal)) as unknown as Status;
           } finally {
             await session.close();
           }

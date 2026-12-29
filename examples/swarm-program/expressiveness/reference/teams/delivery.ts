@@ -24,6 +24,7 @@ export function teamsPolicy(options: {
   const ready = Promise.withResolvers<void>();
   let controls: import('@anyswarm/core/build').Swarm;
   const approvedTurns = new Set<string>();
+  const offered = new Map<string, string>();
   let observed = 0;
   const stopMember = async (name: string) => {
     await ready.promise;
@@ -104,15 +105,19 @@ export function teamsPolicy(options: {
         if (!taskReady && !workspace.hasUnread(name)) continue;
         for (let attempt = 0; attempt < 2; attempt++) {
           const { messages, through, receipt } = workspace.peek(name);
+          const key = JSON.stringify([agent.run, agent.id, agent.generation, through, live ? tasks : null]);
+          // Consuming mail changes its preview, not the already offered task version.
+          if (offered.get(agent.id) === key) break;
           const value = live
             ? { actor: name, tasks, messages, instruction: name === lead ? live.inspect : live.work }
             : { actor: name, boundary: 'idle', messages };
           try {
-            await s.input(agent, asJson(value), {
+            const turn = await s.input(agent, asJson(value), {
               ifIdle: true,
               delivery: receipt && s.delivery(receipt),
-              key: JSON.stringify([through, live ? tasks : null]),
+              key,
             });
+            if (turn) offered.set(agent.id, key);
             break;
           } catch (error) {
             if ((error as { code?: string }).code !== 'FULL' || attempt) throw error;

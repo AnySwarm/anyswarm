@@ -959,7 +959,7 @@ export interface AttachedMedium {
     invoke(c: Action): Promise<Effect>;
     /** Keep successful unverified replies pending for an explicit status check. */
     readonly queryAfterReply?: boolean;
-    resolve?(operationId: string): Promise<Status>;
+    resolve?(operationId: string, signal?: AbortSignal): Promise<Status>;
     disconnect(): Promise<void>;
 }
 export type Lease = {

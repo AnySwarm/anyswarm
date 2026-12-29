@@ -58,3 +58,5 @@ console.log(report.outcome, report.resources, report.operations);
 要让一人离开后其他人继续，请省略 `until`，准备成功后调用 `await run.stopAgent(members[0])` 并检查停止凭证。核对其余结果后调用 `await run.stop()`。Judge 服务保持在线。固定批次中途停人不能算全员成功。
 
 写入服务使用 `await mcp(url, { submit: 'write' }, { status: 'status' })`，调用 `submit` 时使用稳定的请求 ID。服务必须持久化 MCP 元数据 `anyswarm/operationId`。操作员专用查询工具接收 `{ operationId }`，返回相同 ID、非空 `receiptRef` 和 `state: 'confirmed'`、`effect: 'committed'`，或 `rejected` 与 `not_committed` 的组合。服务不支持时省略 status。回收后在 `report.operations` 中按成员和回合定位，调用 `await run.lookup({ operationId })`。用 `await run.reconcile()` 复查未决操作。仍未知时保留身份，重发可能造成重复效果。策略和查询表保存在本进程内。
+
+首次工具连接失败后，下一次独立调用可以重新建连。系统不会自动重发失败的写入。状态回复可省略 `target`。若提供该字段，Run、种类、Medium ID 和代次必须与原调用一致。本轮核对超时后，迟到的回复无法覆盖下一次核对的结论。处理未决操作前请查看最新报告。

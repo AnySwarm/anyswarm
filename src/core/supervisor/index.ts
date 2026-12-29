@@ -70,6 +70,19 @@ export function supervise<I extends Json>(
   let first: ChangeRef | undefined;
   let report: Report | undefined;
   let deadline: NodeJS.Timeout;
+  // The policy clock can be virtual. A timer may also be starved by local
+  // Promise chains. Fence synchronously, then close outside any transaction.
+  const remainingMs = journal ? Math.max(0, journal.image.deadlineAt - Date.now()) : limits.deadlineMs;
+  const deadlineAt = performance.now() + remainingMs;
+  let expiryQueued = false;
+  function inBudget() {
+    if (performance.now() < deadlineAt) return true;
+    if (!expiryQueued && !decision) {
+      expiryQueued = true;
+      queueMicrotask(() => close('expired', { reason: 'deadlineMs' }));
+    }
+    return false;
+  }
   let quiescent = false;
   let reconciling: Promise<Report> | undefined;
   const receipts = new Map<string, NonNullable<Report['receipts']>[number]>();
@@ -187,6 +200,7 @@ export function supervise<I extends Json>(
     unknown: a => scheduler.unconfirmedStopped(a),
   });
   const scheduler: Scheduler = new Scheduler({
+    inBudget,
     run,
     limits,
     reconcileMs,
@@ -299,6 +313,7 @@ export function supervise<I extends Json>(
   }
 
   const env: Environment = {
+    inBudget,
     run,
     media,
     recorder,
@@ -321,6 +336,7 @@ export function supervise<I extends Json>(
       check(!journal, 'UNSUPPORTED');
       check(!author && env.phase === 'preparing', 'CONFLICT');
       author = new PolicyRun(spec, {
+        inBudget,
         managed,
         attached,
         limits,
@@ -384,7 +400,14 @@ export function supervise<I extends Json>(
 
   async function settle(initial: boolean) {
     const members = [...resources.members.values()];
-    if (!initial && !journal && effects.size) await bounded(operations.reconcile(effects), cleanupMs);
+    if (!initial && !journal && effects.size) {
+      const checking = new AbortController();
+      try {
+        await bounded(operations.reconcile(effects, checking.signal, performance.now() + cleanupMs), cleanupMs);
+      } finally {
+        checking.abort();
+      }
+    }
     await bounded(
       Promise.allSettled([
         ...members.map(m => resources.release(m)),
@@ -437,6 +460,8 @@ export function supervise<I extends Json>(
 
   function close(outcome: Report['outcome'], value: Json, changeId?: string) {
     if (decision) return;
+    // A terminal commit already checked its deadline in the transaction.
+    if (!changeId && outcome === 'completed' && !inBudget()) return;
     // The matched change is already durable when closing from an open-phase commit.
     if (!changeId || env.phase === 'preparing') {
       try {
@@ -464,6 +489,7 @@ export function supervise<I extends Json>(
     for (const operationId of effects) emit('effect.unknown', { operationId });
     scheduler.close();
     abort.abort();
+    author?.close(outcome);
     void settle(true).then(done.resolve, done.reject);
   }
 
@@ -498,7 +524,7 @@ export function supervise<I extends Json>(
           input,
         );
       setupActive = false;
-      if (decision) return;
+      if (decision || !inBudget()) return;
       check(![...resources.members.values()].some(m => m.opening), 'CONFLICT');
       if (env.finishOn && !first) media.checkSubscription(env.finishOn);
       emit('setup.committed', { subject: run });
@@ -538,13 +564,14 @@ export function supervise<I extends Json>(
   emit('run.preparing', { subject: run });
   deadline = setTimeout(
     () => close('expired', { reason: 'deadlineMs' }),
-    journal ? Math.max(1, journal.image.deadlineAt - Date.now()) : limits.deadlineMs,
+    Math.max(1, Math.ceil(deadlineAt - performance.now())),
   );
   queueMicrotask(() => void launch());
   const handle: Handle = {
     run,
     async tick() {
       check((await opened.promise) && author, 'UNSUPPORTED');
+      check(inBudget(), 'CLOSING');
       return author.tick();
     },
     async ready() {
@@ -566,7 +593,7 @@ export function supervise<I extends Json>(
     },
     input: (target, value, req) =>
       commands.run('operator', req, ['input', target, value], () => {
-        check(env.phase === 'open', 'CLOSING');
+        check(env.phase === 'open' && inBudget(), 'CLOSING');
         check(!journal, 'UNSUPPORTED');
         check(!author?.fixed, 'CONFLICT');
         check(resources.get(target).profile.externalInput);

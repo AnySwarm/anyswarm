@@ -480,6 +480,14 @@ export class AgenshSystem {
         return identity.username;
       },
       {
+        promptEvents: (account, input) => {
+          const batch = this.#groupBatches.get(account);
+          return batch &&
+            batch.prompt === input.prompt &&
+            (!batch.activation || batch.activation === input.activation.id)
+            ? batch.events
+            : [];
+        },
         delivered: (delivery) => {
           this.inboxes
             .get(delivery.account)

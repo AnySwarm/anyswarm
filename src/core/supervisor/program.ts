@@ -44,6 +44,7 @@ export interface Environment {
   >;
   signal: AbortSignal;
   phase: string;
+  inBudget(): boolean;
   finishOn?: Topic;
   finish(value: Json): void;
   stopObject(target: Exclude<Target, RunRef>): Promise<boolean>;
@@ -185,7 +186,7 @@ function work(env: Environment, access: Access): Work {
 }
 
 export function programPort(env: Environment, setup: boolean, valid: () => boolean): Setup | Controller {
-  const guard = () => check(valid() && env.phase === (setup ? 'preparing' : 'open'), 'CLOSING');
+  const guard = () => check(valid() && env.phase === (setup ? 'preparing' : 'open') && env.inBudget(), 'CLOSING');
   const access = { guard, signal: env.signal };
   const run = <T>(req: Request, args: unknown[], fn: (id: string) => T | Promise<T>) =>
     command(env, access, req, args, fn);
@@ -274,7 +275,7 @@ export function agentPort(
   cause: Cause,
   signal: AbortSignal,
 ): AgentPort {
-  const guard = () => check(env.phase === 'open' && env.scheduler.active(agent, activation) && !signal.aborted);
+  const guard = () => check(env.phase === 'open' && env.inBudget() && env.scheduler.active(agent, activation) && !signal.aborted);
   const access = { activation, agent, guard, signal };
   const run = <T>(req: Request, args: unknown[], fn: (id: string) => T | Promise<T>) =>
     command(env, access, req, args, fn);
