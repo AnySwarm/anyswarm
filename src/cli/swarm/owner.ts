@@ -1,6 +1,7 @@
 import {createServer} from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
 import {once} from 'node:events';
+import {setTimeout as pause} from 'node:timers/promises';
 import {ControlStore,projectIdentity} from './store.js';
 import {InteractiveRun} from './program.js';
 import {deployment} from './deployment.js';
@@ -42,9 +43,10 @@ async function main(){
  process.on('SIGINT',stop);process.on('SIGTERM',stop);
  let timer:NodeJS.Timeout|undefined;
  try{
-  const config=await deployment(row,command,store.files(id).root,event=>run.observe(event as never));
+  const config=await deployment(row,command,store.files(id).root,event=>run.observe(event as never),run.preparation.signal);
   await run.start(config.profile,config.directory,config.projectId);
- }catch(error){run.view.status='closed';run.view.reason=(error as {code?:string}).code??'UNAVAILABLE';store.update(id,run.view);}
+  while(run.view.status==='closing')await pause(250);
+ }catch(error){run.view.status='closed';run.view.reason=run.preparation.signal.aborted?'cancelled':(error as {code?:string}).code??'UNAVAILABLE';store.update(id,run.view);}
  finally{
   finishing=true;
   // Allow a fresh client to obtain the final receipt before the owner exits.

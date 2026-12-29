@@ -24,9 +24,9 @@ export async function control(input:unknown,cwd=process.cwd(),trusted=false):Pro
    if(receipt.created){
     const owner=fileURLToPath(new URL('./owner.js',import.meta.url));
     const child=spawn(process.execPath,[owner,store.root,receipt.launch],{cwd:project.directory,detached:true,stdio:'ignore',env:{PATH:process.env.PATH??'/usr/bin:/bin',HOME:process.env.HOME,ANYSWARM_CONTROL_ROOT:store.root}});
-    child.on('error',()=>store.failLaunch(receipt.launch));child.unref();
+    child.on('error',()=>{const repair=new ControlStore(store.root);try{repair.failLaunch(receipt.launch);}finally{repair.close();}});child.unref();
    }
-   return {...receipt,protocol:1,projectMode:command.workspace??'borrowed',maxAgents:command.maxAgents??6,maxConcurrent:command.maxConcurrent??4};
+   return {...receipt,protocol:1,projectMode:command.workspace??'borrowed',maxAgents:command.maxAgents??6,maxConcurrent:command.maxConcurrent??Math.min(4,command.maxAgents??6)};
   }
   const all=store.rows(project.identity);
   const rows=command.run?[store.row(command.run)]:all;
@@ -37,6 +37,7 @@ export async function control(input:unknown,cwd=process.cwd(),trusted=false):Pro
   requireValue(rows.length===1,rows.length?'AMBIGUOUS':'NOT_FOUND');const row=rows[0];
   try{return await request(row,command,project.identity);}catch(error){
    if(['list','inspect'].includes(command.action))return offline(row);
+   if(command.action==='close'&&row.state==='closed')return {status:'confirmed',result:offline(row)};
    requireValue(false,(error as {code?:string}).code??'UNREACHABLE');
   }
  }finally{store.close();}

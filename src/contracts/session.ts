@@ -34,7 +34,7 @@ export interface NativeTool {
 
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
   backend: Backend;
-  localAuth?: { directory: string; permission: 'read-only' | 'workspace-write'; control?: {path:string;token:string} };
+  localAuth?: { directory: string; permission: 'read-only' | 'workspace-write'; provider?: string; configuredModel?: boolean; control?: {path:string;token:string} };
   model: string;
   effort: string;
   baseUrl: string;

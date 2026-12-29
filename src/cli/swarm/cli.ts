@@ -3,7 +3,7 @@ import {resolve} from 'node:path';
 import {control} from './client.js';
 import {requireValue,type Command} from './contracts.js';
 const numbers=['count','max-agents','max-concurrent','time-ms','turn-ms','max-activations','max-queue','expected-revision','cursor'];
-const strings=['request-id','run','member','goal','message','workspace','backend','model','effort','permission','deployment','expected-turn-id','client','cwd','json'];
+const strings=['request-id','run','member','goal','message','workspace','backend','model','provider','effort','permission','deployment','expected-turn-id','client','cwd','json','codex-binary','account-directory'];
 const camel=(key:string)=>key.replace(/-([a-z])/g,(_,c:string)=>c.toUpperCase());
 export async function swarmCli(args:string[]){
  if(args[0]==='--help'||!args.length)return {usage:'anyswarm swarm <start|create|list|inspect|spawn|send|interrupt|stop|close> --json <JSON> [--cwd <project>]\nanyswarm swarm mcp\nStart requires --goal and --time-ms. Local Codex uses the existing sign-in. Use --request-id to retry a mutation.'};

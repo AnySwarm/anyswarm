@@ -7,9 +7,9 @@ export interface Command {
  count?:number;maxAgents?:number;maxConcurrent?:number;timeMs?:number;turnMs?:number;
  maxActivations?:number;maxQueue?:number;expectedRevision?:number;expectedTurnId?:string;
  redirect?:boolean;continue?:boolean;workspace?:'borrowed'|'managed';backend?:'codex'|'script';
- model?:string;effort?:string;permission?:'read-only'|'workspace-write';
+ model?:string;provider?:string;effort?:string;permission?:'read-only'|'workspace-write';
  /** Trusted deployment fixture, never supplied by a model tool. */
- deployment?:string;
+ deployment?:string;codexBinary?:string;accountDirectory?:string;
  cursor?:number;client?:string;
 }
 export type Project={directory:string;identity:string;launchDirectory:string};
@@ -25,6 +25,7 @@ export interface View {
  revision:number;goal:string;members:MemberState[];maxAgents:number;maxConcurrent:number;
  counts:{starting:number;active:number;waiting:number;blocked:number;stopped:number};
  remainingMs:number;sequence:number;changes:{sequence:number;kind:string;member?:string;at:number}[];
+ tree?:{baseline:import('./evidence.js').TreeEvidence;current:import('./evidence.js').TreeEvidence;attribution:'observed-only'};
  report?:Json;cwd?:string;resultDirectory?:string;usage:{inputTokens:null;outputTokens:null;cost:null};
  progress:'starting'|'working'|'waiting'|'blocked'|'closed';evidence?:{path:string;sha256:string;changed:boolean}[];
 }

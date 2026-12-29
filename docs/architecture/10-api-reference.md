@@ -1113,6 +1113,8 @@ export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' 
     localAuth?: {
         directory: string;
         permission: 'read-only' | 'workspace-write';
+        provider?: string;
+        configuredModel?: boolean;
         control?: {
             path: string;
             token: string;
@@ -1294,6 +1296,7 @@ export type LocalCodexOptions = {
     environment: ExecutionEnvironment;
     workspaces?: Readonly<Record<string, Workspace>>;
     model?: string;
+    provider?: string;
     effort?: string;
     permission?: 'read-only' | 'workspace-write';
     binary?: string;

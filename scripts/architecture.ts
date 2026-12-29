@@ -36,7 +36,7 @@ const examples = '33-expressiveness-examples.md';
 const experiments = '36-expressiveness-verification.md';
 const fidelity = '37-reference-fidelity.md';
 const sections: [RegExp, string[]][] = [
-  [/^src\/cli\/swarm\//, ['38-live-control.md']],
+  [/^src\/cli\/swarm\/|^plugins\/anyswarm\/|^\.agents\/plugins\//, ['38-live-control.md']],
   [/^examples\/swarm-program\/workspace\/|^scripts\/workspace-regression\.ts$/, [execution, cutover, '08-prompts.md']],
   [/^benchmarks\/m21\/|^scripts\/m21-ci\.ts$/, [fidelity]],
   [/^examples\/swarm-program\/expressiveness\/reference\//, [fidelity, examples]],
@@ -54,7 +54,7 @@ const sections: [RegExp, string[]][] = [
   [/^(scripts\/|\.github\/|package\.json|npm-shrinkwrap\.json|tsconfig)/, [cutover]],
 ];
 const inventory = [
-  ...['src', 'scripts', 'examples', '.github', 'website/src', 'website/scripts'].flatMap(files),
+  ...['src', 'scripts', 'examples', '.github', '.agents', 'plugins', 'website/src', 'website/scripts'].flatMap(files),
   ...files('benchmarks/m21').filter(f => !f.endsWith('.test.ts')),
   ...files('benchmarks/fidelity').filter(f => !f.endsWith('.test.ts')),
   ...files('benchmarks/expressiveness').filter(f => !f.endsWith('.test.ts')),

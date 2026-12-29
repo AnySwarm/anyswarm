@@ -11,8 +11,8 @@ export async function localCodexTurn(input:NativeInput,store:StateStore,emit:Emi
  const auth=input.settings.localAuth;if(!auth)throw Error('INVALID');
  if(!['read-only','workspace-write'].includes(auth.permission))throw Error('UNSUPPORTED');
  const directory=realpathSync(auth.directory);
- const args=['app-server','-c','sqlite_home='+JSON.stringify(store.directory),'-c','log_dir='+JSON.stringify(store.directory),'-c','mcp_servers={}','-c','project_doc_max_bytes=0','-c','web_search="disabled"'];
- const rpc=new RpcProcess(input.settings.binary!,args,{HOME:process.env.HOME!,CODEX_HOME:directory,ANYSWARM_MEMBER:'1'});
+ const args=['app-server',...(auth.provider?['-c','model_provider='+JSON.stringify(auth.provider)]:[]),'-c','sqlite_home='+JSON.stringify(store.directory),'-c','log_dir='+JSON.stringify(store.directory),'-c','mcp_servers={}','-c','project_doc_max_bytes=0','-c','web_search="disabled"'];
+ const rpc=new RpcProcess(input.settings.binary!,args,{HOME:process.env.HOME!,CODEX_HOME:directory,ANYSWARM_MEMBER:'1'},store.directory);
  let threadId:string|undefined,turnId:string|undefined,answer:string|undefined;
  const done=Promise.withResolvers<string>();void done.promise.catch(()=>{});
  rpc.onRequest=async()=>({decision:'decline'});
@@ -48,9 +48,12 @@ export async function localCodexTurn(input:NativeInput,store:StateStore,emit:Emi
  try{
   await rpc.request('initialize',{clientInfo:{name:'anyswarm-local-login',version:'1'},capabilities:{experimentalApi:true}});rpc.send({method:'initialized',params:{}});
   const account=object(await rpc.request('account/read',{refreshToken:false}));
-  if(account.requiresOpenaiAuth&&!account.account)throw Error('MISSING_LOGIN');
-  const options={cwd:store.cwd,model:input.settings.model,modelProvider:'openai',approvalPolicy:'never',approvalsReviewer:'user',sandbox:auth.permission,
-   config:{'features.multi_agent':false,'features.multi_agent_v2':false,'features.plugins':false,'features.remote_plugin':false,'features.goals':false,'features.shell_tool':input.settings.workspace==='writable','features.apply_patch_freeform':input.settings.workspace==='writable','sandbox_workspace_write.writable_roots':[store.cwd],'sandbox_workspace_write.network_access':false,'sandbox_workspace_write.exclude_tmpdir_env_var':true,'sandbox_workspace_write.exclude_slash_tmp':true,'mcp_servers':{}},
+  if(!account.account||object(account.account).type!=='chatgpt')throw Error('MISSING_LOGIN');
+  const config=object(object(await rpc.request('config/read',{includeLayers:false})).config);
+  const provider=auth.provider??text(config.model_provider??'openai');
+  const model=auth.configuredModel?text(config.model):input.settings.model;
+  const options={cwd:store.cwd,model,modelProvider:provider,approvalPolicy:'never',approvalsReviewer:'user',sandbox:auth.permission,
+   config:{'features.multi_agent':false,'features.multi_agent_v2':false,'features.plugins':false,'features.remote_plugin':false,'features.goals':false,'features.shell_tool':true,'features.apply_patch_freeform':input.settings.workspace==='writable','sandbox_workspace_write.writable_roots':[store.cwd],'sandbox_workspace_write.network_access':false,'sandbox_workspace_write.exclude_tmpdir_env_var':true,'sandbox_workspace_write.exclude_slash_tmp':true,'mcp_servers':{}},
   };
   const session=object(await rpc.request(store.previous?'thread/resume':'thread/start',{...options,...(store.previous?{threadId:store.previous.id,excludeTurns:true}:{ephemeral:false,allowProviderModelFallback:false,dynamicTools:[]})}));
   const thread=object(session.thread),sandbox=object(session.sandbox);

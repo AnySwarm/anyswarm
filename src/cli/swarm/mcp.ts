@@ -1,7 +1,7 @@
 import {createInterface} from 'node:readline';
 import {control} from './client.js';
 import {actions} from './contracts.js';
-export const toolSchema={type:'object',properties:{requestId:{type:'string'},run:{type:'string'},member:{type:'string'},goal:{type:'string'},message:{type:'string'},count:{type:'integer'},maxAgents:{type:'integer'},maxConcurrent:{type:'integer'},timeMs:{type:'integer'},turnMs:{type:'integer'},maxActivations:{type:'integer'},maxQueue:{type:'integer'},workspace:{enum:['borrowed','managed']},model:{type:'string'},effort:{type:'string'},permission:{enum:['read-only','workspace-write']},expectedRevision:{type:'integer'},expectedTurnId:{type:'string'},redirect:{type:'boolean'},continue:{type:'boolean'},cursor:{type:'integer'},client:{type:'string'}},additionalProperties:false};
+export const toolSchema={type:'object',properties:{requestId:{type:'string'},run:{type:'string'},member:{type:'string'},goal:{type:'string'},message:{type:'string'},count:{type:'integer'},maxAgents:{type:'integer'},maxConcurrent:{type:'integer'},timeMs:{type:'integer'},turnMs:{type:'integer'},maxActivations:{type:'integer'},maxQueue:{type:'integer'},workspace:{enum:['borrowed','managed']},model:{type:'string'},provider:{type:'string'},effort:{type:'string'},permission:{enum:['read-only','workspace-write']},expectedRevision:{type:'integer'},expectedTurnId:{type:'string'},redirect:{type:'boolean'},continue:{type:'boolean'},cursor:{type:'integer'},client:{type:'string'}},additionalProperties:false};
 export async function serveMcp(){
  const lines=createInterface({input:process.stdin,crlfDelay:Infinity});
  const emit=(value:unknown)=>process.stdout.write(JSON.stringify(value)+'\n');

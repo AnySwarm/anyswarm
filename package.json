@@ -67,7 +67,9 @@
     "examples/swarm-program/**/*.ts",
     "GLOSSARY.md",
     "CHANGELOG.md",
-    "npm-shrinkwrap.json"
+    "npm-shrinkwrap.json",
+    ".agents/plugins/marketplace.json",
+    "plugins/anyswarm/"
   ],
   "engines": {
     "node": ">=22.19.0"

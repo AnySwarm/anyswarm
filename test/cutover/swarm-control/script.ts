@@ -1,7 +1,8 @@
 import {sessionProfile} from '../../../src/sessions/index.js';
 import type {ExecutionEnvironment} from '../../../src/contracts/session.js';
 import type {Workspace} from '../../../src/environments/workspace.js';
-export function profile({environment,project,observe}:{environment:ExecutionEnvironment;project:Workspace;observe:(e:unknown)=>void}){
+export async function profile({environment,project,observe,command,signal}:{command:{goal?:string};signal?:AbortSignal;environment:ExecutionEnvironment;project:Workspace;observe:(e:unknown)=>void}){
+ if(command.goal==='STARTUP_DELAY')await new Promise<void>((resolve,reject)=>{const timer=setTimeout(resolve,30000);signal?.addEventListener('abort',()=>{clearTimeout(timer);reject(Error('CANCELLED'));},{once:true});});
  return sessionProfile({environment,workspaces:{project},command:{command:process.execPath,args:['-e',`
  const fs=require('fs'),r=require('readline').createInterface({input:process.stdin});
  r.once('line',async line=>{r.close();process.stdin.destroy();const x=JSON.parse(line);
