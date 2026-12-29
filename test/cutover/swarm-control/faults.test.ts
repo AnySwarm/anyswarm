@@ -36,6 +36,10 @@ test(
     const fromCli = await h.wait((v) => v.status === "open");
     assert.equal(fromCli.launch, second.launch);
     assert.equal(fromCli.members.length, 0);
+    await h.call("close", { run: second.launch, requestId: "close-empty" });
+    const closed = await h.wait((view) => view.status === "closed");
+    assert.equal(closed.report.usage.activations, 0);
+    h.assertNoNativeClient();
   },
 );
 
@@ -391,7 +395,8 @@ test(
       const released = await h.wait((v) => v.status === "closed");
       assert.equal(released.report.resources, "released");
       assert.equal(released.counts.stopped, 2);
-      assert.notEqual(released.reason,"WRITERS_UNCERTAIN");assert.notEqual(released.handoff.reason,"WRITERS_UNCERTAIN");
+      assert.notEqual(released.reason, "WRITERS_UNCERTAIN");
+      assert.notEqual(released.handoff.reason, "WRITERS_UNCERTAIN");
     }
   },
 );
@@ -468,5 +473,9 @@ test(
     });
     assert.equal(conflict.error, "CONFLICT");
     assert.equal((await h.call("list")).runs.length, 1);
+    await tool("close", { run: cli.launch, requestId: "close-empty-race" });
+    const closed = await h.wait((view) => view.status === "closed");
+    assert.equal(closed.report.usage.activations, 0);
+    h.assertNoNativeClient();
   },
 );
