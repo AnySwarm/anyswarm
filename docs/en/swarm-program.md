@@ -162,3 +162,5 @@ Use `await s.input(member, value, { ifIdle: true, key: version })` for one outst
 Run and turn budgets use elapsed Host time even when the policy clock is paused or a local script repeatedly awaits tools. Expiry fences new calls. Check the original operation ID for a write already sent. A late success cannot complete an initial batch.
 
 Keep `reserve` synchronous. A returned Promise, uncertain reservation or failed rollback keeps the Turn pending and unresolved. Retry only after a definite refund. On external shutdown both running and queued manual ticks reject with `CLOSING`. A tick that successfully finishes its Run resolves.
+
+Concurrent inputs with an identical key share the admission result. A registered reservation alone cannot return a successful Turn. If reservation fails or rollback remains uncertain, repeated inputs retain the original identity and fail. A later original tool response cannot downgrade an external write already confirmed by status lookup.

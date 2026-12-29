@@ -13,8 +13,19 @@ import { check, fingerprint, failure } from './commands.js';
 /** Application code never receives this admission hook. The scheduler invokes
  * it synchronously after checking capacity, before a turn can be dispatched. */
 export const admissions = new WeakMap<Request, (ref: Activation) => void>();
-type Version = { key: string; hash: string; turn: Turn };
-type Record = { version?: Version; receipt?: DeliveryReceipt; token?: Delivery; agent: Agent; turn: Turn };
+type Admission = {
+  state: 'reserving' | 'queued' | 'refunding' | 'unknown';
+  result: PromiseWithResolvers<Turn>;
+};
+type Version = { key: string; hash: string; turn: Turn; admission: Admission };
+type Record = {
+  version?: Version;
+  receipt?: DeliveryReceipt;
+  token?: Delivery;
+  agent: Agent;
+  turn: Turn;
+  admission: Admission;
+};
 export class Inputs {
   private readonly used = new WeakMap<Delivery, Turn>();
   private readonly tokens = new WeakMap<Delivery, DeliveryReceipt>();
@@ -96,8 +107,9 @@ export class Inputs {
       const prev = this.versions.get(id)?.get(key) ?? this.confirmed.get(id);
       if (prev?.key === key) {
         check(prev.hash === hash && (!used || used.id === prev.turn.id), 'CONFLICT');
-        if (this.unresolved.has(prev.turn.id)) throw failure('UNKNOWN', prev.turn.id);
-        return prev.turn;
+        if (this.unresolved.has(prev.turn.id) || ['refunding', 'unknown'].includes(prev.admission.state))
+          throw failure('UNKNOWN', prev.turn.id);
+        return prev.admission.state === 'queued' ? prev.turn : prev.admission.result.promise;
       }
     }
     // A spent token can join its own admission but never reserve a second prefix.
@@ -106,16 +118,28 @@ export class Inputs {
     check(!this.reserving.has(id), 'CONFLICT');
     const req = { requestId: randomUUID() };
     let turn: Turn | undefined;
+    let admission: Admission | undefined;
     admissions.set(req, (ref) => {
       turn = Object.freeze({ ...ref, initial });
-      const version = key !== undefined ? { key, hash, turn } : undefined;
+      admission = { state: 'reserving', result: Promise.withResolvers<Turn>() };
+      // A synchronous reserve may reenter input before its caller can await.
+      // Attach a rejection handler even when no duplicate joins this attempt.
+      void admission.result.promise.catch(() => {});
+      const version = key !== undefined ? { key, hash, turn, admission } : undefined;
       if (version) {
         let versions = this.versions.get(id);
         if (!versions) this.versions.set(id, (versions = new Map()));
         versions.set(version.key, version);
       }
       if (delivery || version)
-        this.turns.set(turn.id, { agent: member, turn, receipt: delivery, token: options.delivery, version });
+        this.turns.set(turn.id, {
+          agent: member,
+          turn,
+          receipt: delivery,
+          token: options.delivery,
+          version,
+          admission,
+        });
       if (delivery) {
         // The callback can persist its prefix before throwing. Claim the identity
         // first so synchronous reentry or uncertain rollback cannot admit it twice.
@@ -132,6 +156,12 @@ export class Inputs {
             void Promise.resolve(result).catch(() => {});
             throw failure('UNKNOWN', turn.id);
           }
+        } catch (error) {
+          // Publish failure before the async command unwinds. An immediate
+          // duplicate must not observe the reserved identity as queued work.
+          admission.state = (error as { code?: string }).code === 'FULL' ? 'refunding' : 'unknown';
+          this.unresolved.add(turn.id);
+          throw error;
         } finally {
           this.reserving.delete(id);
         }
@@ -139,23 +169,31 @@ export class Inputs {
     });
     try {
       const ref = await s.activate(member, value, req);
-      check(turn && turn.id === ref.id, 'UNKNOWN');
+      check(turn && admission && turn.id === ref.id, 'UNKNOWN');
+      admission.state = 'queued';
+      admission.result.resolve(turn);
       return turn;
     } catch (error) {
       // A trusted reservation can refuse before insertion, after recording
       // the prefix. A failed refund is uncertain and must block a retry.
+      if (admission) admission.state = 'unknown';
       if (turn && delivery) this.unresolved.add(turn.id);
       if (turn && delivery && (error as { code?: string }).code === 'FULL') {
+        admission!.state = 'refunding';
         try {
           await delivery.refused(turn);
           this.release(this.turns.get(turn.id)!);
         } catch {
           this.unresolved.add(turn.id);
-          throw failure('UNKNOWN', turn.id);
+          const unknown = failure('UNKNOWN', turn.id);
+          admission!.state = 'unknown';
+          admission!.result.reject(unknown);
+          throw unknown;
         }
       }
-      if (turn && delivery && this.turns.has(turn.id)) throw failure('UNKNOWN', turn.id);
-      throw error;
+      const result = turn && delivery && this.turns.has(turn.id) ? failure('UNKNOWN', turn.id) : error;
+      admission?.result.reject(result);
+      throw result;
     } finally {
       admissions.delete(req);
     }
@@ -179,6 +217,7 @@ export class Inputs {
       try {
         if (event.kind === 'settled') await receipt.settled(turn);
         else if (event.kind === 'refused') {
+          record.admission.state = 'refunding';
           this.unresolved.add(turn.id);
           await receipt.refused(turn);
         } else return;

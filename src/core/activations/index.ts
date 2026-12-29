@@ -255,6 +255,15 @@ export class Scheduler {
       eligible,
     };
     admit?.(work.ref);
+    // Reservation is trusted application code and can synchronously stop or
+    // revoke this member. It must not append work to a detached queue.
+    if (
+      this.phase === 'closed' ||
+      this.members.get(agent.id) !== member ||
+      !this.options.current(agent) ||
+      this.options.inBudget?.() === false
+    )
+      reject('CLOSING');
     member.inputs.push(work);
     this.record('queued', agent, work);
     this.schedule();

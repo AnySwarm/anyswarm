@@ -64,7 +64,7 @@ test('MCP retries connection initialization only for the next independent call',
   assert.equal(rows.filter((x) => x.name === 'check').length, 2);
 });
 
-async function writeTrial(t: TestContext, count = 1) {
+async function writeTrial(t: TestContext, count = 1, cleanupMs = 100) {
   const server = await service(t);
   await writeFile(join(server.root, 'reply'), '');
   const judge = await mcp(server.url, { submit: 'write' }, { status: 'status', timeoutMs: 2000 });
@@ -77,7 +77,7 @@ async function writeTrial(t: TestContext, count = 1) {
     }),
   };
   const h = await startSwarm(
-    { profiles: { peer }, cleanupMs: 100, timeout: 5000, until: 'initial-turns' },
+    { profiles: { peer }, cleanupMs, timeout: 5000, until: 'initial-turns' },
     async (s) => {
       await s.spawn({ name: 'writer', count: 2, profile: 'peer', prompt: null, use: [judge] });
     },
@@ -111,7 +111,9 @@ test('MCP status receipts must match every supplied trusted target field', async
 });
 
 test('MCP reconcile expiration starts no later queries and keeps lookup and report consistent', async (t) => {
-  const { root, ledger, h, report } = await writeTrial(t, 3);
+  // The held first query proves cutoff. The recovery phase has enough time for
+  // six separate real HTTP sessions and does not double as a throughput test.
+  const { root, ledger, h, report } = await writeTrial(t, 3, 1500);
   await writeFile(join(root, 'status-hold-1'), '');
   const checked = await h.reconcile();
   assert.equal(checked.unresolved.length, 6);

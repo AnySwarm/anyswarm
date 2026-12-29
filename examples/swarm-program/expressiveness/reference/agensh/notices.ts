@@ -68,9 +68,12 @@ export class NoticeBroker {
   }
   sentInPrompt(account: string, ids: readonly string[]) {
     const update = this.#db.prepare(
-      "UPDATE notices SET state='shown',token=NULL,expires=NULL WHERE account=? AND id=? AND state='pending'",
+      "UPDATE notices SET state='shown',token=NULL,expires=NULL WHERE account=? AND id=? AND (state='pending' OR(state='leased' AND expires<?))",
     );
-    for (const id of ids) update.run(account, id);
+    // A confirmed prompt can consume exactly its IDs even when an older tool
+    // lease expired without a later claim to reclaim it.
+    const now = this.now();
+    for (const id of ids) update.run(account, id, now);
   }
   shown(account: string) {
     return this.#db

@@ -5,10 +5,13 @@ import { matchesEffect } from '../../media/index.js';
 /** Operator-only, payload-free attempt history. Pending writes survive rolling diagnostics. */
 export class Operations {
   readonly #attempts = new Map<string, Operation>();
-  readonly #queries = new Map<string, {
-    resolve: NonNullable<AttachedMedium['resolve']>;
-    target: Action['medium'];
-  }>();
+  readonly #queries = new Map<
+    string,
+    {
+      resolve: NonNullable<AttachedMedium['resolve']>;
+      target: Action['medium'];
+    }
+  >();
   readonly #resolved = new Map<string, Status>();
   readonly #completed = new Set<string>();
   readonly #checkReply = new Set<string>();
@@ -37,7 +40,9 @@ export class Operations {
   }
   end(id: string, state: Status['state'], effect?: Status['effect'], pending = false) {
     const op = this.#attempts.get(id);
-    if (!op) return;
+    // A service proof is authoritative even if the original invoke still awaits
+    // its response. That caller may fail, but cannot downgrade the proven effect.
+    if (!op || this.#resolved.has(id)) return;
     op.state = state;
     op.effect = effect;
     if (pending) return;
@@ -68,6 +73,7 @@ export class Operations {
         const status = await query.resolve(id, signal);
         if (!live()) return;
         if (!pending.has(id) || !matchesEffect(status, id, query.target)) continue;
+        this.end(id, status.state, status.effect);
         this.#resolved.set(id, {
           operationId: id,
           state: status.state,
@@ -75,7 +81,6 @@ export class Operations {
           receiptRef: status.receiptRef,
           ...(status.target !== undefined && { target: query.target }),
         });
-        this.end(id, status.state, status.effect);
         pending.delete(id);
       } catch {
         /* A failed status check provides no new evidence. */

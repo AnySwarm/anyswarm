@@ -1731,7 +1731,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "b0c818588937166baef26748e13267e9f3faadf7c3adee90bb079fb8d5b07cfd"
+    "sha256": "c1554852a19d072ec9af4efcda267b71993f3bd628a1ce47db0b2c14c75f6701"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
@@ -2258,7 +2258,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "90fd917cf9c6235f273018b90efd39e25a746c476445e160157ef82c186c57dd"
+    "sha256": "9554f30f06f9a38287fee36acf354d07ffb5777be7502e16619405fb593c77fe"
   },
   {
     "path": "src/core/activations/subscriptions.ts",
@@ -2330,7 +2330,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "6d58990e64a486b59e122bb6fe0ef414466d249f5eda37e0bcf6d7835c425a68"
+    "sha256": "18a3efc80414b1937f5592cd7676d9a265cbcc85b49896918f71fd2cbe06d098"
   },
   {
     "path": "src/core/supervisor/operations.ts",
@@ -2338,7 +2338,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "5ac71aeb85f3671a429481c405854b3bf79e00653661296cfcacd215a555853a"
+    "sha256": "67ec1b91fc8cbc4f83af5b4af2c936095c088fb20c7174bb0d5fc9833bd49f66"
   },
   {
     "path": "src/core/supervisor/policy.ts",

@@ -1081,7 +1081,7 @@
       "33-expressiveness-examples.md",
       "08-prompts.md"
     ],
-    "sha256": "b0c818588937166baef26748e13267e9f3faadf7c3adee90bb079fb8d5b07cfd"
+    "sha256": "c1554852a19d072ec9af4efcda267b71993f3bd628a1ce47db0b2c14c75f6701"
   },
   {
     "path": "examples/swarm-program/expressiveness/reference/agensh/platform.ts",
