@@ -60,7 +60,13 @@ for (const step of ['exchange' as const, ...faults])
       if (row.resource) seen.add(row.resource.id);
     }
     console.log(
-      JSON.stringify({ step, history, containers: [...seen], mount: 'verified-rw-bind', networks: 0 }),
+      JSON.stringify({
+        step,
+        history,
+        containers: [...seen],
+        mount: step === 'exchange' ? 'verified-rw-bind' : undefined,
+        networks: 0,
+      }),
     );
     rmSync(base, { recursive: true, force: true });
   });
@@ -201,4 +207,30 @@ test('shared opt-in, access, stale directory, generation and rediscovery', { tim
   assert.equal(await replacement.provider.release(lease, request), 'released');
   assert.deepEqual(await replacement.provider.find(actor, request), []);
   rmSync(base, { recursive: true, force: true });
+});
+
+test('a shared client refuses a remote context, Git administration and a foreign managed root', async t => {
+  const base = mkdtempSync(join(tmpdir(), 'scope-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const root = join(base, 'registry'),
+    managedRoot = join(base, 'projects');
+  const options = { root, managedRoot, image };
+  const old = process.env.DOCKER_HOST;
+  try {
+    process.env.DOCKER_HOST = 'tcp://example.invalid:2375';
+    assert.throws(() => dockerEnvironment(options), { code: 'DENIED' });
+  } finally {
+    if (old === undefined) delete process.env.DOCKER_HOST;
+    else process.env.DOCKER_HOST = old;
+  }
+  const env = dockerEnvironment(options);
+  for (const directory of [join(base, 'foreign'), managedRoot]) {
+    const project = await prepareWorkspace({ kind: 'managed', root: directory });
+    if (directory === managedRoot) mkdirSync(join(project.directory, '.git'));
+    await assert.rejects(
+      env.provider.allocateInWorkspace!(actor, request, AbortSignal.timeout(5000), project),
+      { code: 'DENIED' },
+    );
+    assert.deepEqual(await env.provider.find(actor, request), []);
+  }
 });

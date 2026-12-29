@@ -80,3 +80,9 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 ```
 
 Save project.id. Reopen with `prepareWorkspace({ kind: 'managed', root: dataRoot, id })`. The Host can edit project.directory between members. For direct edits to a trusted dirty checkout use `{ kind: 'borrowed', directory: repoRoot }`. Changes immediately affect user files. Private homes under the same UID provide no security boundary. Omit workspace for private projects. Native tool permissions remain separate. Writes can overlap and do not wake peers. Check inventory.projects and reconcile pending resources before reusing the project. Released compute leaves data intact. Never assume a stopped member can export a stable tree or recover its process.
+
+## Run the same Program on Docker
+
+The [four-peer example and image instructions](../../examples/swarm-program/workspace/README.md) use one live project and replace the first finisher. With a managed project, change only the deployment. Import `dockerEnvironment` from `@anyswarm/core/sessions`, set `environment: dockerEnvironment({ root: leaseRoot, managedRoot: dataRoot, image })` and select the session command installed in the image.
+
+Use a same-host Linux Docker daemon via its default Unix socket with UID/GID 1000 on both sides. Use separate private roots and an image with the updated relay. Each container sees only the shared data at /project and keeps its own HOME, /tmp and /workspace. Keep credentials and Git administration outside the shared tree. The Host retains the files at project.directory after cleanup. Concurrent writes can overlap. Persistence does not restore a destroyed process. Borrowed projects are local only. OpenSandbox retains its private default.

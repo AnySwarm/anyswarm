@@ -255,9 +255,15 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       if (io.signal.aborted) abort();
       try {
         if (aborted) return await stop(lease) === 'stopped' ? 'failed' : 'unknown';
-        if (row.project) requireValue(await driver.verify(row.resource, row.identity, row.project) === 'live', 'CONFLICT');
+        // Reserve before verification so a concurrent stop can fence this request.
+        const order = nextOrder(row);
+        if (row.project) {
+          requireValue(await driver.verify(row.resource, row.identity, row.project) === 'live', 'CONFLICT');
+          current();
+          requireValue(row.order === order && row.state === 'active' && !aborted, 'CONFLICT');
+        }
         const execution = randomUUID();
-        const response = await control(row, '/execute', { id: execution, order: nextOrder(row), command, input: io.input }, io.signal);
+        const response = await control(row, '/execute', { id: execution, order, command, input: io.input }, io.signal);
         requireValue(response.body, 'UNAVAILABLE');
         const decoder = new TextDecoder('utf-8', { fatal: true });
         let pending = '', bytes = 0, expected = 0;

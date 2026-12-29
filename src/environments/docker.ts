@@ -34,7 +34,7 @@ type Inspect = {
   NetworkSettings: { Networks: Record<string, { IPAddress: string }> };
 };
 
-/** One isolated container per member, with a persistent private project for its activations. */
+/** One isolated container per member, with either private storage or a verified managed bind. */
 export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionEnvironment {
   requireValue(
     typeof options.image === 'string' &&
@@ -111,13 +111,23 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
     }
     requireValue(value?.Internal === true, 'DENIED');
   };
+  let removing: Promise<void> | undefined;
+  let creating = 0;
   const prepareNetwork = async () => {
+    if (removing) await removing;
     networkFlight ??= ensureNetwork().finally(() => {
       networkFlight = undefined;
     });
     await networkFlight;
   };
   const clearNetwork = async () => {
+    if (creating) return;
+    removing ??= removeEmptyNetwork().finally(() => {
+      removing = undefined;
+    });
+    await removing;
+  };
+  const removeEmptyNetwork = async () => {
     if (options.network) return;
     let value;
     try {
@@ -190,6 +200,13 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
       protocol: 'workspace-v1',
     };
     validate(binding);
+    for (const name of ['.git', '.ssh', '.aws', '.docker', '.env', '.npmrc', '.git-credentials']) {
+      requireValue(!lstatSync(join(project.directory, name), { throwIfNoEntry: false }), 'DENIED');
+    }
+    const context = await exec(binary, ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], {
+      timeout: 5000,
+    });
+    requireValue(context.stdout.trim() === 'unix:///var/run/docker.sock', 'DENIED');
     const info = JSON.parse(await docker(['info', '--format', '{{json .}}']));
     requireValue(
       info.OSType === 'linux' &&
@@ -233,75 +250,83 @@ export function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionE
       )
       .digest('hex'),
     async create(identity, token, signal, project) {
-      await prepareNetwork();
-      if (project) validate(project);
-      // Container root owns only the relay. All actual native commands run under UID 1000.
-      const id = await docker(
-        [
-          'create',
-          '--pull=never',
-          '--init',
-          '--name',
-          'anyswarm-env-' + identity.slice(0, 24),
-          '--label',
-          'anyswarm.environment=' + identity,
-          '--network',
-          network,
-          ...(project
-            ? [
-                '--label',
-                'anyswarm.project=' + project.id,
-                '--env',
-                'ANYSWARM_PROJECT_ID=' + project.id,
-                '--mount',
-                'type=bind,source=' + project.directory + ',target=/project,bind-recursive=disabled',
-              ]
-            : []),
-          '--read-only',
-          '--tmpfs',
-          '/workspace:rw,exec,nosuid,nodev,mode=0755,size=2147483648',
-          '--tmpfs',
-          '/var/lib/anyswarm:rw,nosuid,nodev,mode=0700,size=268435456',
-          '--tmpfs',
-          '/tmp:rw,exec,nosuid,nodev,mode=1777,size=536870912',
-          '--cap-drop=ALL',
-          '--cap-add=SETUID',
-          '--cap-add=SETGID',
-          '--cap-add=CHOWN',
-          '--cap-add=KILL',
-          '--cap-add=DAC_OVERRIDE',
-          '--security-opt',
-          'no-new-privileges',
-          '--pids-limit',
-          String(pids),
-          '--memory',
-          memory,
-          '--cpus',
-          String(cpus),
-          '--user',
-          '0:0',
-          '--env',
-          'ANYSWARM_ENV_TOKEN=' + token,
-          '--env',
-          'ANYSWARM_ENV_PORT=' + port,
-          '--entrypoint',
-          command[0],
-          options.image,
-          ...command.slice(1),
-        ],
-        signal,
-      );
-      if (project) {
-        const created = await inspect(id);
-        requireValue(created && created.Id === id && matches(created, identity, project), 'CONFLICT');
+      creating++;
+      try {
+        await prepareNetwork();
+        if (project) validate(project);
+        // Container root owns only the relay. All actual native commands run under UID 1000.
+        const id = await docker(
+          [
+            'create',
+            '--pull=never',
+            '--init',
+            '--name',
+            'anyswarm-env-' + identity.slice(0, 24),
+            '--label',
+            'anyswarm.environment=' + identity,
+            '--network',
+            network,
+            ...(project
+              ? [
+                  '--label',
+                  'anyswarm.project=' + project.id,
+                  '--env',
+                  'ANYSWARM_PROJECT_ID=' + project.id,
+                  '--mount',
+                  'type=bind,source=' + project.directory + ',target=/project,bind-recursive=disabled',
+                ]
+              : []),
+            '--read-only',
+            '--tmpfs',
+            '/workspace:rw,exec,nosuid,nodev,mode=0755,size=2147483648',
+            '--tmpfs',
+            '/var/lib/anyswarm:rw,nosuid,nodev,mode=0700,size=268435456',
+            '--tmpfs',
+            '/tmp:rw,exec,nosuid,nodev,mode=1777,size=536870912',
+            '--cap-drop=ALL',
+            '--cap-add=SETUID',
+            '--cap-add=SETGID',
+            '--cap-add=CHOWN',
+            '--cap-add=KILL',
+            '--cap-add=DAC_OVERRIDE',
+            '--security-opt',
+            'no-new-privileges',
+            '--pids-limit',
+            String(pids),
+            '--memory',
+            memory,
+            '--cpus',
+            String(cpus),
+            '--user',
+            '0:0',
+            '--env',
+            'ANYSWARM_ENV_TOKEN=' + token,
+            '--env',
+            'ANYSWARM_ENV_PORT=' + port,
+            '--entrypoint',
+            command[0],
+            options.image,
+            ...command.slice(1),
+          ],
+          // Once creation has been issued, keep its response for cleanup even
+          // when the caller cancels. Never start a cancelled shared member.
+          project ? undefined : signal,
+        );
+        if (project) {
+          const created = await inspect(id);
+          requireValue(created && created.Id === id && matches(created, identity, project), 'CONFLICT');
+        }
+        signal.throwIfAborted();
+        await docker(['start', id], signal);
+        const value = await inspect(id);
+        requireValue(
+          value?.State.Running && value.Id === id && matches(value, identity, project),
+          'UNAVAILABLE',
+        );
+        return resource(value);
+      } finally {
+        creating--;
       }
-      await docker(['start', id], signal);
-      const value = await inspect(id);
-      requireValue(
-        value?.State.Running && value.Id === id && matches(value, identity, project),
-        'UNAVAILABLE',
-      );
-      return resource(value);
     },
     async find(identity, project) {
       const ids = await docker(['ps', '-aq', '--filter', 'label=anyswarm.environment=' + identity]);

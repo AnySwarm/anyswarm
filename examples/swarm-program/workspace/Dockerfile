@@ -6,3 +6,5 @@ RUN if ! test -x /usr/bin/python3; then apt-get update && apt-get install -y --n
 COPY package.json /opt/anyswarm/package.json
 COPY dist/src/ /opt/anyswarm/dist/src/
 WORKDIR /workspace
+ARG INSTALL_PI=0
+RUN if test "$INSTALL_PI" = 1; then npm install --prefix /opt/anyswarm-backends --omit=dev --ignore-scripts --no-fund --no-audit @earendil-works/pi-coding-agent@1.10.0; fi

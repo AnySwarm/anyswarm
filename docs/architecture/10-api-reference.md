@@ -1316,7 +1316,7 @@ export interface DockerEnvironmentOptions extends RemoteEnvironmentOptions {
         pidsLimit?: number;
     };
 }
-/** One isolated container per member, with a persistent private project for its activations. */
+/** One isolated container per member, with either private storage or a verified managed bind. */
 export declare function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionEnvironment;
 ```
 

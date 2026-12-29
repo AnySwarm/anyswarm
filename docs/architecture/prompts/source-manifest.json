@@ -1327,6 +1327,33 @@
     "sha256": "fffe93d36201f8c0e33c3557ecabde10b08458d06d5739aa5975a3d186956bc5"
   },
   {
+    "path": "examples/swarm-program/workspace/Dockerfile",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1c3d050f4ddc1f7b10c36ee64fe94f659f67c6a0931038c35c07bc0decff575c"
+  },
+  {
+    "path": "examples/swarm-program/workspace/index.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "98d902c478be76ebd96da87c23435b2589d6990c74e565d24e3848c7f2a95a0a"
+  },
+  {
+    "path": "scripts/workspace-regression.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "dc92dd70ca9c53726bc62d6fb7076668a9368a3a39b37ee8d8d1bb4147e44a71"
+  },
+  {
     "path": "src/codex/index.ts",
     "chapters": [
       "31-program-cutover.md",
