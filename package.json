@@ -95,7 +95,8 @@
     "test:workspace": "node --test --test-concurrency=1 \"dist/test/cutover/workspace/*.test.js\"",
     "test:workspace:docker": "node --test --test-concurrency=1 dist/test/cutover/workspace/docker.js",
     "eval:workspace:regression": "node dist/scripts/workspace-regression.js",
-    "eval:workspace": "node dist/scripts/eval-workspace.js"
+    "eval:workspace": "node dist/scripts/eval-workspace.js",
+    "test:workspace:long": "node --test dist/test/cutover/workspace/long-docker.js"
   },
   "bin": {
     "anyswarm": "dist/scripts/anyswarm.js"

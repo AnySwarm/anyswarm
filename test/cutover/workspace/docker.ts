@@ -292,3 +292,125 @@ test('a missing relay image is rejected before network or lease creation', async
   );
   assert.deepEqual(await environment.provider.find(actor, request), []);
 });
+
+import { startSwarm, type Member } from '@anyswarm/core';
+import { sessionProfile } from '@anyswarm/core/sessions';
+
+for (const fault of ['exit', 'network'])
+  test('Host reclaims managed Docker after ' + fault, { timeout: 90000 }, async t => {
+    const base = mkdtempSync(join(tmpdir(), 'host-docker-'));
+    const root = join(base, 'registry'),
+      managedRoot = join(base, 'managed');
+    const project = await prepareWorkspace({ kind: 'managed', root: managedRoot });
+    const network = 'unavailable-' + randomUUID();
+    const created = join(base, 'issued');
+    const binary = join(base, 'docker');
+    writeFileSync(
+      binary,
+      `#!/bin/sh
+for arg;do if test "$arg" = create; then touch "${created}";fi;done
+exec /usr/bin/docker "$@"
+`,
+      { mode: 0o700 },
+    );
+    const opts = { root, managedRoot, image, docker: binary, ...(fault === 'network' ? { network } : {}) };
+    const environment = dockerEnvironment(opts);
+    const rows = () => JSON.parse(readFileSync(join(root, 'environment.json'), 'utf8')).rows;
+    const marker = join(project.directory, 'marker');
+    writeFileSync(marker, 'initial');
+    const worker = sessionProfile({
+      environment,
+      workspaces: { project },
+      settings: {
+        backend: 'probe',
+        apiKey: 'unused',
+        model: 'test',
+        baseUrl: 'http://localhost',
+        effort: 'low',
+        workspace: 'writable',
+      },
+      command: {
+        command: '/usr/bin/node',
+        args: [
+          '-e',
+          `
+      require('readline').createInterface({input:process.stdin}).once('line',line=>{
+        process.stdin.destroy();
+        console.log(JSON.stringify({type:'session',backend:'probe',sessionId:'one',resumed:false}));
+        require('fs').appendFileSync('marker','/peer');
+        console.log(JSON.stringify({type:'final',text:'done'}));
+      });
+    `,
+        ],
+      },
+    });
+    const spec = { profile: 'worker', workspace: 'project', name: 'a' };
+    const options = { profiles: { worker }, timeout: '45s' as const, cleanupMs: 15000, maxCleaning: 1 };
+    let exited!: Member, peer!: Member;
+    let ownNetwork = false;
+    t.after(async () => {
+      const fresh = dockerEnvironment(opts);
+      for (const row of rows()) {
+        const found = await fresh.provider.find(row.agent, { requestId: row.allocation });
+        assert.ok(found !== 'unknown' && found.length <= 1);
+        for (const lease of found) assert.equal(await fresh.provider.release(lease, request), 'released');
+        assert.equal(docker('ps', '-aq', '--filter', 'label=anyswarm.environment=' + row.identity), '');
+      }
+      if (ownNetwork) docker('network', 'rm', network);
+      assert.equal(
+        docker(
+          'network',
+          'ls',
+          '-q',
+          '--filter',
+          'label=anyswarm.environment.network=anyswarm-env-' + digest(root),
+        ),
+        '',
+      );
+      rmSync(base, { recursive: true, force: true });
+    });
+    const run = await startSwarm(options, {
+      name: 'fault',
+      async setup(s) {
+        exited = await s.spawn(spec);
+        peer = await s.spawn({ ...spec, name: 'b' });
+      },
+      async onEvent(s, e) {
+        if (e.kind === 'open') {
+          const id = rows().find((r: { agent: Member }) => r.agent.id === exited.id).resource.id;
+          docker('kill', id);
+          assert.equal(docker('inspect', '--format', '{{.State.Status}}', id), 'exited');
+          await s.stop(exited);
+          await s.input(peer, 'continue');
+        }
+        if (e.kind === 'settled') await s.finish('done');
+      },
+    });
+    const report = await run.result();
+    const retry = await run.reconcile();
+    const again = await run.reconcile();
+    t.diagnostic(
+      JSON.stringify({
+        fault,
+        status: [report.resources, retry.resources, again.resources],
+        outcome: report.outcome,
+        created: existsSync(created),
+      }),
+    );
+    assert.equal(existsSync(created), fault === 'exit');
+    assert.equal(again.resources, 'released');
+    assert.equal(report.outcome, fault === 'exit' ? 'completed' : 'failed');
+    assert.ok(rows().every((r: { state: string }) => r.state === 'released'));
+    assert.equal(existsSync(join(managedRoot, project.id, 'writer')), false);
+    if (fault === 'network') {
+      docker('network', 'create', '--internal', network);
+      ownNetwork = true;
+    }
+    const next = await startSwarm({ ...options, until: 'initial-turns' }, async s => {
+      await s.spawn({ ...spec, prompt: 'successor' });
+    });
+    const result = await next.result();
+    assert.equal(result.outcome, 'completed');
+    assert.equal(result.resources, 'released');
+    assert.equal(readFileSync(marker, 'utf8'), fault === 'exit' ? 'initial/peer/peer' : 'initial/peer');
+  });
