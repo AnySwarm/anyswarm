@@ -16,8 +16,8 @@ const docker = (...args: string[]) =>
 const digest = (v: string) => createHash('sha256').update(v).digest('hex').slice(0, 24);
 // A failing assertion must not strand an owned container. Leave the registry
 // intact if discovery or removal cannot establish exact ownership.
-async function drain(base: string, root: string, managedRoot: string) {
-  const { provider } = dockerEnvironment({ root, managedRoot, image });
+async function drain(base: string, root: string, managedRoot: string, binary?: string) {
+  const { provider } = dockerEnvironment({ root, managedRoot, image, docker: binary });
   const rows = JSON.parse(readFileSync(join(root, 'environment.json'), 'utf8')).rows;
   let confirmed = true;
   for (const row of rows) {
@@ -458,3 +458,51 @@ test(
     assert.equal(await env.provider.release(lease, request), 'released');
   },
 );
+
+test('a late release confirms an already removed shared bridge', { timeout: 60000 }, async t => {
+  const base = mkdtempSync(join(tmpdir(), 'bridge-release-'));
+  const root = join(base, 'leases'),
+    managedRoot = join(base, 'projects');
+  const project = await prepareWorkspace({ kind: 'managed', root: managedRoot });
+  const binary = join(base, 'docker');
+  const fault = join(base, 'inspect-error');
+  writeFileSync(
+    binary,
+    `#!/bin/sh
+if test -e "${fault}" && test "$3 $4" = "network inspect"; then
+  echo 'dial unix: no such file or directory' >&2
+  exit 1
+fi
+exec /usr/bin/docker "$@"
+`,
+    { mode: 0o700 },
+  );
+  const env = dockerEnvironment({ root, managedRoot, image, docker: binary });
+  t.after(() => {
+    rmSync(fault, { force: true });
+    return drain(base, root, managedRoot, binary);
+  });
+  const allocate = (id: string) =>
+    env.provider.allocateInWorkspace!(
+      { ...actor, id },
+      { requestId: id },
+      AbortSignal.timeout(30000),
+      project,
+    );
+  const first = await allocate('first');
+  const late = await allocate('late');
+  const network = 'anyswarm-env-' + digest(root);
+  // Force the ordering where both containers are gone and the first release
+  // has already removed the bridge before the second release inspects it.
+  const id = docker('ps', '-q', '--no-trunc', '--filter', 'label=anyswarm.environment=' + late.resourceKey);
+  assert.match(id, /^[a-f0-9]{64}$/);
+  docker('rm', '--force', id);
+  assert.equal(await env.provider.release(first, request), 'released');
+  assert.equal(docker('network', 'ls', '--filter', 'name=^' + network + '$', '-q'), '');
+  writeFileSync(fault, '');
+  assert.equal(await env.provider.release(late, request), 'unknown');
+  rmSync(fault);
+  assert.equal(await env.provider.release(late, request), 'released');
+  assert.equal(await env.provider.release(late, request), 'released');
+  assert.deepEqual(await env.provider.find({ ...actor, id: 'late' }, { requestId: 'late' }), []);
+});
