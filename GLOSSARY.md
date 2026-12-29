@@ -4,6 +4,13 @@ A **Swarm** is a system of members sharing one or more media. A human is optiona
 
 | Term | Meaning |
 | --- | --- |
+| Policy | An author definition with setup, optional serialized callbacks and an optional fixed batch. It runs on the Program Host. |
+| Member | The Agent reference and its display name returned by the author API. Authority comes from the reference. |
+| Turn | An Activation reference annotated with whether setup submitted the input. |
+| Access | A selected set of operations, grants and native tool routes from a single Medium declaration. |
+| Delivery | An opaque per-Run handle for a recipient-bound reservation. Settlement or refusal is matched to one exact Turn. |
+| Input receipt | A trusted executor’s observation at an explicitly advertised session or client boundary. |
+| Operation | One logical Medium invocation. An operation ID identifies a request across eligible retries and each attempt has a separate ID. |
 | Setup | One initialization barrier. Successful return opens dispatch. |
 | Controller | Optional trusted function in a Program. It can intervene after opening. Its return ends that policy only. |
 | Agent | Run-scoped member identity with a generation. A member may be idle. |

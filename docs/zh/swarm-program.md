@@ -7,6 +7,30 @@ order: 2
 
 **Swarm Program** 定义初始成员、权限、唤醒条件和结束规则。`setup` 返回后，宿主接手调度，直至 Run 结束。宿主进程需要保持运行。如果需要额外的全局策略，可以提供 `controller`。关闭观察端不影响唤醒。
 
+## 启动两个脚本成员
+
+使用包含作者 API 的开发版。此例在可信本机运行，无需模型凭据。
+
+```ts
+import { startSwarm } from '@anyswarm/core';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+
+const peer = {
+  provider: localProvider(),
+  executor: scriptExecutor(port => console.log(port.cause)),
+};
+const run = await startSwarm(
+  { profiles: { peer }, timeout: '30s', until: 'initial-turns' },
+  async swarm => {
+    await swarm.spawn({ name: 'peer', count: 2, profile: 'peer', prompt: null });
+  },
+);
+await run.ready();
+console.log(await run.result());
+```
+
+指定 `count` 总会得到列表，即使数量为一。省略它会得到单个 Member。省略 `prompt` 时成员保持空闲，显式传入 `null` 会排入一次输入。固定结束规则要求每人恰好一个初始回合，所有回合成功结束后才完成。被动运行可以省略 `until`，由应用验收成果后调用 `run.stop()`。用相同参数调用 `planSwarm` 可以在准备资源前查看预算。部署配置决定执行器、工作区和授权上限。目前这条路径仅支持进程内策略。
+
 ## 试一次交接
 
 请使用包含 M1 子路径的构建和 Node.js 22.19 或更新版本。下面的 TypeScript 示例使用受信任的进程内脚本和本地 SQLite Medium，无需模型凭据。多成员版本见 [Swarm Program 示例](../../examples/swarm-program/index.ts)。
@@ -125,3 +149,15 @@ const worker = {
 已发布的对象。应用如需重启恢复，应从持久记录重建视图。只有已确认回滚的受管
 写入遇到 FULL 或 UNAVAILABLE 时，显式重试才能沿用被拒请求的操作身份。
 详见[执行语义](../architecture/30-swarm-program.md)。
+
+## 继续运行
+
+需要持续决策时传入包含 `name`、`setup` 和 `onEvent` 的 Policy。用 `tickMs` 声明共享时钟，用 `changes: [board]` 订阅明确发布变化的媒介。只更新状态不会产生提示。回合结束后重新检查领域状态。Host 串行调用策略，独立于诊断观察流。
+
+调用 `await s.input(member, value, { ifIdle: true, key: version })` 可以让忙碌成员暂缓接受新版本，返回 null。对在途或最近成功的同一版本提交相同内容会取回原 Turn。新工作使用新版本。可信邮箱适配器可通过 `s.delivery(receipt)` 获得投递句柄。预留时必须复核收件者、游标和内容，失败后可能需要对账。见 [Teams 策略](../../examples/swarm-program/expressiveness/reference/teams/delivery.ts)和[宿主执行说明](../architecture/30-swarm-program.md)。
+
+即使策略时钟暂停，或本地脚本连续等待工具调用，Run 和回合预算也按 Host 实际经过的时间计算。到期后禁止新调用。已经发出的写入需要按原操作 ID 核对。迟到的成功回报无法完成固定批次。
+
+`reserve` 必须同步返回。返回 Promise、预留结果不明或撤销失败都会保留原 Turn，列入待投递核对与未决清单。只有明确撤销后才能重试。外部关闭会让执行中和排队中的手动 tick 都以 `CLOSING` 结束。主动成功结束 Run 的 tick 正常返回。
+
+相同 key 的并发输入共享准入结果。预留身份本身不能成为成功返回的 Turn。预留失败或撤销不确定时，重复输入按原身份返回失败。若状态查询已经确认外部写入，原工具调用的迟到回复不能再把该证明降为未知。

@@ -9,6 +9,8 @@ export interface SessionCommand {
 }
 
 export interface SessionIO {
+  /** Trusted session envelope before encoding. Absent for lower-level transports. */
+  start?: NativeInput<string>;
   signal: AbortSignal;
   input: string;
   onLine(line: string): Promise<string | undefined>;

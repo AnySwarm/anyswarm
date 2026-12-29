@@ -59,6 +59,7 @@
     "scripts/**/*.ts",
     "examples/swarm-program/**/*.ts",
     "benchmarks/expressiveness/**/*.ts",
+    "benchmarks/m21/**/*.ts",
     "benchmarks/fidelity/**/*.ts"
   ]
 }

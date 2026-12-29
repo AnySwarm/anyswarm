@@ -2,6 +2,7 @@ import type { Agent, AgentPort, Activation, Cause, Medium, Json, Request, Requir
 
 // Trusted adapter development only. The adapter is never given an Environment.
 export interface Action {
+  readonly activation?: Activation;
   medium: Medium;
   subject: string;
   generation: number;
@@ -31,7 +32,9 @@ export interface AttachedMedium {
   /** Optional synchronous, side-effect-free validation before a pending receipt is written. */
   validate?(c: Action): undefined;
   invoke(c: Action): Promise<Effect>;
-  resolve?(operationId: string): Promise<Status>;
+  /** Keep successful unverified replies pending for an explicit status check. */
+  readonly queryAfterReply?: boolean;
+  resolve?(operationId: string, signal?: AbortSignal): Promise<Status>;
   disconnect(): Promise<void>;
 }
 export type Lease = { provider: string; deployment: string; resourceKey: string; generation: number };
@@ -47,6 +50,10 @@ export interface Provider {
   release(l: Lease, req: Request): Promise<'released' | 'unknown'>;
 }
 export interface Executor {
+  /** Strongest independent input boundary this executor can attest. */
+  readonly inputReceipt?: 'session' | 'client';
+  /** Optional deployment preflight. Authorization is rechecked on actual calls. */
+  validateTools?(tools: readonly import('../sessions/tools.js').SessionTool[]): void;
   /** This adapter has side effects that cannot be fenced across a process exit. */
   readonly nonRecoverable?: true;
   /** Only for trusted in-process work without surviving writers. */
@@ -59,6 +66,7 @@ export interface Executor {
     port: AgentPort,
     signal: AbortSignal,
     onSettled?: (status: 'settled' | 'failed') => void,
+    onReceived?: (turn: Activation) => void,
   ): Promise<'accepted' | 'rejected' | 'unknown'>;
   status(x: Activation): Promise<'busy' | 'settled' | 'failed' | 'unknown'>;
   interrupt(x: Activation, req: Request): Promise<'stopped' | 'unknown' | 'unsupported'>;

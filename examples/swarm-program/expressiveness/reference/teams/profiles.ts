@@ -31,7 +31,6 @@ export function teamSessionProfile(
       const actor = nameOf(agent),
         frame = frames.get(activation.id);
       frames.delete(activation.id);
-      if (workspace.approvedShutdown.has(actor)) workspace.shutdownSettlements.set(actor, activation.id);
       if (integration.notify !== false && actor !== workspace.options.lead && workspace.live.has(actor))
         workspace.notify(
           actor,

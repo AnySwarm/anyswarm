@@ -1,13 +1,10 @@
 import { defineSwarm } from '@anyswarm/core/build';
-import { boardProgram, passiveBoard } from '../board.js';
+import { boardProgram, passiveBoard, boardMedium } from '../board.js';
 import { initial, limits, object, request, text } from '../common.js';
 import { legionProgram } from '../legion.js';
-import { operation, type Trial } from './trial.js';
+import { type Trial } from './trial.js';
 
-export const boardTools = [
-  operation('board', 'read', 'Read all board entries, including their trusted authors and operation IDs.'),
-  operation('board', 'write', 'Publish one entry to the shared board.', { text: { type: 'string' } }),
-];
+export const boardTools = boardMedium.tools;
 const exchange = [
   'Your first input is a private fragment. Call board_write once with exactly that fragment.',
   'Use board_read to find another author’s original fragment. Read again if needed. Originals have no plus sign.',

@@ -123,7 +123,12 @@ export type MediumSpec = {
   config: Json;
   requires?: readonly Requirement[];
 };
-export type SpawnSpec = { name: string; profile: string; requires?: readonly Requirement[] };
+export type SpawnSpec = {
+  name: string;
+  profile: string;
+  workspace?: string;
+  requires?: readonly Requirement[];
+};
 export type Subscription = { source: Topic; after: StartAt };
 export type StopReceipt = {
   operationId: string;
@@ -189,7 +194,20 @@ export interface Plan {
   effective: Json;
   blindSpots: readonly string[];
 }
+export interface Operation extends Status {
+  attemptId: string;
+  medium: string;
+  op: string;
+  subject: string;
+  generation: number;
+  turn?: string;
+  boundary: 'transaction' | 'adapter';
+}
 export type Report = {
+  operations?: readonly Operation[];
+  operationCount?: number;
+  /** Recipient Turns whose application prefix remains reserved. */
+  pendingDeliveries?: readonly string[];
   runId: string;
   outcome: 'completed' | 'cancelled' | 'expired' | 'failed';
   result: Json;
@@ -199,8 +217,35 @@ export type Report = {
   evidence: 'complete' | 'partial';
   unresolved: readonly string[];
   usage: Json;
+  /** Evidence for deployments that advertise a trusted input boundary. */
+  receipts?: readonly { agent: Agent; turn: Activation; level: 'session' | 'client'; received: boolean }[];
+  /** Sanitized context for an author command. No adapter messages or inputs. */
+  problem?: {
+    stage: 'spawn' | 'tools' | 'mount' | 'bind' | 'input' | 'stop' | 'control';
+    code: CommandFailure['code'];
+    member?: string;
+    medium?: string;
+    tool?: string;
+    hint?: string;
+    operationId?: string;
+  };
+  /** Allocation operation IDs correlate cleanup even when a lease never arrives. */
+  inventory?: {
+    members: readonly {
+      agent: Agent;
+      operationId: string;
+      allocated: boolean;
+      stopped: boolean;
+      released: boolean;
+    }[];
+    media: readonly { medium: Medium; ownership: 'owned' | 'attached'; disconnected: boolean }[];
+  };
 };
 export interface Handle extends ReadSide {
+  /** Wait for the setup barrier, independent of diagnostic retention. */
+  ready(): Promise<void>;
+  /** Request one serialized clock evaluation on a timed policy. */
+  tick(): Promise<void>;
   readonly run: RunRef;
   input(target: Agent, value: Json, req: Request): Promise<Activation>;
   /** Interrupt only the observed turn. The member can still receive later work. */

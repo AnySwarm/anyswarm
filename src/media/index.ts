@@ -28,6 +28,19 @@ import type {
 import { pageBytes as maxBytes, pageItems as maxItems } from '../contracts/limits.js';
 import { stableStringify } from '../protocol/stable-json.js';
 
+/** Live and durable status probes accept the same proof of an external write. */
+export function matchesEffect(status: Status, operationId: string, target: Medium) {
+  return (
+    status.operationId === operationId &&
+    typeof status.receiptRef === 'string' &&
+    status.receiptRef.length > 0 &&
+    status.receiptRef.length <= 256 &&
+    (status.target === undefined || stableStringify(status.target) === stableStringify(target)) &&
+    ((status.state === 'confirmed' && status.effect === 'committed') ||
+      (status.state === 'rejected' && status.effect === 'not_committed'))
+  );
+}
+
 export const PROGRAM_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS media_identity (id INTEGER PRIMARY KEY CHECK(id=1), run TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS media_terminal (id INTEGER PRIMARY KEY CHECK(id=1), outcome TEXT NOT NULL, change_ref TEXT);
@@ -58,6 +71,7 @@ export interface MediaOptions {
   attached?: Readonly<Record<string, AttachedMedium | (() => AttachedMedium)>>;
   /** Synchronous host decision. Persist the first match in the same commit. */
   terminal?(source: Topic): boolean;
+  onAttempt?(action: Action, endpoint?: AttachedMedium): void;
   onCommit?(source: Topic, change: ChangeRef, action: Action): void;
 }
 
@@ -514,6 +528,9 @@ export class Media {
       } else save(null);
       let result: Result;
       try {
+        // Receipt persistence can wait on storage. Fence again before external I/O.
+        verify();
+        this.options.onAttempt?.(command, mount.attached);
         const reply = await mount.attached.invoke(command);
         // A remote return alone gives no evidence of a durable local commit.
         result = {
@@ -573,6 +590,7 @@ export class Media {
     };
 
     let result: Result;
+    this.options.onAttempt?.(command);
     let committed = false;
     this.db.exec('BEGIN IMMEDIATE');
     this.inTransaction = true;
@@ -580,6 +598,7 @@ export class Media {
       openState(tx, () => guard(true));
       let value: Json;
       if (mount.managed) {
+        verify();
         value = mount.managed.run(tx, command);
       } else if (op === 'append') {
         value = tx.append(route.topic, (input as { data: Json }).data);
@@ -630,24 +649,8 @@ export class Media {
 
   resolveEffect(operationId: string, status: Status) {
     if (this.options.review || !this.options.trackExternal) fail('DENIED');
-    if (
-      status.operationId !== operationId ||
-      typeof status.receiptRef !== 'string' ||
-      !status.receiptRef ||
-      status.receiptRef.length > 256
-    )
-      return false;
-    if (!(
-      (status.state === 'confirmed' && status.effect === 'committed') ||
-      (status.state === 'rejected' && status.effect === 'not_committed')
-    ))
-      return false;
     const receipt = this.receipt({ operationId });
-    if (
-      !receipt ||
-      (status.target !== undefined && stableStringify(status.target) !== stableStringify(JSON.parse(receipt.target)))
-    )
-      return false;
+    if (!receipt || !matchesEffect(status, operationId, JSON.parse(receipt.target))) return false;
     const saved = { state: status.state, effect: status.effect, receiptRef: status.receiptRef };
     return (
       this.db

@@ -167,14 +167,13 @@ test('contradictory dispatch and inline completion never certify executor accept
   );
 });
 
-test('Compiler reconciles a delayed observer before admitting a new generation', async () => {
+test('Compiler completes generations while a diagnostic observer falls beyond its window', async () => {
   const { compilerTrial } = await import(
     '../../../examples/swarm-program/expressiveness/reference/compiler/program.js'
   );
   const release = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();
-  let starts = 0,
-    gaps = 0;
+  let starts = 0;
   const trial = compilerTrial({
     names: ['one'],
     generations: 2,
@@ -187,37 +186,25 @@ test('Compiler reconciles a delayed observer before admitting a new generation',
     started.resolve();
     await release.promise;
   });
-  const program = defineSwarm<null>({
-    ...trial.program,
-    async controller(c) {
-      await started.promise;
-      await trial.program.controller!(
-        {
-          ...c,
-          async *watch(target, options) {
-            release.resolve();
-            await new Promise((resolve) => setTimeout(resolve, 25));
-            try {
-              yield* c.watch(target, options);
-            } catch (e) {
-              if ((e as { code: string }).code === 'GAP') gaps++;
-              throw e;
-            }
-          },
-        },
-        null,
-      );
-    },
-  });
   const h = await createHost({
     window: 1,
     profiles: { peer: { provider: localProvider(), executor } },
-  }).start(program, null, { ...trial.limits, turnMs: 1000, deadlineMs: 3000 }, request('slow'));
-  const r = await h.result();
-  assert.equal(r.outcome, 'completed');
-  assert.equal(r.resources, 'released');
+  }).start(trial.program, null, { ...trial.limits, turnMs: 1000, deadlineMs: 3000 }, request('slow'));
+  await started.promise;
+  const old = (await h.snapshot()).cursor;
+  release.resolve();
+  const report = await h.result();
+  assert.equal(report.outcome, 'completed');
+  assert.equal(report.resources, 'released');
   assert.equal(starts, 2);
-  assert.ok(gaps >= 1);
+  await assert.rejects(
+    async () => {
+      for await (const _ of h.watch(h.run, { after: old })) {
+        /* Drain the diagnostic stream. */
+      }
+    },
+    (e: unknown) => (e as { code: string }).code === 'GAP',
+  );
 });
 
 test('Passive Board operator observes even a failure that predates the watch', async () => {

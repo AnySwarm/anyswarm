@@ -22,7 +22,7 @@ export class NoticeBroker {
       .prepare("INSERT OR IGNORE INTO notices(account,id,body,state)VALUES(?,?,?,'pending')")
       .run(account, notice.id, JSON.stringify(notice));
   }
-  claim(account: string): NoticeLease | undefined {
+  claim(account: string, excluded: readonly string[] = []): NoticeLease | undefined {
     const now = this.now();
     this.#db.exec('BEGIN IMMEDIATE');
     try {
@@ -38,7 +38,9 @@ export class NoticeBroker {
       const rows = this.#db
         .prepare("SELECT id,body FROM notices WHERE account=? AND state='pending' ORDER BY seq")
         .all(account)
-        .filter((row) => (JSON.parse(String(row.body)) as Notice).kind !== 'group');
+        .filter(
+          (row) => !excluded.includes(String(row.id)) && (JSON.parse(String(row.body)) as Notice).kind !== 'group',
+        );
       if (!rows.length) {
         this.#db.exec('COMMIT');
         return;
@@ -66,9 +68,12 @@ export class NoticeBroker {
   }
   sentInPrompt(account: string, ids: readonly string[]) {
     const update = this.#db.prepare(
-      "UPDATE notices SET state='shown',token=NULL,expires=NULL WHERE account=? AND id=? AND state='pending'",
+      "UPDATE notices SET state='shown',token=NULL,expires=NULL WHERE account=? AND id=? AND (state='pending' OR(state='leased' AND expires<?))",
     );
-    for (const id of ids) update.run(account, id);
+    // A confirmed prompt can consume exactly its IDs even when an older tool
+    // lease expired without a later claim to reclaim it.
+    const now = this.now();
+    for (const id of ids) update.run(account, id, now);
   }
   shown(account: string) {
     return this.#db
@@ -93,6 +98,7 @@ export function noticeEnvironment(
   accountForLease: (resourceKey: string, input: NativeInput<string>) => string,
   options: {
     prepared?: (delivery: ReplyDelivery) => Promise<void>;
+    promptEvents?: (account: string, input: NativeInput<string>) => readonly string[];
     delivered?: (delivery: ReplyDelivery) => void;
   } = {},
 ) {
@@ -102,7 +108,9 @@ export function noticeEnvironment(
       // Native call IDs are scoped to this execution. A late frame must never
       // resolve a lease belonging to another turn, even with the same call ID.
       const active = new Map<string, ReplyDelivery | undefined>();
-      const account = accountForLease(lease.resourceKey, JSON.parse(io.input) as NativeInput<string>);
+      if (!io.start) throw Error('Missing trusted session start identity');
+      const account = accountForLease(lease.resourceKey, io.start);
+      const promptEvents = [...(options.promptEvents?.(account, io.start) ?? [])];
       return environment.execute(lease, command, {
         ...io,
         async onLine(line) {
@@ -120,7 +128,7 @@ export function noticeEnvironment(
           const result = JSON.parse(reply) as NativeReply;
           // A repeated result cannot bind an earlier emission to a fresh lease.
           if (!result.ok || active.has(result.id)) return reply;
-          const claimed = broker.claim(account);
+          const claimed = broker.claim(account, promptEvents);
           if (!claimed) return reply;
           const delivery = { account, call: result.id, lease: claimed };
           active.set(result.id, delivery);

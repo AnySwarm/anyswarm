@@ -12,3 +12,51 @@ order: 7
 双审阅示例会分页汇总每位审阅者的回复。单页上限为 64 KiB。如果 `hasMore` 为真，把 `through` 作为下一页的 `after` 游标，并使用新的请求 ID。
 
 [原生会话](expressiveness.md)允许成员在自己的回合中调用授权操作并使用返回值。可以独立选择 Codex、Pi、DSH 或 FreeHand、模型路由和执行环境。已有只读 Codex 适配器仍按约定写回最终输出。
+
+## 限制成员工具
+
+在开发版 [Swarm Program API](swarm-program.md) 中，调用 `spawn` 时可指定 `use: [board.only("read")]`。宿主会核对配置中的授权上限。工作区名称只能选择部署方定义的环境与执行器组合，不能传入文件系统路径。
+
+新的受管声明和 MCP 工具会校验对象、嵌套属性、必填键、布尔型 additionalProperties、带 items 的数组及基本类型。准备阶段拒绝未知的 schema 关键字。已有路由适配器保持自己的校验逻辑。Profile 可指定需要会话级或客户端级回执。原生会话能证明会话握手。需要客户端级回执时，执行器必须明确支持。
+
+## 接入 Python Judge
+
+在可信的 Node 24 项目中安装开发包和可选的 MCP 客户端。将示例保存为 `judge.mjs`，对已有的 Streamable HTTP 服务执行 `JUDGE_URL=http://127.0.0.1:8000/mcp node judge.mjs`。这里假设只读工具 `check` 接收字符串字段 `text`，返回结构化内容或一条 JSON 文本。请按自己服务的声明调整参数。
+
+```sh
+npm install @modelcontextprotocol/sdk@1.32.3
+```
+
+```js
+import { mcp, startSwarm } from '@anyswarm/core';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+
+const judge = await mcp(process.env.JUDGE_URL, { check: 'read' });
+const peer = {
+  provider: localProvider(),
+  externalControl: true,
+  executor: scriptExecutor(async port => {
+    const [{ medium }] = await port.bindings();
+    const result = await port.invoke(medium, 'check', { text: port.self.id }, { requestId: 'check' });
+    console.log(result.value);
+  }),
+};
+let members;
+const run = await startSwarm(
+  { profiles: { peer }, timeout: '1m', until: 'initial-turns' },
+  async s => {
+    members = await s.spawn({ name: 'peer', count: 4, profile: 'peer', use: [judge], prompt: null });
+  },
+);
+await run.ready();
+const report = await run.result();
+console.log(report.outcome, report.resources, report.operations);
+```
+
+若需要独立目录，在启动前从 `@anyswarm/core/process` 导入 `directoryProvider` 并设置 `peer.provider = directoryProvider({ root: absolutePrivateRoot })`。使用全新绝对路径，权限 0700。每人会得到独立租约，脚本仍在宿主进程内执行。若要在独立原生进程里操作 Git 工作副本，可从 `@anyswarm/core/sessions` 导入 `localWorktree({ root, repository, revision })`，作为 `sessionProfile` 的环境。Docker 和 OpenSandbox 见[执行环境](expressiveness.md)。
+
+要让一人离开后其他人继续，请省略 `until`，准备成功后调用 `await run.stopAgent(members[0])` 并检查停止凭证。核对其余结果后调用 `await run.stop()`。Judge 服务保持在线。固定批次中途停人不能算全员成功。
+
+写入服务使用 `await mcp(url, { submit: 'write' }, { status: 'status' })`，调用 `submit` 时使用稳定的请求 ID。服务必须持久化 MCP 元数据 `anyswarm/operationId`。操作员专用查询工具接收 `{ operationId }`，返回相同 ID、非空 `receiptRef` 和 `state: 'confirmed'`、`effect: 'committed'`，或 `rejected` 与 `not_committed` 的组合。服务不支持时省略 status。回收后在 `report.operations` 中按成员和回合定位，调用 `await run.lookup({ operationId })`。用 `await run.reconcile()` 复查未决操作。仍未知时保留身份，重发可能造成重复效果。策略和查询表保存在本进程内。
+
+首次工具连接失败后，下一次独立调用可以重新建连。系统不会自动重发失败的写入。状态回复可省略 `target`。若提供该字段，Run、种类、Medium ID 和代次必须与原调用一致。本轮核对超时后，迟到的回复无法覆盖下一次核对的结论。处理未决操作前请查看最新报告。

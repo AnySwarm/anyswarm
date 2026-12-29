@@ -1,16 +1,17 @@
 import {
-  defineSwarm,
-  type Agent,
+  definePolicy,
+  defineMedium,
   type Handle,
   type Json,
   type Program,
-  type Fact,
-  type ObservationCursor,
+  type Member,
+  type Assembly,
+  type Swarm,
 } from '@anyswarm/core/build';
 import { createHost, type Profile } from '@anyswarm/core/run';
 import type { Action, AttachedMedium } from '@anyswarm/core/adapters';
 import type { SessionTool } from '@anyswarm/core/sessions';
-import { initial, object, request, requireThat, text } from '../../common.js';
+import { object, request, requireThat, text } from '../../common.js';
 import { operation } from '../../live/trial.js';
 import { BoardRefusal, TeamBoard } from './board.js';
 import { TeamLoop, type Command, type teamTiming } from './loop.js';
@@ -87,6 +88,7 @@ type TeamOptions = {
   repository?: Pick<SharedMain, 'tool'>;
   prompts?: TeamPrompts;
   timing?: Partial<typeof teamTiming>;
+  tickMs?: number;
   onCall?: (action: Action, actor: string, reply: Json) => void;
 };
 
@@ -96,66 +98,79 @@ export class Team {
   readonly program: Program<null>;
   readonly prompts: TeamPrompts;
   readonly #options: TeamOptions;
-  readonly #members = new Map<string, Agent>();
+  readonly #members = new Map<string, Member>();
   readonly #commands = new Map<string, Command>();
-  readonly #terminal = new AbortController();
-  readonly #received: { fact: Fact; at: number }[] = [];
-  #sequence = 0;
-  #setup = false;
-  #uncertain = false;
+  #lastCommands: Command[] = [];
 
   constructor(options: TeamOptions) {
     this.#options = options;
     this.prompts = options.prompts ?? defaultPrompts;
     this.loop = new TeamLoop(options.names, options.timing);
     this.board = new TeamBoard(options.names, (name, notice, at) => this.loop.notice(name, notice, at));
-    let after: ObservationCursor;
-    this.program = defineSwarm<null>({
+    const board = defineMedium({
+      name: 'message_board', attached: 'board',
+      tools: teamTools.filter((tool) => 'medium' in tool.target && tool.target.medium === 'message_board'),
+    });
+    const git = options.repository ? defineMedium({
+      name: 'local_workspace', attached: 'git',
+      tools: teamTools.filter((tool) => 'medium' in tool.target && tool.target.medium === 'local_workspace'),
+    }) : undefined;
+    this.program = definePolicy({
       name: 'legion-team4',
+      now: options.now,
+      tickMs: options.tickMs ?? 1000,
+      failures: 'handle',
       setup: async (s) => {
-        const board = await s.mount(
-          'message_board',
-          { ownership: 'attached', adapter: 'board', config: {} },
-          request('board'),
-        );
-        const git = options.repository
-          ? await s.mount(
-              'local_workspace',
-              { ownership: 'attached', adapter: 'git', config: {} },
-              request('git'),
-            )
-          : undefined;
-        for (const name of options.names) {
-          const member = await s.spawn({ name, profile: 'peer' }, request('join-' + name));
-          this.#members.set(name, member);
-          await s.bind(
-            member,
-            board,
-            [{ topic: 'state', ops: ['post', 'read', 'wait'] }],
-            initial('board-' + name),
-          );
-          if (git)
-            await s.bind(member, git, [{ topic: 'state', ops: [...workspaceOps] }], initial('git-' + name));
-        }
-        after = (await s.snapshot()).cursor;
-        for (const command of this.loop.tick(options.now())) {
-          const activation = await s.activate(
-            this.member(command.agent),
-            this.input(command),
-            request('first-' + command.agent),
-          );
-          this.#commands.set(activation.id, command);
-        }
-        this.#setup = true;
+        const use = git ? [board, git] : [board];
+        for (const name of options.names)
+          this.#members.set(name, await s.spawn({ name, profile: 'peer', use }));
+        await this.#advance(s, options.now(), false);
       },
-      controller: async (c) => {
-        const signal = AbortSignal.any([c.signal, this.#terminal.signal]);
-        for await (const fact of c.watch(c.run, { after, signal })) {
-          if (fact.subject?.kind === 'activation') this.#received.push({ fact, at: options.now() });
+      onEvent: async (s, event) => {
+        if (event.kind === 'tick') return void await this.#advance(s, event.at, true);
+        if (!('turn' in event)) return;
+        const command = this.#commands.get(event.turn.id);
+        if (!command) return; // A late terminal belongs to an already closed turn.
+        const member = this.member(command.agent);
+        requireThat(member.id === event.agent.id && member.generation === event.agent.generation,
+          'Unmatched Legion turn');
+        if (event.kind === 'accepted') {
+          requireThat(this.loop.delivered(command, event.at), 'Unmatched Legion acceptance');
+          return;
         }
-        if (!c.signal.aborted) await c.finish(this.loop.status(), request('team-finished'));
+        if (event.kind === 'refused') this.loop.deferred(command);
+        else if (event.kind === 'settled')
+          requireThat(this.loop.complete(command), 'Unconfirmed Legion delivery');
+        else if (event.kind === 'failed' || event.kind === 'cancelled')
+          this.loop.state(command.agent, 'stuck', event.at);
+        else throw Error('Unconfirmed Legion delivery');
+        this.#commands.delete(event.turn.id);
       },
     });
+  }
+
+  async #advance(s: Assembly | Swarm, at: number, reconcile: boolean) {
+    const commands = this.loop.tick(at, reconcile);
+    this.#lastCommands = commands;
+    for (const [index, command] of commands.entries()) {
+      try {
+        if (command.kind === 'stop') await (s as Swarm).stop(this.member(command.agent));
+        else {
+          const turn = await s.input(this.member(command.agent), this.input(command));
+          this.#commands.set(turn.id, command);
+        }
+      } catch (error) {
+        const code = (error as { code?: string })?.code;
+        if (code && ['FULL', 'DENIED', 'CLOSING', 'INVALID'].includes(code)) {
+          this.loop.deferred(command);
+          if (code === 'FULL') continue;
+        }
+        // Later reservations have never entered admission. Preserve earlier turns.
+        for (const unsent of commands.slice(index + 1)) this.loop.deferred(unsent);
+        throw error;
+      }
+    }
+    if (this.loop.status().state === 'done') await (s as Swarm).finish(this.loop.status());
   }
 
   name(id: string) {
@@ -244,62 +259,11 @@ export class Team {
     );
   }
 
-  /** Operator-driven clock. A tick may only process receipts or submit due
-   * commands. Queue admission and dispatch are deliberately separate. */
+  /** Advance the injected monotonic clock through the Host's serial control queue.
+   * Diagnostic observation windows never establish delivery or completion. */
   async advance(handle: Handle) {
-    // Host.start returns a handle before asynchronous setup finishes.
-    if (!this.#setup) return [];
-    if (this.#uncertain) throw Error('Unconfirmed Legion delivery requires operator reconciliation');
-    const now = this.#options.now();
-    for (const { fact, at } of this.#received.splice(0)) {
-      const cmd = fact.subject && this.#commands.get(fact.subject.id);
-      if (!cmd) continue;
-      if (fact.kind === 'activation.accepted') this.loop.delivered(cmd, at);
-      if (fact.kind === 'activation.settled') {
-        if ((fact.data as { dispatch?: string })?.dispatch !== 'accepted') {
-          this.#uncertain = true;
-          throw Error('Unconfirmed Legion delivery');
-        }
-        this.loop.complete(cmd);
-      }
-      if (['activation.failed', 'activation.cancelled'].includes(fact.kind)) {
-        const dispatch = (fact.data as { dispatch?: string }).dispatch;
-        if (dispatch === 'rejected' || dispatch === 'pending') this.loop.deferred(cmd);
-        else if (dispatch === 'unknown') {
-          this.#uncertain = true;
-          throw Error('Unconfirmed delivery');
-        } else this.loop.state(cmd.agent, 'stuck', at);
-      }
-      if (['activation.failed', 'activation.cancelled', 'activation.settled'].includes(fact.kind))
-        this.#commands.delete(fact.subject!.id);
-      if (fact.kind === 'activation.unknown') {
-        this.#uncertain = true;
-        throw Error('Unconfirmed worker');
-      }
-    }
-    const commands = this.loop.tick(now, true);
-    for (const [index, command] of commands.entries()) {
-      const member = this.member(command.agent),
-        req = request('clock-' + ++this.#sequence);
-      if (command.kind === 'stop') {
-        const stop = await handle.stopAgent(member, req);
-        requireThat(stop.status === 'confirmed', 'Unconfirmed final stop');
-      } else {
-        try {
-          const activation = await handle.input(member, this.input(command), req);
-          this.#commands.set(activation.id, command);
-        } catch (error) {
-          // tick reserved every due recipient. Only this command may have
-          // entered admission; later ones have definitely not been submitted.
-          for (const unsent of commands.slice(index + 1)) this.loop.deferred(unsent);
-          const code = (error as { code?: string })?.code;
-          if (code && ['FULL', 'DENIED', 'CLOSING', 'INVALID'].includes(code)) this.loop.deferred(command);
-          else this.#uncertain = true;
-          throw error;
-        }
-      }
-    }
-    if (this.loop.status().state === 'done') this.#terminal.abort();
-    return commands;
+    if (this.loop.status().state === 'done') return [];
+    await handle.tick();
+    return this.#lastCommands;
   }
 }

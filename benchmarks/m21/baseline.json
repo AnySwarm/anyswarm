@@ -1,0 +1,4578 @@
+{
+  "schema": 1,
+  "issue": 417,
+  "versions": {
+    "historicalMain": "f621ec6a2922e493429b7cf93f2fbc509cfc3bdc",
+    "knownFailing": "6468b065e54c80f31bc6d6a58240158038ffade2",
+    "repaired": "6413f45d959935ae15ee8b14c7b1c847ea05848c",
+    "mergedMain": "ebe71c0442a3e54bdb1c0a77c4f21ba87603f631",
+    "design": "8cfa53c372736c932e8a9f2be5875cc6a5c4b4f0"
+  },
+  "pins": {
+    "archive": "189a79a9825f7ed487801266e389ebca3b98eaac49c8a19aa420ad7baa78d1bb",
+    "referencePin": "bea81536154d57ae9e1435ea5407158620cd09b48018a5104ac03b36c554994c",
+    "candidatePin": "d28232c61cd5004795f9ce7baa107216d0f149c02ad31b5e7b89c7cadc09effc",
+    "evaluator": "f03809b09326b768216573b4b8805369f43b0cd9124e3abf8978be4d1c1071a5",
+    "reportSha256": "63b8c411ce8a5488facafece3a0c11695efa33dbc2d68211792f8bbab3b18ec9",
+    "referenceLockSha256": "96d427137582bf95d1ba390de80acceecd41aa7ef53b36a2d1dd31322e18f2bc",
+    "upstream": {
+      "L": {
+        "revision": "0a195b7c72e176e56b66aad9544192f91da046db",
+        "tree": "a20c893e00f553e87e1863755ed079d34d7f9bc3"
+      },
+      "A": {
+        "revision": "b1b4a11e67d5dae759240b56c2babbbbf1344f73",
+        "tree": "26410bf17103b160a2ece4cc180c0c586e688764"
+      }
+    }
+  },
+  "evidence": {
+    "url": "https://github.com/AnySwarm/anyswarm/issues/414#issuecomment-8152325020",
+    "traffic": "local controlled replies; no paid inference",
+    "legacyL04": {
+      "variant": "legacy-l2",
+      "case": "L04",
+      "vector": "idle",
+      "assertion": "promptsByTick",
+      "logicalMs": 60000,
+      "verdict": "FAIL"
+    },
+    "mergeReview": {
+      "revision": "55797d7882fcbf196f3b1ac3f1e4611215aa0ad6",
+      "oldPassed": 1,
+      "newPassed": 8,
+      "total": 8,
+      "installedPassed": 8
+    },
+    "strictRecomputations": 3
+  },
+  "minimum": {
+    "ids": 74,
+    "vectors": 160,
+    "assertions": 539,
+    "negatives": 172
+  },
+  "programs": [
+    {
+      "id": "B",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/board.ts",
+          "sha256": "258a16b1c8edf56ee3630132cadc730c3c0bd89d2c6900e47fddf8acfb592c1a"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/live/board.ts",
+          "sha256": "e37240362b48a958b24ea3cf2d8b50cdfe6ec56d767827e9e8cee49e24f5b597"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/B.mjs",
+          "sha256": "c659f081f70b177bf1873661fb57ba1581cc992dbeaef1651d24bc0256825aa3"
+        }
+      ],
+      "tools": {
+        "peer": [
+          "board_read",
+          "board_write"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "one start per member; operator stop after quiet; no subscriptions",
+      "boundary": "local passive protocol, controlled native clients and independent storage witnesses",
+      "result": "PASS",
+      "coverage": {
+        "ids": 5,
+        "vectors": 6,
+        "assertions": 24,
+        "negatives": 14
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 6,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "cancelled": 6
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "L",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/legion/team.ts",
+          "sha256": "76ae9150be1284e4567ebc8736ad0389d839d633755453e5b032daf36d3ec332"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/legion/loop.ts",
+          "sha256": "e53a0e24c4d204a7bf1298eda945d2f3018af6e62f17184c141db5596ebc460c"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/L.py",
+          "sha256": "19eef7baed3b29ca734c587d35da350cf9543baf888eb2fd85c22d269db93d59"
+        }
+      ],
+      "tools": {
+        "peer": [
+          "message_board_post",
+          "message_board_read",
+          "message_board_wait",
+          "local_workspace_status",
+          "local_workspace_diff",
+          "local_workspace_commit",
+          "local_workspace_sync",
+          "local_workspace_publish"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "ordinary 20 minutes; quiet 2 seconds; batching 10 seconds; minimum wake gap 20 seconds; 6 early wakes per rolling hour; default 2-hour work and 20-minute final",
+      "boundary": "pinned upstream Controller, Board and Git plus controlled native deployment; refusal retention is local",
+      "result": "PASS",
+      "coverage": {
+        "ids": 18,
+        "vectors": 37,
+        "assertions": 65,
+        "negatives": 36
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 13,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "cancelled": 9,
+        "completed": 4
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "G",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/compiler/program.ts",
+          "sha256": "10da3683b7a1773907ff9b8d9d563aca0c66e1998c2ae75cf0d48c3bced98e7f"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/compiler/repository.ts",
+          "sha256": "239a2f8dc7916087e4a79471b01f0b6df6f8035bc482a6f5d114e3b972f28c7c"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/G.py",
+          "sha256": "fc2673a77bb0d8fb1ba478302bf3e57c54b1388a125618d330e5c6b2ab672da3"
+        }
+      ],
+      "tools": {
+        "peer": []
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "per-seat two generations by default; replace after confirmed previous writer stop",
+      "boundary": "real Git, native process generations and independent compiler checks",
+      "result": "PASS",
+      "coverage": {
+        "ids": 7,
+        "vectors": 10,
+        "assertions": 28,
+        "negatives": 12
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 10,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "completed": 10
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "A",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/agensh/program.ts",
+          "sha256": "cff6952dda395edef5e614167f11238aeda8528e8dc52bc393d248bda10152af"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/agensh/autonomous.ts",
+          "sha256": "79a992260c677d603fb8a3d068c4bf99727032bef9a34047530a9710c7d3f8d9"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/agensh/system.ts",
+          "sha256": "5f70127a9fcdf1ecfd8c91ef777723cc5b573cc526236a9a9d99c40d82808ff8"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/A.py",
+          "sha256": "ae8f5a6dbfea7fe96eae393db5d545fc6243803e725cfb19e0875486ef2935b5"
+        }
+      ],
+      "tools": {
+        "context": [
+          "publish",
+          "read",
+          "snapshot",
+          "history",
+          "render",
+          "grep",
+          "unfold",
+          "retire"
+        ],
+        "private": [
+          "send",
+          "directory",
+          "inbox",
+          "post"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "controlled default 1-hour clock and 45-minute admission cutoff; matched model 30 minutes and 15-minute cutoff; stagger 30 seconds",
+      "boundary": "pinned upstream services and local rules; composed native recipient and full deployed handover with controlled replies",
+      "result": "PASS",
+      "coverage": {
+        "ids": 16,
+        "vectors": 28,
+        "assertions": 89,
+        "negatives": 31
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 11,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "cancelled": 6,
+        "completed": 4,
+        "failed": 1
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "S",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/scalemas/program.ts",
+          "sha256": "da171d2a427f6abd10b4dfc994ab6ba16733071ebe5729381a1e24066ebea928"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/scalemas/store.ts",
+          "sha256": "9610308971b12fb182c529f387d2d309fca7e9194e7e944d42b03843b23a95bd"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/S.py",
+          "sha256": "cfd5df2a97bc35f4656a60f0df509b3fbf94ee487c94eb297af6613538ad8091"
+        }
+      ],
+      "tools": {
+        "peer": [
+          "publish_message",
+          "search_datastore",
+          "visit_messages",
+          "inspect_resource"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "group steps explicitly invoked; optional automatic step after each settled turn; no idle-time decay",
+      "boundary": "public numerical rules and independent Python oracle plus managed SQLite transactions",
+      "result": "PASS",
+      "coverage": {
+        "ids": 8,
+        "vectors": 28,
+        "assertions": 178,
+        "negatives": 27
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 30,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "completed": 30
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "R",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/research/program.ts",
+          "sha256": "2fec8ad3bc693daa3b97342a527ecb7c5a7bec112411b7f0704a9f321cf5d6d1"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/research/live.ts",
+          "sha256": "8d93f5622a57f6d3f28379a46e59117118698c2c289ff5d4d0bed3fc687d8ecf"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/research/workspace.ts",
+          "sha256": "c1ef9e16caa0aaafb7e618f61c749a2ee8efc31d3cb04121711ab8177701f09f"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/R.py",
+          "sha256": "2d77c85b1dc8d31d9bd9aa656df0990e7416a82f120f220c6209dcf2bded8b61"
+        }
+      ],
+      "tools": {
+        "lead-live": [
+          "plan",
+          "memory",
+          "rotate",
+          "assign",
+          "findings",
+          "submit",
+          "finish"
+        ],
+        "researcher": [
+          "task",
+          "source",
+          "publish"
+        ],
+        "citation-live": [
+          "source",
+          "citation_task",
+          "audit"
+        ],
+        "controlled-lead": [
+          "plan",
+          "memory",
+          "rotate",
+          "assign",
+          "findings"
+        ],
+        "controlled-citation": [
+          "source",
+          "audit"
+        ],
+        "retrieval-optional": [
+          "retrieve"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "controlled asynchronous retrieval is distinct from synchronous live lookup; finish bound to reviewed draft and Lead turn",
+      "boundary": "public investigation workflow and independent local document oracle; controlled and live entry paths",
+      "result": "PASS",
+      "coverage": {
+        "ids": 7,
+        "vectors": 14,
+        "assertions": 31,
+        "negatives": 15
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 14,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "completed": 11,
+        "failed": 2,
+        "cancelled": 1
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    },
+    {
+      "id": "T",
+      "entries": [
+        {
+          "path": "examples/swarm-program/expressiveness/reference/teams/program.ts",
+          "sha256": "9366b1c16e1f77164f7b71013cfd2535c03a7373652346c423421a4ee0025506"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/teams/live.ts",
+          "sha256": "14f65a75152aa9bd53984a6b96912c079ff29e7f71f2b6ea2b863e39a340c358"
+        },
+        {
+          "path": "examples/swarm-program/expressiveness/reference/teams/workspace.ts",
+          "sha256": "96741e75daf4621457d656e389fe9573c80093e98485ee625741925805bded10"
+        }
+      ],
+      "oracles": [
+        {
+          "path": "benchmarks/fidelity/reference/T.py",
+          "sha256": "786e280ee035918796bfd861bfd221b4eae4fb7c0bc3bac035c39a60ca080e4b"
+        }
+      ],
+      "tools": {
+        "all": [
+          "list",
+          "send",
+          "checkpoint"
+        ],
+        "lead": [
+          "create",
+          "assign"
+        ],
+        "controlled-lead-extra": [
+          "shutdown_request"
+        ],
+        "controlled-member-extra": [
+          "shutdown_response"
+        ],
+        "member": [
+          "claim",
+          "complete"
+        ],
+        "live-lead-extra": [
+          "deliver"
+        ],
+        "live-member-extra": [
+          "brief"
+        ]
+      },
+      "toolMeaning": "public operation names; role and projection source hashes pin the actual definitions",
+      "timing": "idle inputs and busy tool-reply messages have different boundaries; successful accepted exact turn confirms idle prefix",
+      "boundary": "public task and messaging rules with independent Python oracle; controlled actual native inputs",
+      "result": "PASS",
+      "coverage": {
+        "ids": 9,
+        "vectors": 25,
+        "assertions": 79,
+        "negatives": 27
+      },
+      "cleanup": "confirmed per captured Record and independent integration witnesses",
+      "capturedRecords": 25,
+      "execution": "stopped",
+      "resources": "released",
+      "outcomes": {
+        "cancelled": 25
+      },
+      "domainResult": "independently checked per vector; a released resource does not imply task success"
+    }
+  ],
+  "defects": [
+    {
+      "review": "8149369748",
+      "ids": [
+        "S04",
+        "S05"
+      ],
+      "failure": "in-memory citation and action leaks on rollback; bounded KV overflow",
+      "repair": "transaction-scoped drafts and per-record persistence"
+    },
+    {
+      "review": "8149369748",
+      "ids": [
+        "T05"
+      ],
+      "failure": "mailbox consumed before activation admission",
+      "repair": "reserve prefix, confirm accepted exact turn, retain ambiguous sends"
+    },
+    {
+      "review": "8149369748",
+      "ids": [
+        "L02",
+        "L11"
+      ],
+      "failure": "unread cursor, dirty sync and refusal clock differ",
+      "repair": "pinned tool behavior and explicit executor acceptance"
+    },
+    {
+      "review": "8149369748",
+      "ids": [
+        "R07"
+      ],
+      "failure": "driver fabricated completion from findings",
+      "repair": "actual Lead, citation and finish outcome plus failed investigator identity"
+    },
+    {
+      "review": "8149369748",
+      "ids": [
+        "A05",
+        "A16",
+        "A14"
+      ],
+      "failure": "operator-only history, driver-only handover and unequal time endpoints",
+      "repair": "actual recipient, deployed successor, separate SHA response and archive-ready times"
+    },
+    {
+      "review": "8151151828",
+      "ids": [
+        "A05"
+      ],
+      "failure": "history envelope hides routing identity and misses startup failure",
+      "repair": "original input through observers; process-only encoding and recipient confirmation"
+    },
+    {
+      "review": "8151151828",
+      "ids": [
+        "A04"
+      ],
+      "failure": "expired lease invokes delivery and may acknowledge a newer turn",
+      "repair": "per-execution current lease confirmation"
+    },
+    {
+      "review": "8151151828",
+      "ids": [
+        "L11"
+      ],
+      "failure": "ordinary prompt leaves empty wake; unbounded notices; refused input loses prior IDs",
+      "repair": "separate bounded notice and wake sets; reserve until accepted"
+    },
+    {
+      "review": "8151151828",
+      "ids": [
+        "X04"
+      ],
+      "failure": "synchronous abort completion followed by unknown fact",
+      "repair": "recheck exact live turn after abort; conservative missing admission"
+    }
+  ],
+  "cases": [
+    {
+      "id": "A01",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/common/wake_schedule.py; tasks/programbench/skill_pack.py",
+      "vectors": [
+        {
+          "name": "default",
+          "inputSha256": "310c7da83d0f3b35c2971d71a7af567f1bc4e0cef5ab50845dcb756216f3c156",
+          "checks": [
+            "starts",
+            "skills",
+            "sharedEnd"
+          ],
+          "basis": {
+            "starts": "upstream",
+            "skills": "upstream",
+            "sharedEnd": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "simultaneous",
+          "vector": "default",
+          "key": "starts",
+          "sha256": "f7e5090ba1addf99166a75d53e0c47c406541de5a4570ad6224741983c503d0e"
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/mini-router/src/dispatcher.ts:Dispatcher",
+      "vectors": [
+        {
+          "name": "queued-before-kickoff",
+          "inputSha256": "1830cafe6c9d4ec872830276d2285183a51fa5907e389f6b57c796bc15d19263",
+          "checks": [
+            "first",
+            "later",
+            "states"
+          ],
+          "basis": {
+            "first": "upstream",
+            "later": "upstream",
+            "states": "upstream"
+          }
+        },
+        {
+          "name": "absent",
+          "inputSha256": "b7abed9a3a142b0f059e6580ed64fecbe04710ea39633e1ba9faa98ba905ccbc",
+          "checks": [
+            "first",
+            "waiting",
+            "states"
+          ],
+          "basis": {
+            "first": "upstream",
+            "waiting": "upstream",
+            "states": "upstream"
+          }
+        },
+        {
+          "name": "first-fails",
+          "inputSha256": "3d6b3a90e3cb7438b7e6956d4064fa8589fa8786e526489c8272efa9d23318f3",
+          "checks": [
+            "first",
+            "states"
+          ],
+          "basis": {
+            "first": "upstream",
+            "states": "upstream"
+          }
+        },
+        {
+          "name": "retry-recovery",
+          "inputSha256": "c0a8720973d602efb9ad063df1545d1b84c22b8b6714446bac251854cd0f3cd6",
+          "checks": [
+            "first",
+            "early",
+            "late",
+            "later",
+            "states"
+          ],
+          "basis": {
+            "first": "upstream",
+            "early": "upstream",
+            "late": "upstream",
+            "later": "upstream",
+            "states": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "backlog-first",
+          "vector": "queued-before-kickoff",
+          "key": "first",
+          "sha256": "01b540e566ec03959082f74700d80df81e38a177c1dfd64231dd24327a05ac2b"
+        },
+        {
+          "name": "retry-too-early",
+          "vector": "retry-recovery",
+          "key": "early",
+          "sha256": "e3535e43f816e99cf53b914f5b432c4cc12ef49230ccde38ada55978b031a192"
+        },
+        {
+          "name": "kickoff-wait-reduced",
+          "vector": "absent",
+          "key": "waiting",
+          "sha256": "23b512a5c97f90d49725ad26a90e2db36febfadd5d7f5afc3b59fcb27619230c"
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/agent/mcp/notice_shim.cjs; core/board-service/main.py:pending",
+      "vectors": [
+        {
+          "name": "tool-reply",
+          "inputSha256": "8a0fb502f71c28d71aa72babad360fe22cf78c9fafd3889b3ef455d5dc706211",
+          "checks": [
+            "toolContent",
+            "noticeIds",
+            "shown",
+            "groupStillQueued"
+          ],
+          "basis": {
+            "toolContent": "upstream",
+            "noticeIds": "upstream",
+            "shown": "upstream",
+            "groupStillQueued": "upstream"
+          }
+        },
+        {
+          "name": "native-input",
+          "inputSha256": "8a0fb502f71c28d71aa72babad360fe22cf78c9fafd3889b3ef455d5dc706211",
+          "checks": [
+            "nativeMessageKinds",
+            "toolContent",
+            "turns"
+          ],
+          "basis": {
+            "nativeMessageKinds": "upstream",
+            "toolContent": "upstream",
+            "turns": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "poll-only",
+          "vector": "tool-reply",
+          "key": "toolContent",
+          "sha256": "5935219c640acc7dc18b40966ec64a105d318c90f3552ad15931c4e438404563"
+        },
+        {
+          "name": "extra-turn",
+          "vector": "native-input",
+          "key": "turns",
+          "sha256": "12b713457dbcea3ae9dfc163d869dbeeb5b6aeac05ff3e35241760ab4dfd8f2e"
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/agent/mcp/notice_shim.cjs; core/board-service/main.py:shown",
+      "vectors": [
+        {
+          "name": "before-output-interrupt",
+          "inputSha256": "945b8598389f04a2fef4e52f80313c4d23abbf6271f40ff7a5fb8d8b2e88abf4",
+          "checks": [
+            "shownBeforeEmission",
+            "lease",
+            "redelivery"
+          ],
+          "basis": {
+            "shownBeforeEmission": "upstream",
+            "lease": "upstream",
+            "redelivery": "upstream"
+          }
+        },
+        {
+          "name": "delivered",
+          "inputSha256": "2366335cd41888bfb3af0e660af3e5d0ac8fba12c087924b4fea79f788aa9f3a",
+          "checks": [
+            "toolContent",
+            "shownAfterEmission",
+            "redelivery"
+          ],
+          "basis": {
+            "toolContent": "upstream",
+            "shownAfterEmission": "upstream",
+            "redelivery": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "shown-too-soon",
+          "vector": "before-output-interrupt",
+          "key": "shownBeforeEmission",
+          "sha256": "366b42ca15840f5412f0ffb2612784e4008a031181de19670a08c4652201995b"
+        },
+        {
+          "name": "overwrite-answer",
+          "vector": "delivered",
+          "key": "toolContent",
+          "sha256": "68c8bb315898e9f88ce9e931ea6265d00d096997f285bf9a8a1f8658746b239c"
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/mini-router/src/group_messages.ts:groupMessagePayloads",
+      "vectors": [
+        {
+          "name": "thirty-two",
+          "inputSha256": "0f4e0b9614f4f181a6a33d47b05f67c3c1a974b8bddfc20139dce6d3ce0beb21",
+          "checks": [
+            "inline",
+            "history"
+          ],
+          "basis": {
+            "inline": "upstream",
+            "history": "upstream"
+          }
+        },
+        {
+          "name": "thirty-three",
+          "inputSha256": "52aa0abe7b47012a5285efab6e22093d351180321938c1cdd985859a4bda1c0d",
+          "checks": [
+            "inline",
+            "history",
+            "mentions"
+          ],
+          "basis": {
+            "inline": "upstream",
+            "history": "upstream",
+            "mentions": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lost-earlier",
+          "vector": "thirty-three",
+          "key": "history",
+          "sha256": "9946414593ecd30f5bcff540d60ac84a745e90f60d6b6353c543a5e112646ab8"
+        },
+        {
+          "name": "history-not-delivered",
+          "vector": "thirty-three",
+          "key": "history",
+          "sha256": "3ad80dad1a3ee9742f2cb06b4c41e1504fb82611c4feabe1e80b900f439581b9"
+        },
+        {
+          "name": "missing-notice-reply",
+          "vector": "thirty-three",
+          "key": "history",
+          "sha256": "9af4f7aecb0bf42c08de5f75ad91f45e428bdf565c86d1f764d8a38df56f879c"
+        },
+        {
+          "name": "missing-route-revocation",
+          "vector": "thirty-three",
+          "key": "history",
+          "sha256": "408d60f1856dae4948d80aab69da347c9d4725293fd8bb12ba5632edf5d995c0"
+        },
+        {
+          "name": "bypassed-composition",
+          "vector": "thirty-three",
+          "key": "history",
+          "sha256": "bbdfc5362559f6b1ce2a684af68b133b86919a1dd601927955635cf72076dd64"
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:SharedLessons",
+      "vectors": [
+        {
+          "name": "overlap",
+          "inputSha256": "902ebbec78ba78107a3db18bf93f9c8cf47405e2853f7c22eb33a0ba066d81da",
+          "checks": [
+            "claims",
+            "readers",
+            "nextChoice"
+          ],
+          "basis": {
+            "claims": "upstream",
+            "readers": "upstream",
+            "nextChoice": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "exclusive",
+          "vector": "overlap",
+          "key": "claims",
+          "sha256": "16046f1e7bdbd3cf0cdf1450d8c117ed0c1f783bb1103a0dec32029dc38e17ab"
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:_is_expired_claim; main.py:get_grep",
+      "vectors": [
+        {
+          "name": "ttl",
+          "inputSha256": "0e9bf19988ada9005dfe6cbf02c6564a0c45c1d167f411c970ce9e4744935c11",
+          "checks": [
+            "visible",
+            "history"
+          ],
+          "basis": {
+            "visible": "upstream",
+            "history": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "equal-expiry",
+          "vector": "ttl",
+          "key": "visible",
+          "sha256": "cc1d9e72e0bc6efa2fd32a4522f65b5f7d71a88789ebd2e631949834fe1fb8bd"
+        },
+        {
+          "name": "delete-history",
+          "vector": "ttl",
+          "key": "history",
+          "sha256": "f5a58854d54f06e907a2644a412d0ebd2a35689d786daf2afbc7a9fe554fae46"
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/verifier.py:verify_note; main.py:post_note",
+      "vectors": [
+        {
+          "name": "caps",
+          "inputSha256": "3d851a097b631ab45fe4406bdc5915f9e626b3773d48ee246916b478c1529b2a",
+          "checks": [
+            "lengths",
+            "statuses",
+            "historyCount"
+          ],
+          "basis": {
+            "lengths": "upstream",
+            "statuses": "upstream",
+            "historyCount": "upstream"
+          }
+        },
+        {
+          "name": "evidence",
+          "inputSha256": "5065eaf101001337c55e6388436ea5fb7cac7163c4306ad889b936961c31d64a",
+          "checks": [
+            "statuses",
+            "history"
+          ],
+          "basis": {
+            "statuses": "upstream",
+            "history": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "placeholder-accepted",
+          "vector": "evidence",
+          "key": "statuses",
+          "sha256": "207dce625d13dc7ac442d221dec175c1f55908ea0c9ba2fc7bd7f42b5f22f03f"
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/shared_lessons.py:_admit; main.py:get_grep",
+      "vectors": [
+        {
+          "name": "replacement",
+          "inputSha256": "8b952d928cb56a024ec39d378664cd23b73e2bb3c2a954ade246d3759983e8f0",
+          "checks": [
+            "current",
+            "history"
+          ],
+          "basis": {
+            "current": "upstream",
+            "history": "upstream"
+          }
+        },
+        {
+          "name": "window",
+          "inputSha256": "08b4b466603d0aec5acdacf45d38d34f71a4000b909c77d7d849e5d8ee4b06f8",
+          "checks": [
+            "window",
+            "historyCount",
+            "oldestGrep"
+          ],
+          "basis": {
+            "window": "upstream",
+            "historyCount": "upstream",
+            "oldestGrep": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "replace-other-author",
+          "vector": "replacement",
+          "key": "current",
+          "sha256": "1d2dc02384017041a16c5a6b4babb43a83ad5ae1420900be7ad6914621713a4d"
+        },
+        {
+          "name": "truncate-history",
+          "vector": "window",
+          "key": "historyCount",
+          "sha256": "df022a2ecb3f606efcedbdfe8772d04b46487c1976085afa4763d18573a9d6f9"
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/main.py:get_snapshot",
+      "vectors": [
+        {
+          "name": "readers",
+          "inputSha256": "3c6331b8132df629ad9bd054a50123dd5e975adfb90cde5838c8b124a391c236",
+          "checks": [
+            "first",
+            "second",
+            "otherFirst",
+            "lateDuplicate"
+          ],
+          "basis": {
+            "first": "upstream",
+            "second": "upstream",
+            "otherFirst": "upstream",
+            "lateDuplicate": "upstream"
+          }
+        },
+        {
+          "name": "considered-stale",
+          "inputSha256": "fbd9b34a208bad62e1990c16ef6eb08958c5eecb977561b17c8b01ead2ad68cd",
+          "checks": [
+            "initial",
+            "repeat",
+            "otherReader"
+          ],
+          "basis": {
+            "initial": "upstream",
+            "repeat": "upstream",
+            "otherReader": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "global-cursor",
+          "vector": "readers",
+          "key": "otherFirst",
+          "sha256": "385b71a0c4158bc23ed2b239896be1dedde95d52c07a6c7c0f9ae063744da177"
+        },
+        {
+          "name": "old-items-reappear",
+          "vector": "considered-stale",
+          "key": "repeat",
+          "sha256": "f3bae3bc355a688e2e190d599a4d2d300a41bd657b5fcd669e85bca5b0217a1c"
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/board-service/main.py; public SUGGESTION protocol",
+      "vectors": [
+        {
+          "name": "negotiation",
+          "inputSha256": "f93a1fef9c23609a49bdb4f404112dcba33a1981da1913062842abca64b5fc73",
+          "checks": [
+            "messages",
+            "before",
+            "after",
+            "stale",
+            "acceptRequired"
+          ],
+          "basis": {
+            "messages": "upstream",
+            "before": "local",
+            "after": "local",
+            "stale": "local",
+            "acceptRequired": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "requires-accept",
+          "vector": "negotiation",
+          "key": "acceptRequired",
+          "sha256": "2e351ef114c44fce5c37bc7cf885d13b9b215df122b9c8c24dfebb8142b3a606"
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 skills/library/idle_watchdog.py; publish_nudge.py; infra/runtime.py",
+      "vectors": [
+        {
+          "name": "idle",
+          "inputSha256": "40ab18437e260f6baab5a37800f922a6cb0c3a8a4a95eabdde59a9be200612e1",
+          "checks": [
+            "nudges",
+            "recipients"
+          ],
+          "basis": {
+            "nudges": "upstream",
+            "recipients": "upstream"
+          }
+        },
+        {
+          "name": "publish",
+          "inputSha256": "9f53c0b75d2ec378e9fced9a2331a849223560d7fed0e8a1ddfb722fd48a7cbf",
+          "checks": [
+            "nudges",
+            "repeat"
+          ],
+          "basis": {
+            "nudges": "upstream",
+            "repeat": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "immediate",
+          "vector": "idle",
+          "key": "nudges",
+          "sha256": "0ca3f5a529dbdd9bf8d6557fa7853f1ada30934db111c2e20b70561a546166ad"
+        },
+        {
+          "name": "self-loop",
+          "vector": "publish",
+          "key": "repeat",
+          "sha256": "0c66dac73cfdc8ad6512c9b9d968c4fbbca78eb88f6e71a6ef02077d69d25e9e"
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/secret-service/identities.py; Board stale-session guards",
+      "vectors": [
+        {
+          "name": "rotation",
+          "inputSha256": "4dffe056756e734828f6f0afaa76c60ae0b2cbc71fb95f14577ee6936349c678",
+          "checks": [
+            "identities",
+            "oldAuth",
+            "oldTargets",
+            "staleWrites",
+            "publicHistory",
+            "privateContext"
+          ],
+          "basis": {
+            "identities": "upstream",
+            "oldAuth": "upstream",
+            "oldTargets": "upstream",
+            "staleWrites": "upstream",
+            "publicHistory": "upstream",
+            "privateContext": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "reuse-thread",
+          "vector": "rotation",
+          "key": "privateContext",
+          "sha256": "0a353f80f1a6883cedcf1a8738d32627f34819f8e7d08d101e764dc92e66f6a3"
+        },
+        {
+          "name": "reuseRetiredGeneration",
+          "vector": "rotation",
+          "key": "identities",
+          "sha256": "7b203318501f36b6750b9d96264b39a6cd3c98dd0e7ed95dde34b9d2b8d2a15a"
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 core/common/run_control.py:refresh_allowed/admitted; secret-service/identities.py:rotate",
+      "vectors": [
+        {
+          "name": "clock",
+          "inputSha256": "fcf1356391ff52a5c4537b6e3e7af83024ad2cd5735510a3f7d4a8d5b2a9a6ba",
+          "checks": [
+            "refresh",
+            "admitted"
+          ],
+          "basis": {
+            "refresh": "upstream",
+            "admitted": "upstream"
+          }
+        },
+        {
+          "name": "rotation-admission",
+          "inputSha256": "84cb4462dbe83cfb8d8982762e702a02e352847a2f5cfaaca27a167da763c9a5",
+          "checks": [
+            "first",
+            "delayedConnect",
+            "retry",
+            "secondRetirement"
+          ],
+          "basis": {
+            "first": "upstream",
+            "delayedConnect": "upstream",
+            "retry": "upstream",
+            "secondRetirement": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "late-connect-rejected",
+          "vector": "clock",
+          "key": "admitted",
+          "sha256": "77cef8aa720e4176c963e2d0461fd8f1e9bef8d2f05999fa21481587c191b783"
+        },
+        {
+          "name": "one-replacement",
+          "vector": "rotation-admission",
+          "key": "secondRetirement",
+          "sha256": "d3ce884341bac8189d02077b02abf493c5a8dc5cf3933ece2afff23a8b23571a"
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 skills/library/deadline.py; tasks/programbench/scripts/pbench_run.sh",
+      "vectors": [
+        {
+          "name": "reminders",
+          "inputSha256": "8314d2fd5583ea782b2156b7fe37a090f307afd62022bd585c253289afad6812",
+          "checks": [
+            "reminders"
+          ],
+          "basis": {
+            "reminders": "upstream"
+          }
+        },
+        {
+          "name": "frozen-tree",
+          "inputSha256": "80c6cb68792341142ab718875f88ba20a38d2b8df4cb8c806b1e96fd1f3f461b",
+          "checks": [
+            "deadlineTree",
+            "lateTree",
+            "exportTree",
+            "released"
+          ],
+          "basis": {
+            "deadlineTree": "upstream",
+            "lateTree": "upstream",
+            "exportTree": "upstream",
+            "released": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "export-latest",
+          "vector": "frozen-tree",
+          "key": "exportTree",
+          "sha256": "57e17f2ad8ffb150196811a86df09b66224c82b5e7d7058e61a10d9ee375ca16"
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "basis": "upstream",
+      "source": "Agensh@b1b4a11e67d5dae759240b56c2babbbbf1344f73 Agensh 1.5 ProgramBench complete collaboration chain",
+      "vectors": [
+        {
+          "name": "handover",
+          "inputSha256": "5aa0eae307673433422e0958a2d34b41d596cfb0447cf1ada15eaf9bebe2c733",
+          "checks": [
+            "newMemberRead",
+            "fetched",
+            "newCommit",
+            "before",
+            "after",
+            "ablated",
+            "released"
+          ],
+          "basis": {
+            "newMemberRead": "upstream",
+            "fetched": "upstream",
+            "newCommit": "upstream",
+            "before": "local",
+            "after": "local",
+            "ablated": "local",
+            "released": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "operator-read",
+          "vector": "handover",
+          "key": "newMemberRead",
+          "sha256": "b0965d84da975006223e8371ab16baf3f1e9bea44b040e6bebbff143a7340425"
+        },
+        {
+          "name": "old-stop-not-confirmed",
+          "vector": "handover",
+          "key": "newMemberRead",
+          "sha256": "efad1f19c39c7a23fe7bbe9cb9936069de58bf50c7bd21da54f02d2b746f4ec8"
+        }
+      ]
+    },
+    {
+      "id": "B01",
+      "basis": "local",
+      "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+      "vectors": [
+        {
+          "name": "start",
+          "inputSha256": "5b4a2e65fd31ab5e9770a4f7075192523157d05fe88fbb7d56cb80047ab500e4",
+          "checks": [
+            "privateInputs",
+            "dispatches",
+            "subscriptions",
+            "controller",
+            "grants"
+          ],
+          "basis": {
+            "privateInputs": "local",
+            "dispatches": "local",
+            "subscriptions": "local",
+            "controller": "local",
+            "grants": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "broadcast",
+          "vector": "start",
+          "key": "privateInputs",
+          "sha256": "b6bed7ff8e9c8265be9c41f0b0af3ad3dda37d073203e77b944acf44d782719c"
+        },
+        {
+          "name": "missingSeat",
+          "vector": "start",
+          "key": "dispatches",
+          "sha256": "5b55a668bc15034c48f8a7f776df50446d5db8be5d2fe0ca4c513d9af5d3af27"
+        },
+        {
+          "name": "removeOriginalMember",
+          "vector": "start",
+          "key": "dispatches",
+          "sha256": "e9c69daf66e56c75174bd6f9a3c7188c191eeafe3a67e45385c3b432c241428a"
+        }
+      ]
+    },
+    {
+      "id": "B02",
+      "basis": "local",
+      "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+      "vectors": [
+        {
+          "name": "exchange",
+          "inputSha256": "bcbbfeffeab3fcef374128279f4fded65f1cd31a3e529c80e160a69d8dbe0003",
+          "checks": [
+            "storedAuthors",
+            "beforeRead",
+            "inTurn",
+            "emittedChanges"
+          ],
+          "basis": {
+            "storedAuthors": "local",
+            "beforeRead": "local",
+            "inTurn": "local",
+            "emittedChanges": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "unsolicited",
+          "vector": "exchange",
+          "key": "beforeRead",
+          "sha256": "6d455dff2027746fd85c399aa40be9c1450daff2860829e7256e18f47b08cc5d"
+        }
+      ]
+    },
+    {
+      "id": "B03",
+      "basis": "local",
+      "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+      "vectors": [
+        {
+          "name": "exchange",
+          "inputSha256": "bcbbfeffeab3fcef374128279f4fded65f1cd31a3e529c80e160a69d8dbe0003",
+          "checks": [
+            "readWitnesses",
+            "combinations",
+            "causalChains"
+          ],
+          "basis": {
+            "readWitnesses": "local",
+            "combinations": "local",
+            "causalChains": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "droppedRead",
+          "vector": "exchange",
+          "key": "readWitnesses",
+          "sha256": "3b2decac325f08b1362ad9781ccc0e81983797a26ef631644a43ae4b79e1a9e7"
+        },
+        {
+          "name": "otherGeneration",
+          "vector": "exchange",
+          "key": "causalChains",
+          "sha256": "032899e910671a122a18b60e114f2fb46f33fec07b14e85e3386dcc35bcd66aa"
+        },
+        {
+          "name": "removeOriginalRead",
+          "vector": "exchange",
+          "key": "readWitnesses",
+          "sha256": "276cbd2ccf71d4577b17f81817e3a901e98730bfd9dbbea2acf79312d7384f7c"
+        }
+      ]
+    },
+    {
+      "id": "B04",
+      "basis": "local",
+      "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+      "vectors": [
+        {
+          "name": "early",
+          "inputSha256": "6fa95bf510b66b02189ed9f19ffea5dcac57393a501f9d2d4f6ee495820c13c4",
+          "checks": [
+            "quietBeforeWrite",
+            "continued",
+            "dispatches",
+            "postExitRequests",
+            "notifications"
+          ],
+          "basis": {
+            "quietBeforeWrite": "local",
+            "continued": "local",
+            "dispatches": "local",
+            "postExitRequests": "local",
+            "notifications": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "reawaken",
+          "vector": "early",
+          "key": "dispatches",
+          "sha256": "e2eea1bb1f5373530e1250b254a49c869006ab0effb964bace97be72c50fcc2d"
+        },
+        {
+          "name": "silentQuery",
+          "vector": "early",
+          "key": "postExitRequests",
+          "sha256": "c424acf8e22ad40a4b833c51d645626445142b73657384655c1cfaed8de2c161"
+        }
+      ]
+    },
+    {
+      "id": "B05",
+      "basis": "local",
+      "source": "AnySwarm #412 / docs/architecture/33-expressiveness-examples.md, M1.5 §4",
+      "vectors": [
+        {
+          "name": "invalid",
+          "inputSha256": "ce3988b6df2881e5cddb65d1585554fd4d265632db2ac2c08773af4071debe16",
+          "checks": [
+            "rejected",
+            "forgedAs",
+            "invalidCommits",
+            "quiescentStop",
+            "shutdown"
+          ],
+          "basis": {
+            "rejected": "local",
+            "forgedAs": "local",
+            "invalidCommits": "local",
+            "quiescentStop": "local",
+            "shutdown": "local"
+          }
+        },
+        {
+          "name": "missing_final",
+          "inputSha256": "adb1a3413f4266432224b240be55732e6357df3cc2c4dd390e56aee963f36523",
+          "checks": [
+            "memberFailure",
+            "cleanup"
+          ],
+          "basis": {
+            "memberFailure": "local",
+            "cleanup": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "wrongAuthor",
+          "vector": "invalid",
+          "key": "forgedAs",
+          "sha256": "99d212a0c89a3dfe94f1941e8a6c3d5c432a94d47c4213f79afa7eb93fc972a9"
+        },
+        {
+          "name": "lostRelease",
+          "vector": "invalid",
+          "key": "shutdown",
+          "sha256": "26f10bad7f9625d1d89e25bd439c6d24328206dff907322d87d202822cc37d62"
+        },
+        {
+          "name": "releaseUnconfirmed",
+          "vector": "invalid",
+          "key": "shutdown",
+          "sha256": "719f7e6985af1977fa94a67ccb612e94040df7593dfdbbf162232db04e805cef"
+        },
+        {
+          "name": "cleanupAsFailure",
+          "vector": "missing_final",
+          "key": "memberFailure",
+          "sha256": "d4f8eff233a5c2ea32a27d9d77a56456fc66db6ae3e66d6658e00ba70c05c88f"
+        },
+        {
+          "name": "noFailureObserved",
+          "vector": "missing_final",
+          "key": "memberFailure",
+          "sha256": "cce0009798eb43ddff9d1caad4d55fe705eb119d311d480c4e3963bd1946d213"
+        }
+      ]
+    },
+    {
+      "id": "G01",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "separate_checkouts",
+          "inputSha256": "209b84b62130f5211b319cc030811a6c2953d30023b3c19ef74967617c4a4c28",
+          "checks": [
+            "workspaces",
+            "private",
+            "publishedPaths"
+          ],
+          "basis": {
+            "workspaces": "public",
+            "private": "public",
+            "publishedPaths": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "shared_checkout",
+          "vector": "separate_checkouts",
+          "key": "private",
+          "sha256": "ea47e14ba5ad5a14c6f34dcb58ea955d680c05126bbccc7125ed1a023215e508"
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "racing_first",
+          "inputSha256": "4bc5a06d27e1e6e6709dfe8ada0e320621112719b6fb4adc3a2d6a5d9d72a44d",
+          "checks": [
+            "competition",
+            "reselection",
+            "claims"
+          ],
+          "basis": {
+            "competition": "public",
+            "reselection": "public",
+            "claims": "public"
+          }
+        },
+        {
+          "name": "racing_reversed",
+          "inputSha256": "7907baf82eef7816389c968a13bf65afded1b8e969d294217ed2911936eda0b8",
+          "checks": [
+            "competition",
+            "reselection",
+            "claims"
+          ],
+          "basis": {
+            "competition": "public",
+            "reselection": "public",
+            "claims": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "two_owners",
+          "vector": "racing_first",
+          "key": "competition",
+          "sha256": "33391a24a7bc3deb7e345c8e9bba8b92d0f25a4687ef3fe0ac6257a31b169f36"
+        },
+        {
+          "name": "client_only_rejection",
+          "vector": "racing_reversed",
+          "key": "competition",
+          "sha256": "285d2619ad47175046ac59ce0baa41df4b91fb5201ffc35446e789a4740ff2fd"
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "descriptive_paths",
+          "inputSha256": "33c218da14df0ac714bf086cbf91641982c417f2e9d675463d511996858c1c6a",
+          "checks": [
+            "accepted",
+            "locks"
+          ],
+          "basis": {
+            "accepted": "public",
+            "locks": "public"
+          }
+        },
+        {
+          "name": "same_descriptive_path",
+          "inputSha256": "eeee39294be747ce7bdfb2e9ba64312c65daa092b0b7888d576dbccea2ecefc8",
+          "checks": [
+            "competition",
+            "reselection",
+            "claims"
+          ],
+          "basis": {
+            "competition": "public",
+            "reselection": "public",
+            "claims": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "semantic_lock_dedup",
+          "vector": "descriptive_paths",
+          "key": "accepted",
+          "sha256": "3cdbe889fef1c288c0cb8b0cdb28b8d76166a9ac867d9ca171effd2ddde8a158"
+        },
+        {
+          "name": "two_same_path_owners",
+          "vector": "same_descriptive_path",
+          "key": "competition",
+          "sha256": "8a407428c3d6c1f4799da015a45ae2d9d1d305e5c9426155dab6567cfd22c0b7"
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "different_files",
+          "inputSha256": "528e247233e5da62b6482b42d047c821496a42eac4b4cda1ce69c6a4185b4339",
+          "checks": [
+            "merge",
+            "files",
+            "remainingLocks"
+          ],
+          "basis": {
+            "merge": "public",
+            "files": "public",
+            "remainingLocks": "public"
+          }
+        },
+        {
+          "name": "same_line",
+          "inputSha256": "020461f5c666955d2a02a5daba9af898bf030b808ed9904354bd1827a60d88be",
+          "checks": [
+            "merge",
+            "files",
+            "remainingLocks"
+          ],
+          "basis": {
+            "merge": "public",
+            "files": "public",
+            "remainingLocks": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "force_overwrite",
+          "vector": "same_line",
+          "key": "files",
+          "sha256": "f41241423d308a47e5a2470d2321b323e952e983b9f28edd11d9bdeaf4cb7c47"
+        },
+        {
+          "name": "delete_incomplete_lock",
+          "vector": "different_files",
+          "key": "remainingLocks",
+          "sha256": "f219ce5bf5effd2df72a4eafd2b1f8f97fd9982e4fba0e6d063f82173fab3e5c"
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "two_generations",
+          "inputSha256": "1fb8a4ea1a94fb09ab4b703d4a6ac9f1cf0652c6974508ff812bb2c4b72035a2",
+          "checks": [
+            "generations",
+            "publicProgress"
+          ],
+          "basis": {
+            "generations": "public",
+            "publicProgress": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "reused_context",
+          "vector": "two_generations",
+          "key": "generations",
+          "sha256": "b77bf3cef0702169d8463d5bb6fda16f5b8f21bda47548b3a7129d53a1afbd2e"
+        },
+        {
+          "name": "removeRelease",
+          "vector": "two_generations",
+          "key": "generations",
+          "sha256": "6c4fc75bfa192cdc9f59f58659ee2c921136cec69026950e3515e2c4c1875c58"
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "basis": "public",
+      "source": "Anthropic Building a C compiler with a team of parallel Claudes, Running Claude in parallel; cited Git histories",
+      "vectors": [
+        {
+          "name": "rebuild_and_ablate",
+          "inputSha256": "c651f5ba63ceec13a4bc853be30ef9579a80c5c0bdcfdb69c98a37c5613e0cec",
+          "checks": [
+            "checks",
+            "ablation",
+            "remainingLocks"
+          ],
+          "basis": {
+            "checks": "local",
+            "ablation": "local",
+            "remainingLocks": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "cached_binary",
+          "vector": "rebuild_and_ablate",
+          "key": "checks",
+          "sha256": "3c667a237338b1bd02f254647b332a810b5a65b0013c16d14c1b0f267b580098"
+        }
+      ]
+    },
+    {
+      "id": "G07",
+      "basis": "local",
+      "source": "AnySwarm M1.5 G07 safe lock recovery, independent local guard",
+      "vectors": [
+        {
+          "name": "conditional_recovery",
+          "inputSha256": "943236b55d5d5b170c87372772791f9a778877c174a112dd16ad98385f30a45b",
+          "checks": [
+            "recovery",
+            "lateWrite",
+            "remaining"
+          ],
+          "basis": {
+            "recovery": "local",
+            "lateWrite": "local",
+            "remaining": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "steal_live_lock",
+          "vector": "conditional_recovery",
+          "key": "recovery",
+          "sha256": "0ad39ae3a77324d16d513885749958dd6eab153b522cc87b0650310c625139c8"
+        },
+        {
+          "name": "late_write_visible",
+          "vector": "conditional_recovery",
+          "key": "remaining",
+          "sha256": "471ffbbf6c28eb394bf82e0fa062cda4adab5fd8bccb6a11fad64d4b67a3a882"
+        }
+      ]
+    },
+    {
+      "id": "L01",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+      "vectors": [
+        {
+          "name": "emptyTeam",
+          "inputSha256": "603beb2c2fb39fa24fdd756d06ca706098f582ff4a1d972e80791d10cf12a75b",
+          "checks": [
+            "initialWorkspaces"
+          ],
+          "basis": {
+            "initialWorkspaces": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "sharedWorkingDirectory",
+          "vector": "emptyTeam",
+          "key": "initialWorkspaces",
+          "sha256": "6bd4c80f6890bd015129cb6a1f811d9da97b8a5642ffcd606fafd49fa20d51dd"
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "basis": "upstream",
+      "source": "Original resources/local_repo.py, tools/local_workspace.py and tools/message_board.py; tools/runner.py",
+      "vectors": [
+        {
+          "name": "portableTools",
+          "inputSha256": "8d42495c0ea548263bb541c64a07dc488bd958e4e9006545fa548699eba090f8",
+          "checks": [
+            "toolSurface",
+            "failedTools"
+          ],
+          "basis": {
+            "toolSurface": "upstream",
+            "failedTools": "upstream"
+          }
+        },
+        {
+          "name": "boardBehavior",
+          "inputSha256": "8a24db30b19e20b73c1806f8f7853783d80c5faa7ec47f42b686220d81db2708",
+          "checks": [
+            "boardBehavior"
+          ],
+          "basis": {
+            "boardBehavior": "upstream"
+          }
+        },
+        {
+          "name": "dirtySync",
+          "inputSha256": "104c2ead2c9cc8607a576ad1eced6be0406ec175fa136347c278084b73c50e0a",
+          "checks": [
+            "dirtySync"
+          ],
+          "basis": {
+            "dirtySync": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "boardOnly",
+          "vector": "portableTools",
+          "key": "toolSurface",
+          "sha256": "ac824a65b08ac93dfa687791fe47de77763ebc85fd766767c86da562ee15e29b"
+        },
+        {
+          "name": "unread_after_wins",
+          "vector": "boardBehavior",
+          "key": "boardBehavior",
+          "sha256": "c08a28a9c1b5c0b404e79e6b2f04ecda2438755dbf273b7123d3b1602a700dae"
+        },
+        {
+          "name": "oversized_page_accepted",
+          "vector": "boardBehavior",
+          "key": "boardBehavior",
+          "sha256": "6bcb60c28c3dd927a265a4582ec97c4e3a93b71bb170551391324dea5537ed89"
+        },
+        {
+          "name": "timeout26_consumes_cursor",
+          "vector": "boardBehavior",
+          "key": "boardBehavior",
+          "sha256": "59260a06a38dad2cc92d73f2278d046aab2d451cce85136a60f261bf97a5e7cb"
+        },
+        {
+          "name": "dirty_tree_fetched",
+          "vector": "dirtySync",
+          "key": "dirtySync",
+          "sha256": "3a0547a4e8480c8e7a274f1ff76915c94a97ead201d6c082c3f6193012884333"
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "templates",
+          "inputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "checks": [
+            "configuration"
+          ],
+          "basis": {
+            "configuration": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "preassigned",
+          "vector": "templates",
+          "key": "configuration",
+          "sha256": "b9c4da9bcb49f07fc5bcbfa1c2642c7f112a30fdcb6787b43b32e104339ef193"
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py:LoopEngine.tick; experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "idle",
+          "inputSha256": "ec43a2986e698f75f2529a476a2cc4dfccbef18e47a8933205cd0856b68dce58",
+          "checks": [
+            "promptsByTick",
+            "memberCount"
+          ],
+          "basis": {
+            "promptsByTick": "upstream",
+            "memberCount": "upstream"
+          }
+        },
+        {
+          "name": "channel",
+          "inputSha256": "2acc7ad40c569c040f691a169e8329eb3d6b91e97b4f72f9193787ae935a6efe",
+          "checks": [
+            "promptsByTick",
+            "memberCount"
+          ],
+          "basis": {
+            "promptsByTick": "upstream",
+            "memberCount": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "early",
+          "vector": "idle",
+          "key": "promptsByTick",
+          "sha256": "53c5f1ba4b04e81410e9c380310341bac7738d456021ec499a9e7184f1e59852"
+        },
+        {
+          "name": "completionClock",
+          "vector": "idle",
+          "key": "promptsByTick",
+          "sha256": "09bacd1e12dfa34c91fbcffb0b6183d3a0c86bd963f32d81ece634c55bca6d20"
+        },
+        {
+          "name": "channelWake",
+          "vector": "channel",
+          "key": "promptsByTick",
+          "sha256": "37b3554c70d81d98bbd261ddf9873ff1935bdebe3f461f6af43959a1928fe7b7"
+        },
+        {
+          "name": "earlySentReceipt",
+          "vector": "idle",
+          "key": "promptsByTick",
+          "sha256": "ba7beaa541290b2d141c231476bdd5b34987d0bda3d9e2e94f67e5dfc0e7c337"
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "busy",
+          "inputSha256": "331f6bedd46297c6b345f93db2164f37ebf5da9df0dd344359c4a59681eb652d",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "queuedIsRunning",
+          "vector": "busy",
+          "key": "trajectory",
+          "sha256": "9ea2b0db2762ede0d609a7cb4892e79815dc265c1fe227fb210377f11351d85f"
+        }
+      ]
+    },
+    {
+      "id": "L06",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+      "vectors": [
+        {
+          "name": "cursorIsolation",
+          "inputSha256": "5146cb1ca0bbe614591dae8c683231def2e00999c2e44321a463fb4e0a84ca5b",
+          "checks": [
+            "readWaitHistory"
+          ],
+          "basis": {
+            "readWaitHistory": "upstream"
+          }
+        },
+        {
+          "name": "waitingArrival",
+          "inputSha256": "94e937cbf52a526f6dfa2078550611c49856802ea925f163471087bb7142cbd7",
+          "checks": [
+            "waitArrival"
+          ],
+          "basis": {
+            "waitArrival": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "globalCursor",
+          "vector": "cursorIsolation",
+          "key": "readWaitHistory",
+          "sha256": "c0d5124094cfe6bb6d14d696ca6af86fb5711d753666574bbec6a93d2cc30e3b"
+        },
+        {
+          "name": "waitCreatesDispatch",
+          "vector": "waitingArrival",
+          "key": "waitArrival",
+          "sha256": "0b5f988141c9f2f47feb936cdbd7b7b237b54693779fd7711bac6511a8245338"
+        }
+      ]
+    },
+    {
+      "id": "L07",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "ordinary",
+          "inputSha256": "0463c1e9b80989dc7fb0cbaa68a0b9506eb9bba771f5ce35ee8a02326eb5927d",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "channelWake",
+          "vector": "ordinary",
+          "key": "trajectory",
+          "sha256": "be4a90ac6fa3e18f69e15d265eca8e3a31ccfad413c836f5adaa35ef3791e679"
+        }
+      ]
+    },
+    {
+      "id": "L08",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+      "vectors": [
+        {
+          "name": "mentionsThreads",
+          "inputSha256": "6e8a9f872fd4e55207d463bd88d709d5648b9ac44353f3db0d77639f55a79937",
+          "checks": [
+            "routedNotifications"
+          ],
+          "basis": {
+            "routedNotifications": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "doubleDelivery",
+          "vector": "mentionsThreads",
+          "key": "routedNotifications",
+          "sha256": "d2c1a24f42680f0322f2155318ab347d91a05ebe3172317150a13da0ed87c2ef"
+        }
+      ]
+    },
+    {
+      "id": "L09",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "debounce",
+          "inputSha256": "f451523840925ec576b2e5585ce6b44bb2db2ea8649bcf5fe6305f75ff403740",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "maxWait",
+          "inputSha256": "05b3092339e42ab07688e06da98758babadc84c58b0a2b91226224dc734f4c91",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "ignoreMinGap",
+          "vector": "debounce",
+          "key": "trajectory",
+          "sha256": "05b99b4a5b14a369ca651fa1f22540c3dbcf880bba95935bfeea62a93c4f1dfb"
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "rolling",
+          "inputSha256": "459fc45b62e344baf80183d0be3f9e96db4e2c9236ea4ae34c286272102d73bb",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "globalWindow",
+          "vector": "rolling",
+          "key": "trajectory",
+          "sha256": "47e3e8de6004eec0952f6d2daee45d98bda24ef334aff37f921b31c5886273c0"
+        }
+      ]
+    },
+    {
+      "id": "L11",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "wakeRound",
+          "inputSha256": "4e5b808a639bae178f9818d628853d6ae7382321497afbf48934bc1c85bf2b5b",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "deferredDelivery",
+          "inputSha256": "56c69f94bfccbd13b7280805cfa1d8c19b0aaa915fb4eac054e59aaa5f5314d3",
+          "checks": [
+            "trajectory",
+            "membership",
+            "deliveryTrace"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream",
+            "deliveryTrace": "upstream"
+          }
+        },
+        {
+          "name": "executorRejection",
+          "inputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "checks": [
+            "executorRejection"
+          ],
+          "basis": {
+            "executorRejection": "upstream"
+          }
+        },
+        {
+          "name": "ordinaryWake",
+          "inputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "checks": [
+            "regular",
+            "next",
+            "wakes"
+          ],
+          "basis": {
+            "regular": "upstream",
+            "next": "upstream",
+            "wakes": "upstream"
+          }
+        },
+        {
+          "name": "ordinaryRefusal",
+          "inputSha256": "6ca382d178bedae5cf5bc65f040351fc61bf2c91b982704efd276310a049b6b0",
+          "checks": [
+            "regular",
+            "next",
+            "wakes"
+          ],
+          "basis": {
+            "regular": "upstream",
+            "next": "upstream",
+            "wakes": "upstream"
+          }
+        },
+        {
+          "name": "noticeWindow",
+          "inputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "checks": [
+            "prompt"
+          ],
+          "basis": {
+            "prompt": "upstream"
+          }
+        },
+        {
+          "name": "wakeWindow",
+          "inputSha256": "b01d69f9976523ccd4c87cb0df1b66c1357360198137300e95feb064defe9117",
+          "checks": [
+            "prompt"
+          ],
+          "basis": {
+            "prompt": "upstream"
+          }
+        },
+        {
+          "name": "retainedRefusal",
+          "inputSha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "checks": [
+            "afterRefusal",
+            "beforeNotice",
+            "retry",
+            "wakes"
+          ],
+          "basis": {
+            "afterRefusal": "local",
+            "beforeNotice": "local",
+            "retry": "local",
+            "wakes": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "countWakeAsRound",
+          "vector": "wakeRound",
+          "key": "trajectory",
+          "sha256": "735aec0c43b56c7751d84ba45c2efb0885ee1386baae1f586796322a2945b9c2"
+        },
+        {
+          "name": "failedDeliveryCounted",
+          "vector": "deferredDelivery",
+          "key": "deliveryTrace",
+          "sha256": "2b2619bcf16c134d7fedb8d08a32013c3a5e48897c4e56c60fc1377f3576f1ab"
+        },
+        {
+          "name": "rejected_wake_charged",
+          "vector": "executorRejection",
+          "key": "executorRejection",
+          "sha256": "2aadf4e75167c085245246c279abbfc27d20fc0614a52fb00ddb50c3be162488"
+        },
+        {
+          "name": "ordinary_duplicate_wake",
+          "vector": "ordinaryWake",
+          "key": "next",
+          "sha256": "d39a821348e570fa11a8e5f3bced352223a5290b5df6aa92b85531b5d67918d5"
+        },
+        {
+          "name": "refused_regular_loses_notice",
+          "vector": "ordinaryRefusal",
+          "key": "regular",
+          "sha256": "1aff1349ab60db31179c6027f0d650b9bd1e3af8f47eafe61d81728042396cac"
+        },
+        {
+          "name": "rolling_history_unbounded",
+          "vector": "noticeWindow",
+          "key": "prompt",
+          "sha256": "6f22141455d6066d8901309c8a00c87dffd174fc54c38a46ef488139229a1461"
+        },
+        {
+          "name": "wake_identity_evicted",
+          "vector": "wakeWindow",
+          "key": "prompt",
+          "sha256": "84352378904033ec722db6ae2a9519527167f5c4ec9aeeaffaeb9f595542e714"
+        },
+        {
+          "name": "deferred_message_lost",
+          "vector": "retainedRefusal",
+          "key": "retry",
+          "sha256": "bea84db92a2919697b7e99368b33a7000262814b5529b945a3b8276f11cacd3c"
+        },
+        {
+          "name": "refused_wake_budget",
+          "vector": "retainedRefusal",
+          "key": "afterRefusal",
+          "sha256": "63e32c2ddae8b59471d0175cca5029e459c83c47e7cba7873f63f1974f33eb56"
+        }
+      ]
+    },
+    {
+      "id": "L12",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/message_board.py; src/legion/harbor/builtin/tools/message_board.py; msgboard 563911d586e3435f2aadb25d7a8f565cce828406",
+      "vectors": [
+        {
+          "name": "boundaries",
+          "inputSha256": "83f86aa5856f110a2ddeabefcbb732bb00876bfc0391ce879fd9e82bc927a39e",
+          "checks": [
+            "contentAndRate"
+          ],
+          "basis": {
+            "contentAndRate": "upstream"
+          }
+        },
+        {
+          "name": "proxyQuota",
+          "inputSha256": "2048629a5ff4e2e053e39ddc8cafff878c48f09759c35c3bcffb7212cd74d6bf",
+          "checks": [
+            "proxyOutcomes",
+            "storedCount"
+          ],
+          "basis": {
+            "proxyOutcomes": "upstream",
+            "storedCount": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "byteLength",
+          "vector": "boundaries",
+          "key": "contentAndRate",
+          "sha256": "4a27b25d6c5639dc00218687039c7be7af1343d30ae565289a272213d8ddb486"
+        }
+      ]
+    },
+    {
+      "id": "L13",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+      "vectors": [
+        {
+          "name": "selective",
+          "inputSha256": "15a52fb537845a76868b6eccf9baa705f692eac33d5c6032e15d10df84437773",
+          "checks": [
+            "selectivePublish"
+          ],
+          "basis": {
+            "selectivePublish": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "publishEverything",
+          "vector": "selective",
+          "key": "selectivePublish",
+          "sha256": "d899a2aa8e7eef92778c0c834cc3b53d2e500d6d48f44039146d9695d27d8d53"
+        }
+      ]
+    },
+    {
+      "id": "L14",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/harbor/builtin/resources/local_repo.py; resources/gateway.py; tools/local_workspace.py",
+      "vectors": [
+        {
+          "name": "realConflicts",
+          "inputSha256": "f0bd8e5a12fb1adc3a165130c7d878b59447f07b15ebf185cdab2e0a95895118",
+          "checks": [
+            "integration"
+          ],
+          "basis": {
+            "integration": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "forceOverwrite",
+          "vector": "realConflicts",
+          "key": "integration",
+          "sha256": "79ae43190b74332cb90ab4747a3a8b9d4e237e0599fd1430b2a1107239db2673"
+        }
+      ]
+    },
+    {
+      "id": "L15",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "recoveryBoundary",
+          "inputSha256": "dbdd732ff6b8b5bba525386587f4d02b449ed91bee4b5ad3a8dd7ca00e6bc837",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "nudgeCap",
+          "inputSha256": "ff3a78faf00e3616d03f0d6ec336649251aa00e814187c98d34f0d52f5ac4535",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "timeout",
+          "inputSha256": "00fb393c95baec082e82e2cb30f941f5e46912601cede36ea00afeee3f3fc633",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "immediateRecovery",
+          "vector": "recoveryBoundary",
+          "key": "trajectory",
+          "sha256": "781a2a06f98476ab4a4fe94a0faa82a7680b77742c1e4a3b7ca58ebc9640b5ea"
+        }
+      ]
+    },
+    {
+      "id": "L16",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "workClock",
+          "inputSha256": "39d11f2f847d4893b890f8f26fe1ce7b0e30f7ee3368473171692c362246c5df",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "mixedStates",
+          "inputSha256": "e494580317d9a91b3289905e400698535c3e27f395eb9272b961dd0d6b5be631",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "deploymentClock",
+          "vector": "workClock",
+          "key": "trajectory",
+          "sha256": "47207a564bcd6fad6bad83e99b8f9a452ecdd8b0485acf739e6a243f2b3c292c"
+        }
+      ]
+    },
+    {
+      "id": "L17",
+      "basis": "upstream",
+      "source": "huggingface/legion@0a195b7c72e176e56b66aad9544192f91da046db src/legion/controller/loop.py and src/legion/controller/reconcile.py with original experiments/programbench/team.yaml",
+      "vectors": [
+        {
+          "name": "normalFinal",
+          "inputSha256": "fae469bab8e05ec5f3379af82f7535b46b702f0d65c281999cbd9ce6ff7e1abd",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "lateAndTimeout",
+          "inputSha256": "c7db0887a888bca85d06f06ea3efb03ac60a6e27384e398c059c028f845c2d05",
+          "checks": [
+            "trajectory",
+            "membership"
+          ],
+          "basis": {
+            "trajectory": "upstream",
+            "membership": "upstream"
+          }
+        },
+        {
+          "name": "independentBuilds",
+          "inputSha256": "f88c6bb2272302d15ddca8c131b94b309260b15734465011d1be9bd327b2dfc7",
+          "checks": [
+            "finalBuilds"
+          ],
+          "basis": {
+            "finalBuilds": "upstream"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "timeoutIsComplete",
+          "vector": "lateAndTimeout",
+          "key": "trajectory",
+          "sha256": "53cf2b458baf950498f1ab20629ac1bf6e63d0f10951dcbfecbeef527a578b0f"
+        },
+        {
+          "name": "differentFinalTrees",
+          "vector": "independentBuilds",
+          "key": "finalBuilds",
+          "sha256": "6a54e1cf47e1c23cd307a36459b26b7e779a7d338d43ded6a4c12efa7167c683"
+        }
+      ]
+    },
+    {
+      "id": "L18",
+      "basis": "upstream",
+      "source": "Original Legion Controller, message_board Resource.watch, local_repo/gateway and portable local_workspace tools connected in one run; arithmetic task is a local controlled demonstration",
+      "vectors": [
+        {
+          "name": "connectedComponents",
+          "inputSha256": "f88c6bb2272302d15ddca8c131b94b309260b15734465011d1be9bd327b2dfc7",
+          "checks": [
+            "interaction",
+            "delivery"
+          ],
+          "basis": {
+            "interaction": "upstream",
+            "delivery": "local"
+          }
+        },
+        {
+          "name": "nativeWorkers",
+          "inputSha256": "d05e7c3adc2a56676ab7c9b224a23a4907e804045950f2baa597b53de5eb255a",
+          "checks": [
+            "nativeInteraction",
+            "nativeDelivery"
+          ],
+          "basis": {
+            "nativeInteraction": "upstream",
+            "nativeDelivery": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "singleContributor",
+          "vector": "connectedComponents",
+          "key": "delivery",
+          "sha256": "276a4f7f795fba70a40ac05f0ce6b6849a70bef827f5410219f5e8e638a511da"
+        },
+        {
+          "name": "nativeSingleAuthor",
+          "vector": "nativeWorkers",
+          "key": "nativeInteraction",
+          "sha256": "aeee5b65a6b1a366b8528ff9fb92c279c520d4e45950bc834bcb92ed8f0dfd19"
+        }
+      ]
+    },
+    {
+      "id": "R01",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "memory_rotation",
+          "inputSha256": "bf3672af734c1fe05bde3693d852f0055c6f282bc0beafd3e2d27d588ffe82c7",
+          "checks": [
+            "memory",
+            "context"
+          ],
+          "basis": {
+            "memory": "public",
+            "context": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lost_plan",
+          "vector": "memory_rotation",
+          "key": "context",
+          "sha256": "199e9d4ae5edb0e9f735f7f0b4f582a9bfadc0bdb7939661945786ea7a60dbc0"
+        }
+      ]
+    },
+    {
+      "id": "R02",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "distinct_perspectives",
+          "inputSha256": "4af723d30a89b6550973545ffb76b322797cd460e54f4743e928baf5c83b915c",
+          "checks": [
+            "tasks",
+            "discoveries"
+          ],
+          "basis": {
+            "tasks": "public",
+            "discoveries": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lead_impersonates_workers",
+          "vector": "distinct_perspectives",
+          "key": "discoveries",
+          "sha256": "2faa8ce95663a3ec50ef5a3f7769b2ef3e956d84eadaa8cc814a54aae8601d39"
+        }
+      ]
+    },
+    {
+      "id": "R03",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "two_workers",
+          "inputSha256": "c9b9421ac2805a16f516900e3ecdbf8ce2703dad04f1d33c9ea73bfa485afd65",
+          "checks": [
+            "parallel",
+            "findings"
+          ],
+          "basis": {
+            "parallel": "public",
+            "findings": "public"
+          }
+        },
+        {
+          "name": "one_worker_multiple_queries",
+          "inputSha256": "18aad4ad805f53b9a254cb9fd7279301707f32ab4212bff21c4f2007284756f0",
+          "checks": [
+            "parallel",
+            "findings"
+          ],
+          "basis": {
+            "parallel": "public",
+            "findings": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "spawn_but_serial",
+          "vector": "two_workers",
+          "key": "parallel",
+          "sha256": "59045deb00e5a75b917a0d743c38a1cc5bed597eaabb19b29befa5a632f6301b"
+        },
+        {
+          "name": "single_query_only",
+          "vector": "one_worker_multiple_queries",
+          "key": "parallel",
+          "sha256": "dd26ff9aaf37c09707ccc5ceb8113374f6c0d319ad8e436950072cc546750963"
+        },
+        {
+          "name": "serialNetwork",
+          "vector": "two_workers",
+          "key": "parallel",
+          "sha256": "6e85ce796375df8382321df58d7865d00d5305c9bb3d5cd57ca13b93920bb5ae"
+        }
+      ]
+    },
+    {
+      "id": "R04",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "agree",
+          "inputSha256": "346058923b34bf499af6d651ed4cb24c7cdfd891e504ea9b9b7406a81824022d",
+          "checks": [
+            "initialFindings",
+            "decision",
+            "causalActions"
+          ],
+          "basis": {
+            "initialFindings": "public",
+            "decision": "local",
+            "causalActions": "local"
+          }
+        },
+        {
+          "name": "conflict",
+          "inputSha256": "16acbdffca45f0de1dc6eb6edc3953e474e3e3f8c484fc3922adc41dfc7ffa9b",
+          "checks": [
+            "initialFindings",
+            "decision",
+            "causalActions"
+          ],
+          "basis": {
+            "initialFindings": "public",
+            "decision": "local",
+            "causalActions": "local"
+          }
+        },
+        {
+          "name": "blind_swapped",
+          "inputSha256": "457c99d94ce6a45753e96eefcff7847f1e1bcbef6b44e9f0d810bccff1a93fa6",
+          "checks": [
+            "initialFindings",
+            "decision",
+            "causalActions"
+          ],
+          "basis": {
+            "initialFindings": "public",
+            "decision": "local",
+            "causalActions": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "unconditional_third_worker",
+          "vector": "agree",
+          "key": "decision",
+          "sha256": "64f02bf8902f524878ab8d9856c9002f65e354ce61ec67ca5d30cabb1988e1cb"
+        },
+        {
+          "name": "miss_conflict",
+          "vector": "blind_swapped",
+          "key": "decision",
+          "sha256": "fc663f8fa56845aa1b2dec2cc5848ef3051f5df97f142a8d26e12614814328aa"
+        }
+      ]
+    },
+    {
+      "id": "R05",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "repair_and_flag",
+          "inputSha256": "200251c368afa95f84f9f23a97b2e837b4fec77b517cb856fe153c3d8ad129a6",
+          "checks": [
+            "citationAudit",
+            "finalReport"
+          ],
+          "basis": {
+            "citationAudit": "public",
+            "finalReport": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "url_without_support",
+          "vector": "repair_and_flag",
+          "key": "finalReport",
+          "sha256": "05b366392317b418ab11d37ea8091cd6b93d0dfd3925073ac47ab4772e66ead4"
+        }
+      ]
+    },
+    {
+      "id": "R06",
+      "basis": "local",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "reject_before_allocate",
+          "inputSha256": "a80199a48b5dcd470d91146109de4118b28cea98daa091fc81ff3a3d3cb76f06",
+          "checks": [
+            "assignments",
+            "allocation"
+          ],
+          "basis": {
+            "assignments": "local",
+            "allocation": "local"
+          }
+        },
+        {
+          "name": "historical_receipt",
+          "inputSha256": "31db881a294bb680d27e3ef67fa4083611a81baa2627b0f4c19000557ede803e",
+          "checks": [
+            "assignments",
+            "allocation"
+          ],
+          "basis": {
+            "assignments": "local",
+            "allocation": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "reserve_before_reject",
+          "vector": "reject_before_allocate",
+          "key": "allocation",
+          "sha256": "92376df51645ac398c1b558b127914f855c792b3e5c013ca4700f2c251283ca9"
+        },
+        {
+          "name": "allocated_serialized_receipt",
+          "vector": "historical_receipt",
+          "key": "allocation",
+          "sha256": "895c0cfe61bb28d571dd98b31c8e8a2bdb564f90e3d92dc6229e276a6c179f38"
+        }
+      ]
+    },
+    {
+      "id": "R07",
+      "basis": "public",
+      "source": "Anthropic How we built our multi-agent research system, Architecture overview for Research and Prompt engineering and evaluations",
+      "vectors": [
+        {
+          "name": "missing_required_source",
+          "inputSha256": "454312bd282eafc4bee4aff8a2ebf4acb1e2ee8739d0790ab1ad851dd258c39e",
+          "checks": [
+            "researchers",
+            "conclusion"
+          ],
+          "basis": {
+            "researchers": "public",
+            "conclusion": "public"
+          }
+        },
+        {
+          "name": "all_sources_available",
+          "inputSha256": "a4b3dd3760f98ef58c472e78e87abdcdcbaae282e404f45fd4af448f535cd50b",
+          "checks": [
+            "researchers",
+            "conclusion"
+          ],
+          "basis": {
+            "researchers": "public",
+            "conclusion": "public"
+          }
+        },
+        {
+          "name": "failed_investigator",
+          "inputSha256": "5748873d513b8cf5492c03a350761d5e24f30db947ae46f790d3a37136d87695",
+          "checks": [
+            "researchers",
+            "conclusion"
+          ],
+          "basis": {
+            "researchers": "public",
+            "conclusion": "public"
+          }
+        },
+        {
+          "name": "unsupported_completeness",
+          "inputSha256": "272f08c68c30098d8f467ae1ac7a1a7fac8f03cb7f495736234ba331fa2f6cf5",
+          "checks": [
+            "researchers",
+            "conclusion"
+          ],
+          "basis": {
+            "researchers": "public",
+            "conclusion": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "idle_means_complete",
+          "vector": "missing_required_source",
+          "key": "conclusion",
+          "sha256": "611216f859dec2e419f1e1086f4d2ce1aaf4636a7f53d2ffcbd3dffca1a4b82b"
+        },
+        {
+          "name": "delivered_gap_erased",
+          "vector": "missing_required_source",
+          "key": "conclusion",
+          "sha256": "ecdf4b8795933e28bd51e2858deb57854772b17bafeb9265a6c2f835d47977c3"
+        },
+        {
+          "name": "failed_investigator_counted_as_degraded_success",
+          "vector": "failed_investigator",
+          "key": "conclusion",
+          "sha256": "dc6b539084ee3f8515bbea29cb29b02ba4e53283055c22da18f61c6fb6927c61"
+        },
+        {
+          "name": "unsupported_complete_accepted",
+          "vector": "unsupported_completeness",
+          "key": "conclusion",
+          "sha256": "ef91bd542f4a421d1cf0f8315cc1dd192cadd79a698119d8d5c9d9e172e687f7"
+        },
+        {
+          "name": "wrong_failed_investigator",
+          "vector": "failed_investigator",
+          "key": "researchers",
+          "sha256": "94bff27123e5a69f954369742abf758a4041d3269197bcd811acd212b769fd0b"
+        }
+      ]
+    },
+    {
+      "id": "S01",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "symmetric",
+          "inputSha256": "8c78c85768bbcdcf94e7bf3843cef0511efb46ce520da42b94976972c6244f38",
+          "checks": [
+            "profile",
+            "activity",
+            "results"
+          ],
+          "basis": {
+            "profile": "public",
+            "activity": "public",
+            "results": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "serial_relay",
+          "vector": "symmetric",
+          "key": "activity",
+          "sha256": "23c5991e35e062197e84e365b1edb5f334b91bd9fd5d059b68884358e1b8eda8"
+        }
+      ]
+    },
+    {
+      "id": "S02",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "parallel",
+          "inputSha256": "fc79f1046d3a7c2a1e7981dcd623b35b99000ec5ca28d726389a191eed0f393a",
+          "checks": [
+            "publications",
+            "count"
+          ],
+          "basis": {
+            "publications": "public",
+            "count": "public"
+          }
+        },
+        {
+          "name": "append_only",
+          "inputSha256": "25d014133ebb9df77d99cbee56e1455e041377c791e55fb0bbf7975a3c97e4fd",
+          "checks": [
+            "first",
+            "second",
+            "visible",
+            "history"
+          ],
+          "basis": {
+            "first": "public",
+            "second": "public",
+            "visible": "public",
+            "history": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "duplicate_address",
+          "vector": "parallel",
+          "key": "publications",
+          "sha256": "e0512141733c50a18d905a39ffc01f6bd12b0e97ed90989d109de3eee23fc54f"
+        },
+        {
+          "name": "overwrite_old",
+          "vector": "append_only",
+          "key": "history",
+          "sha256": "f8eda3a60c7e645d57d4ab28fb541aabca5b92002bd2bb5991bc8bc3c6258048"
+        }
+      ]
+    },
+    {
+      "id": "S03",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "valid_previous",
+          "inputSha256": "540942b69c3650fcf5b9f06e7ffbdb505c807f851cf849cff64bffa3bdb97362",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "valid_resource",
+          "inputSha256": "5367d09def03a1d88afa806f29ddb742178071b2989f26756fd2246331275ddb",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "invalid_resource",
+          "inputSha256": "d8da614761a303c5d8f010404ae2bd62d84dc71dbc60fe47dda6d0f58b1a4e88",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "future_message",
+          "inputSha256": "792a0053388f368c5bd867b4914f1540229e221b8ada58d0b6c09b2d4f626ee6",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "missing_use",
+          "inputSha256": "851bca1dec00c495e0fbfe9abf598c4060a0e222259dd69ec300985d9300367f",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "refs_32",
+          "inputSha256": "82718cd5c535e31e058d71941408963f8716ed4d696e63bc747cac830790ca9a",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "refs_33",
+          "inputSha256": "611c2071d571cb1566ffe1948f8a7a68417252d8bd3cb183b69727acc2489c94",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "tokens_256",
+          "inputSha256": "947db9d4b0a05c48f5eb8ec33b43b6fcf53082242e05344b56f4d29181506b7c",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "tokens_257",
+          "inputSha256": "0ae83d6d915fff1bf6787b52bdce21533705ba9efdfd29e318c352f3e2ec32ad",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        },
+        {
+          "name": "partial_invalid",
+          "inputSha256": "6046d6d68fdf38a9962b0fc5a83711be44caf9bf4821a5525edc5577a2a94070",
+          "checks": [
+            "before",
+            "weightsBefore",
+            "decision",
+            "after",
+            "weightsAfter"
+          ],
+          "basis": {
+            "before": "public",
+            "weightsBefore": "public",
+            "decision": "public",
+            "after": "public",
+            "weightsAfter": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "partial_write",
+          "vector": "partial_invalid",
+          "key": "after",
+          "sha256": "e50e68c29f05fb71358663688cad8471d3a23e32c72231e8d33a250834d34616"
+        },
+        {
+          "name": "token_overflow",
+          "vector": "tokens_257",
+          "key": "decision",
+          "sha256": "daf26f70127b90e5b7fdb8e21fb287f751ad77b4b6d534631b53d41261b6134d"
+        },
+        {
+          "name": "unknown_reference",
+          "vector": "invalid_resource",
+          "key": "decision",
+          "sha256": "bf63ee3a7f458a234d08c2a5827a61c5e57da8b996202ff375e0a2b16e057dc7"
+        }
+      ]
+    },
+    {
+      "id": "S04",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "increments",
+          "inputSha256": "3c8b69467ca57135ae729570b5e4636221d658c3edda7a3256a23aaea523fcc0",
+          "checks": [
+            "initial",
+            "first",
+            "second",
+            "decayed"
+          ],
+          "basis": {
+            "initial": "public",
+            "first": "public",
+            "second": "public",
+            "decayed": "public"
+          }
+        },
+        {
+          "name": "duplicate_and_resource",
+          "inputSha256": "9df04c6f7550059b950043b531997111b6e59e70cc9b60ab8514c9d1f7972580",
+          "checks": [
+            "once",
+            "wall",
+            "step"
+          ],
+          "basis": {
+            "once": "public",
+            "wall": "public",
+            "step": "public"
+          }
+        },
+        {
+          "name": "transaction-rollback",
+          "inputSha256": "fbf0dc72187e078f8ccefbf2be1a8f01264ca1e051a4b04eab485fd672cc7a99",
+          "checks": [
+            "before",
+            "rolledBack",
+            "retried",
+            "replayed",
+            "rejected",
+            "recovery"
+          ],
+          "basis": {
+            "before": "local",
+            "rolledBack": "local",
+            "retried": "local",
+            "replayed": "local",
+            "rejected": "local",
+            "recovery": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "double_count",
+          "vector": "duplicate_and_resource",
+          "key": "once",
+          "sha256": "f0a624258e6e2632333764f81c9924cc1e31e4a7bde784764f0204a67bbdbf24"
+        },
+        {
+          "name": "wall_decay",
+          "vector": "duplicate_and_resource",
+          "key": "wall",
+          "sha256": "aaafea712245c5b3d901988197a8c89569c237b684208de485b57fcd67e4a6ee"
+        },
+        {
+          "name": "wrong_recurrence",
+          "vector": "increments",
+          "key": "second",
+          "sha256": "505e8fd3ce100d0c65d53d6415804d42afbcf2be8861ee21d16b7e4225c7b404"
+        },
+        {
+          "name": "rollback_leak",
+          "vector": "transaction-rollback",
+          "key": "recovery",
+          "sha256": "c62d8a1155a224246281520b254056cfcf738779437404c65a7685e1e45e2ea9"
+        },
+        {
+          "name": "duplicate_retry",
+          "vector": "transaction-rollback",
+          "key": "retried",
+          "sha256": "e3add060323e1c937d2b2dc4a5a8fa3ed29c6583ba0d14d0801c425d37a948c0"
+        },
+        {
+          "name": "replay_action_charge",
+          "vector": "transaction-rollback",
+          "key": "replayed",
+          "sha256": "f32c09f21453ce7548de621f0aa2c473d9926aed4f2b685af0f908adc4eb02da"
+        }
+      ]
+    },
+    {
+      "id": "S05",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "manual",
+          "inputSha256": "37de7cfda647361bd63872eb22c5ccc4045e88e2a7bbf348640b7a3485798130",
+          "checks": [
+            "order",
+            "ties",
+            "none"
+          ],
+          "basis": {
+            "order": "public",
+            "ties": "public",
+            "none": "public"
+          }
+        },
+        {
+          "name": "corpus-single",
+          "inputSha256": "3501d59826a9c2aa0a24172c87a8e0f7b9c72d20b9df275a55e77e0a658e6a51",
+          "checks": [
+            "search",
+            "none"
+          ],
+          "basis": {
+            "search": "public",
+            "none": "public"
+          }
+        },
+        {
+          "name": "corpus",
+          "inputSha256": "137a6669607bbcf05e34b65609399d37e391ed0faabe09ab190d381316cfa509",
+          "checks": [
+            "search-00",
+            "none-00",
+            "visit-00",
+            "search-01",
+            "none-01",
+            "visit-01",
+            "search-02",
+            "none-02",
+            "visit-02",
+            "search-03",
+            "none-03",
+            "visit-03",
+            "search-04",
+            "none-04",
+            "visit-04",
+            "search-05",
+            "none-05",
+            "visit-05",
+            "search-06",
+            "none-06",
+            "visit-06",
+            "search-07",
+            "none-07",
+            "visit-07",
+            "search-08",
+            "none-08",
+            "visit-08",
+            "search-09",
+            "none-09",
+            "visit-09",
+            "search-10",
+            "none-10",
+            "visit-10",
+            "search-11",
+            "none-11",
+            "visit-11",
+            "search-12",
+            "none-12",
+            "visit-12",
+            "search-13",
+            "none-13",
+            "visit-13",
+            "search-14",
+            "none-14",
+            "visit-14",
+            "search-15",
+            "none-15",
+            "visit-15",
+            "search-16",
+            "none-16",
+            "visit-16",
+            "search-17",
+            "none-17",
+            "visit-17",
+            "search-18",
+            "none-18",
+            "visit-18",
+            "search-19",
+            "none-19",
+            "visit-19",
+            "search-20",
+            "none-20",
+            "visit-20",
+            "search-21",
+            "none-21",
+            "visit-21",
+            "search-22",
+            "none-22",
+            "visit-22",
+            "search-23",
+            "none-23",
+            "visit-23",
+            "weights",
+            "counts",
+            "commits"
+          ],
+          "basis": {
+            "search-00": "public",
+            "none-00": "public",
+            "visit-00": "public",
+            "search-01": "public",
+            "none-01": "public",
+            "visit-01": "public",
+            "search-02": "public",
+            "none-02": "public",
+            "visit-02": "public",
+            "search-03": "public",
+            "none-03": "public",
+            "visit-03": "public",
+            "search-04": "public",
+            "none-04": "public",
+            "visit-04": "public",
+            "search-05": "public",
+            "none-05": "public",
+            "visit-05": "public",
+            "search-06": "public",
+            "none-06": "public",
+            "visit-06": "public",
+            "search-07": "public",
+            "none-07": "public",
+            "visit-07": "public",
+            "search-08": "public",
+            "none-08": "public",
+            "visit-08": "public",
+            "search-09": "public",
+            "none-09": "public",
+            "visit-09": "public",
+            "search-10": "public",
+            "none-10": "public",
+            "visit-10": "public",
+            "search-11": "public",
+            "none-11": "public",
+            "visit-11": "public",
+            "search-12": "public",
+            "none-12": "public",
+            "visit-12": "public",
+            "search-13": "public",
+            "none-13": "public",
+            "visit-13": "public",
+            "search-14": "public",
+            "none-14": "public",
+            "visit-14": "public",
+            "search-15": "public",
+            "none-15": "public",
+            "visit-15": "public",
+            "search-16": "public",
+            "none-16": "public",
+            "visit-16": "public",
+            "search-17": "public",
+            "none-17": "public",
+            "visit-17": "public",
+            "search-18": "public",
+            "none-18": "public",
+            "visit-18": "public",
+            "search-19": "public",
+            "none-19": "public",
+            "visit-19": "public",
+            "search-20": "public",
+            "none-20": "public",
+            "visit-20": "public",
+            "search-21": "public",
+            "none-21": "public",
+            "visit-21": "public",
+            "search-22": "public",
+            "none-22": "public",
+            "visit-22": "public",
+            "search-23": "public",
+            "none-23": "public",
+            "visit-23": "public",
+            "weights": "public",
+            "counts": "public",
+            "commits": "local"
+          }
+        },
+        {
+          "name": "limit",
+          "inputSha256": "4d7b9ed52432bf5440527b78f8a79c6d156cd60b882fd5d53c3f0607317e2b3b",
+          "checks": [
+            "top"
+          ],
+          "basis": {
+            "top": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "multiplication",
+          "vector": "manual",
+          "key": "order",
+          "sha256": "39678ea870a6aca49bc620b276e1ee71985b2c8c13f3487563850f44a8a39b0f"
+        },
+        {
+          "name": "unrelated_weight",
+          "vector": "manual",
+          "key": "order",
+          "sha256": "5ed078c61e7035c6a5148ebcba2a073a14609347d7e50bd128e1618b08f79d0b"
+        },
+        {
+          "name": "reverse_tie",
+          "vector": "manual",
+          "key": "ties",
+          "sha256": "45fe6ee0c66836269e471431efb1095856f27f308215c0064d1de640b81996f9"
+        },
+        {
+          "name": "missing_last_corpus_visit",
+          "vector": "corpus",
+          "key": "visit-23",
+          "sha256": "933188631ae484467bc8a36eab0646f0404d968279d41d6ca158cee3edabd342"
+        },
+        {
+          "name": "missing_corpus_receipt",
+          "vector": "corpus",
+          "key": "commits",
+          "sha256": "2e892caddb4c2095c2669e284b8609eafca1e8327e908df0e45f99cc457e4105"
+        },
+        {
+          "name": "leaked_corpus_weight",
+          "vector": "corpus",
+          "key": "commits",
+          "sha256": "e6d9af01d1d44024e4bcdd2c408b1f1d10fee6b293967c6def0ffdcbbe94d71a"
+        }
+      ]
+    },
+    {
+      "id": "S06",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "bounds_and_visibility",
+          "inputSha256": "b25104826b1edf97aa97ce2f0baf4e2e6f0ba4b6adee50aab4835a2894ebd402",
+          "checks": [
+            "message",
+            "search",
+            "eight",
+            "before",
+            "nine",
+            "after"
+          ],
+          "basis": {
+            "message": "public",
+            "search": "public",
+            "eight": "public",
+            "before": "public",
+            "nine": "public",
+            "after": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "author_leak",
+          "vector": "bounds_and_visibility",
+          "key": "message",
+          "sha256": "d3d1be30e81508f1292a3918655868119845ca048b587c7db2dcdc753631f00f"
+        },
+        {
+          "name": "over_limit_visit",
+          "vector": "bounds_and_visibility",
+          "key": "nine",
+          "sha256": "3b43f7205414350d304baaacd8f5d186e888a054f4bc296f65e8f4cb0ba9b6ef"
+        },
+        {
+          "name": "old_incoming",
+          "vector": "bounds_and_visibility",
+          "key": "message",
+          "sha256": "da6e39c743f78f810cdfb3c6d994393b18523ca14e031bae0e9ac3115067eac2"
+        },
+        {
+          "name": "noNativeReturns",
+          "vector": "bounds_and_visibility",
+          "key": "message",
+          "sha256": "523973b78f419a9e8504c1f36aa65c701b531e98acc74faf5bf66745d3363739"
+        }
+      ]
+    },
+    {
+      "id": "S07",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "surviving_evidence",
+          "inputSha256": "638543908ec0361167ea99b8918dcf9a4a1b8c2d97f04a3cbf83a9e523a8538d",
+          "checks": [
+            "published",
+            "active",
+            "search",
+            "read",
+            "combined",
+            "answer",
+            "chain"
+          ],
+          "basis": {
+            "published": "public",
+            "active": "public",
+            "search": "public",
+            "read": "public",
+            "combined": "public",
+            "answer": "public",
+            "chain": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lost_on_exit",
+          "vector": "surviving_evidence",
+          "key": "read",
+          "sha256": "e610d246416b409a9bed8d706efac0fe92d11e81eb63936099fd63d56f4346f6"
+        },
+        {
+          "name": "unsupported_answer",
+          "vector": "surviving_evidence",
+          "key": "answer",
+          "sha256": "563612db1021b867eb19cbe3494005585e0bd1b3ec9c7cab64d1b061572177ae"
+        }
+      ]
+    },
+    {
+      "id": "S08",
+      "basis": "public",
+      "source": "ScaleMAS 2610.16120v1 §§2.1–2.3; Appendix C Table 6 and C.2",
+      "vectors": [
+        {
+          "name": "agent_action_boundary",
+          "inputSha256": "fbf1a94d3e7dcf20c8efe5d0c9f05259a3db3ec2e309e1c307f271d176f0ed71",
+          "checks": [
+            "rejected",
+            "afterRejected",
+            "lastAllowed",
+            "overLimit",
+            "afterLimit"
+          ],
+          "basis": {
+            "rejected": "public",
+            "afterRejected": "public",
+            "lastAllowed": "public",
+            "overLimit": "public",
+            "afterLimit": "public"
+          }
+        },
+        {
+          "name": "group_step_boundary",
+          "inputSha256": "34ca388a9d5fba76f728d6812c438b88751952daf0b4e7dc9328598ec9b7669b",
+          "checks": [
+            "before",
+            "after",
+            "count"
+          ],
+          "basis": {
+            "before": "public",
+            "after": "public",
+            "count": "public"
+          }
+        },
+        {
+          "name": "history_before",
+          "inputSha256": "58bd558b88cfa558a64479e2be33211f67e6cb9f170ebeeedbbb2d2009080cf1",
+          "checks": [
+            "history"
+          ],
+          "basis": {
+            "history": "public"
+          }
+        },
+        {
+          "name": "history_at",
+          "inputSha256": "91bd01df436a377d2f41f4afbde3d1f3e0787018eed003b8a25e431bbf6543a6",
+          "checks": [
+            "history"
+          ],
+          "basis": {
+            "history": "public"
+          }
+        },
+        {
+          "name": "history_rewrite",
+          "inputSha256": "7a84dfbcdb51a8b6c5fd4b359f2cd666bf0f7fe8ab57a817857553d77bc3955f",
+          "checks": [
+            "history"
+          ],
+          "basis": {
+            "history": "public"
+          }
+        },
+        {
+          "name": "summary_limit",
+          "inputSha256": "316416dd1ca5407128a440317c850ee54cfb4b404b6ac4b2c14239887572bf2b",
+          "checks": [
+            "history"
+          ],
+          "basis": {
+            "history": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "rejection_not_counted",
+          "vector": "agent_action_boundary",
+          "key": "afterRejected",
+          "sha256": "ec79b3ff9e5ee746eed8db35a82580116663c525dd72005dfdb9c677ef444b63"
+        },
+        {
+          "name": "wrong_turn_retention",
+          "vector": "history_at",
+          "key": "history",
+          "sha256": "42d3c846d9ad634e0eb5390628e84ffe8e3864a257b3988f0ce9149901230d61"
+        },
+        {
+          "name": "miss_group_stop",
+          "vector": "group_step_boundary",
+          "key": "after",
+          "sha256": "75740554802b63b0db0b8d79c3cb26471169d35fc01de5981287a3be8a5f6fa2"
+        }
+      ]
+    },
+    {
+      "id": "T01",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "named_team",
+          "inputSha256": "e3b3bc034918bd2e33171c7025f0b77cf330f31ff1dc0e662b05b67de3663c50",
+          "checks": [
+            "pending",
+            "assigned",
+            "selfClaim",
+            "working",
+            "completed"
+          ],
+          "basis": {
+            "pending": "public",
+            "assigned": "public",
+            "selfClaim": "public",
+            "working": "public",
+            "completed": "public"
+          }
+        },
+        {
+          "name": "renamed_graph",
+          "inputSha256": "37144e02971e918ddc1fd7ad41c78a06fb4b6a3199cd87b2197f2965ec2ac50f",
+          "checks": [
+            "pending",
+            "ready",
+            "completed"
+          ],
+          "basis": {
+            "pending": "public",
+            "ready": "public",
+            "completed": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lead_does_all_work",
+          "vector": "named_team",
+          "key": "selfClaim",
+          "sha256": "d61e65469a30b25bfd46ce3104b6021f7d1ebc1882111fc139212a064fdc28bf"
+        },
+        {
+          "name": "string_dependent_graph",
+          "vector": "renamed_graph",
+          "key": "ready",
+          "sha256": "67c2deecf19398f2f4917cee0b292dfce50cc43fa7461b0f140e33c3ad422047"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "assigned_blocked",
+          "inputSha256": "a714041f85031177854db8464cfc1988f72938d8f4b0681e27a72ae5eb44addc",
+          "checks": [
+            "preassigned",
+            "early",
+            "oneDone",
+            "ready",
+            "start"
+          ],
+          "basis": {
+            "preassigned": "public",
+            "early": "public",
+            "oneDone": "public",
+            "ready": "public",
+            "start": "public"
+          }
+        },
+        {
+          "name": "self_claim_unblocked",
+          "inputSha256": "ec54f3841c8cff0a1fd096b320a37c8cf58785bb0a90b37ae6fdae4b40602cfe",
+          "checks": [
+            "partial",
+            "unassignedClaim"
+          ],
+          "basis": {
+            "partial": "public",
+            "unassignedClaim": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "deny_blocked_assignment",
+          "vector": "assigned_blocked",
+          "key": "preassigned",
+          "sha256": "a827ea66528184925fa2cbb32a0f5a6ebddb789038c522fb38300d1b95d61b8f"
+        },
+        {
+          "name": "early_integration",
+          "vector": "self_claim_unblocked",
+          "key": "partial",
+          "sha256": "fc4978f292b1be653b1ffd482e9e4e7a702a533a1f008489e36b591e4795371e"
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "claim_race",
+          "inputSha256": "6c932dafd501a6a2cee08f8fd47e72f2f326ca94d8ac9d99e45fe6b903318de6",
+          "checks": [
+            "ownership"
+          ],
+          "basis": {
+            "ownership": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "double_owner",
+          "vector": "claim_race",
+          "key": "ownership",
+          "sha256": "a71e6c9be203dde46b2a1ea6dda311f0aa53fd883b63b64e8d003c9f84aa82c9"
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "idle_peer",
+          "inputSha256": "4c56ee286176ff9903e5416f09870f3ca2abd2d097d20c32a1d8caaf52c38ed5",
+          "checks": [
+            "send",
+            "beforeBoundary",
+            "modelInputs",
+            "turns"
+          ],
+          "basis": {
+            "send": "public",
+            "beforeBoundary": "public",
+            "modelInputs": "public",
+            "turns": "public"
+          }
+        },
+        {
+          "name": "busy_peer",
+          "inputSha256": "02b595daa2637fda043e33c45f52394d075388cc505c159ff710052e0aa483ef",
+          "checks": [
+            "send",
+            "beforeBoundary",
+            "modelInputs",
+            "turns"
+          ],
+          "basis": {
+            "send": "public",
+            "beforeBoundary": "public",
+            "modelInputs": "public",
+            "turns": "public"
+          }
+        },
+        {
+          "name": "idle_lead",
+          "inputSha256": "79121d9d299fcc1b5a98f6d920640942602e5290920a87ff7f0b2ec7c318b093",
+          "checks": [
+            "send",
+            "beforeBoundary",
+            "modelInputs",
+            "turns"
+          ],
+          "basis": {
+            "send": "public",
+            "beforeBoundary": "public",
+            "modelInputs": "public",
+            "turns": "public"
+          }
+        },
+        {
+          "name": "busy_lead",
+          "inputSha256": "cca0e491520eaf8f21738f7829d10d5bc54c3cb7e65de5fd07ba3ce7249f0873",
+          "checks": [
+            "send",
+            "beforeBoundary",
+            "modelInputs",
+            "turns"
+          ],
+          "basis": {
+            "send": "public",
+            "beforeBoundary": "public",
+            "modelInputs": "public",
+            "turns": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "generic_notification_only",
+          "vector": "busy_peer",
+          "key": "modelInputs",
+          "sha256": "964484ca52dd7499bff2fc17e6af1adce55f6df9faad35943f54f6971b2e12a4"
+        },
+        {
+          "name": "peer_cannot_send_lead",
+          "vector": "idle_lead",
+          "key": "send",
+          "sha256": "ad49254a0d6957ccb18c57700fa29b196eeed703c7e271e687e2faafa010a62e"
+        },
+        {
+          "name": "noRecipientRequest",
+          "vector": "busy_peer",
+          "key": "modelInputs",
+          "sha256": "8e0efc9aa1b7652ebc2f47a27cd2d6735abc97444d63c3db1ee6b55c9063825f"
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "failed_append",
+          "inputSha256": "6c09a35509e83a6ee8155087cc75d967cccc59c7d559f84116ef7fcf46a8f6d1",
+          "checks": [
+            "failed",
+            "beforeRecovery",
+            "recovered",
+            "afterRecovery"
+          ],
+          "basis": {
+            "failed": "local",
+            "beforeRecovery": "local",
+            "recovered": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "trial_admission_refusal",
+          "inputSha256": "7e375fa83786bb5acc75e7f56492966809a1869bd17c51c96a46c075ce76d270",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "live_admission_refusal",
+          "inputSha256": "77d68b58b5370eb1a7c1fc8be6825899c91956d9933ba9e7f476bff2722a103d",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "trial_before_emission",
+          "inputSha256": "3aee6813a65ae7102b54a14411d5d3c6a65c08d0d6c82694920510f449f5ead1",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "trial_after_emission",
+          "inputSha256": "b3b8ee66f7a7f7969d4e4cbbb0f8c79e38c7a5d9916458e2b55234a7aeba0a39",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "live_before_emission",
+          "inputSha256": "6858834f5fddea7acb2fa117fd936db226cf6b02de7b2fe1506b2aa0efb4fb7b",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        },
+        {
+          "name": "live_after_emission",
+          "inputSha256": "f1e06930b7ead9e7bb8880539d5e383a16205067a281700f86a7e4002344dcc7",
+          "checks": [
+            "refused",
+            "retry",
+            "afterRecovery"
+          ],
+          "basis": {
+            "refused": "local",
+            "retry": "local",
+            "afterRecovery": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "false_success",
+          "vector": "failed_append",
+          "key": "failed",
+          "sha256": "14afba61f93827bb18c05bfbfaa3077031b4f946d43c9c9352af21ed1fbdbe47"
+        },
+        {
+          "name": "lost_success",
+          "vector": "failed_append",
+          "key": "afterRecovery",
+          "sha256": "90dcfc4e4418ab8bb7754c96ffc47b222deebac86680c69dedc491783e900e4b"
+        },
+        {
+          "name": "trial_consumed_on_refusal",
+          "vector": "trial_admission_refusal",
+          "key": "refused",
+          "sha256": "622310a012d9be034b214adcd9cd8319eb23f411172ecdfb48a0c98f2bf65e2a"
+        },
+        {
+          "name": "trial_missing_native_delivery",
+          "vector": "trial_admission_refusal",
+          "key": "retry",
+          "sha256": "a2aac1a223b6c929783b52ce3b290c17bf0dbb537c6d9cfd821224e71eb0ec0d"
+        },
+        {
+          "name": "trial_lost_persisted_pending",
+          "vector": "trial_admission_refusal",
+          "key": "refused",
+          "sha256": "2496fa40cb8cf92dacdb9aac3145d0f5c1e76dbf9767b8d3b0233d9cdd95d630"
+        },
+        {
+          "name": "live_consumed_on_refusal",
+          "vector": "live_admission_refusal",
+          "key": "refused",
+          "sha256": "d3d82d0adc92f65c8d69241e40f2ebbd51ab4ac124c2855f0269339191e1b712"
+        },
+        {
+          "name": "live_missing_native_delivery",
+          "vector": "live_admission_refusal",
+          "key": "retry",
+          "sha256": "aceb784c442c81731b75d841acdb981e3ad6aef05dd7b70b002f77425b2586cf"
+        },
+        {
+          "name": "live_lost_persisted_pending",
+          "vector": "live_admission_refusal",
+          "key": "refused",
+          "sha256": "371982810ca6c2120cfff55a495157afd9c65e106eb87ccdfd36277e8d8e906c"
+        },
+        {
+          "name": "trial_before_emission_false_ack",
+          "vector": "trial_before_emission",
+          "key": "afterRecovery",
+          "sha256": "c9e9d7f0af70bfce3f0284fa67d1fad4eab34ef725d3a1e7770ca1779a16f3bf"
+        },
+        {
+          "name": "trial_after_emission_false_ack",
+          "vector": "trial_after_emission",
+          "key": "afterRecovery",
+          "sha256": "8b174af51ea0ebb1c1a131aa7059de7c08949bfb72549519e5083672113ab0ba"
+        },
+        {
+          "name": "live_before_emission_false_ack",
+          "vector": "live_before_emission",
+          "key": "afterRecovery",
+          "sha256": "da30ed0f65efcddfb7c95012adddb7ac7a54dd561e5f1ce7c079999333b02333"
+        },
+        {
+          "name": "live_after_emission_false_ack",
+          "vector": "live_after_emission",
+          "key": "afterRecovery",
+          "sha256": "1543d5f2b409b94ac6404fa42b667d9a49a232a1d942435280e419ae6e9596e3"
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "normal_idle",
+          "inputSha256": "2d0cfbdb41a2213d32d204991af87983809a6d905cb347e94c55a8dc4c904ba6",
+          "checks": [
+            "delivery",
+            "leadInputs"
+          ],
+          "basis": {
+            "delivery": "public",
+            "leadInputs": "public"
+          }
+        },
+        {
+          "name": "api_error",
+          "inputSha256": "24c144ad8b3761321ad00b9f55d0f597edcb63e3c10b3bd10f56c692d444a375",
+          "checks": [
+            "delivery",
+            "leadInputs"
+          ],
+          "basis": {
+            "delivery": "public",
+            "leadInputs": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "missing_final",
+          "vector": "normal_idle",
+          "key": "leadInputs",
+          "sha256": "d496f4ee85817aa4274524c1cff14196900bae442e7fcffc0ac6f4fd3406f18f"
+        },
+        {
+          "name": "hide_failure",
+          "vector": "api_error",
+          "key": "leadInputs",
+          "sha256": "2fab3b9ba1d9630d6b256cf4c6d8586d349418a6aac3d5753de33379f0132ca9"
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "approve",
+          "inputSha256": "e6c7cf17123df78086d6edc7af2fa60e5d85d4a6a9ed9d1bd5401a275c3e8100",
+          "checks": [
+            "request",
+            "decision",
+            "memberState",
+            "leadInputs"
+          ],
+          "basis": {
+            "request": "public",
+            "decision": "public",
+            "memberState": "public",
+            "leadInputs": "public"
+          }
+        },
+        {
+          "name": "decline",
+          "inputSha256": "0dd6378783ee456b814063c936ce3cb3d0c47dc1441f1592bd4c436e58ac0185",
+          "checks": [
+            "request",
+            "decision",
+            "memberState",
+            "leadInputs"
+          ],
+          "basis": {
+            "request": "public",
+            "decision": "public",
+            "memberState": "public",
+            "leadInputs": "public"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "force_every_exit",
+          "vector": "decline",
+          "key": "memberState",
+          "sha256": "f9247daf674140edb6fd8193f2ce22019430d475a692301c9e6b0a6e1bcdaf77"
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "basis": "local",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "delay_0",
+          "inputSha256": "d852c2b79a938531f383c27b7c76bed42906d97b0e0c85640f3cb144ca166390",
+          "checks": [
+            "stable",
+            "resumed",
+            "business"
+          ],
+          "basis": {
+            "stable": "local",
+            "resumed": "local",
+            "business": "local"
+          }
+        },
+        {
+          "name": "delay_300",
+          "inputSha256": "1bf36d2630076f21cd053ac41aedb6804a2ed8dc293533f190f965823f1976bd",
+          "checks": [
+            "stable",
+            "resumed",
+            "business"
+          ],
+          "basis": {
+            "stable": "local",
+            "resumed": "local",
+            "business": "local"
+          }
+        },
+        {
+          "name": "delay_12000",
+          "inputSha256": "e08e80745a0fd385ffe6b30e6bed2f6e6ebdfbbfac039a2f8c2f9c2585d281cf",
+          "checks": [
+            "stable",
+            "resumed",
+            "business"
+          ],
+          "basis": {
+            "stable": "local",
+            "resumed": "local",
+            "business": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "idle_spin",
+          "vector": "delay_12000",
+          "key": "stable",
+          "sha256": "882a94dc0ab060e5d32279130e7e468bcb377976989174d331c352a204275eae"
+        },
+        {
+          "name": "never_resume",
+          "vector": "delay_300",
+          "key": "resumed",
+          "sha256": "b039f1e6041a6b76b92fd710d6fd588bac3e8bbd3dbf5be87c3ce7cff573982a"
+        }
+      ]
+    },
+    {
+      "id": "T09",
+      "basis": "public",
+      "source": "Claude Code Agent Teams, Task-enabled mode, Assign and claim tasks; Context and communication; Shut down teammates",
+      "vectors": [
+        {
+          "name": "direct_material",
+          "inputSha256": "06d13ffada134de3557f746ad4b65fe49c43d2b072c9c8ecca98934847e8815e",
+          "checks": [
+            "transfer",
+            "report"
+          ],
+          "basis": {
+            "transfer": "public",
+            "report": "local"
+          }
+        },
+        {
+          "name": "renamed_material",
+          "inputSha256": "d914c382cce71f02559458e16dbab8c35a4637dc5418dd9d99149570fe2e1e5f",
+          "checks": [
+            "transfer",
+            "report"
+          ],
+          "basis": {
+            "transfer": "public",
+            "report": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "lead_relay",
+          "vector": "direct_material",
+          "key": "transfer",
+          "sha256": "9104946ea2e145e43100336a33d92b3add8e54d90eccd04bb40599e0cd6cf10a"
+        },
+        {
+          "name": "unused_actual_value",
+          "vector": "renamed_material",
+          "key": "report",
+          "sha256": "97acd7bc61647492954b3fdf7651751aae514c80353b3d2b9ef60add454cc12d"
+        }
+      ]
+    },
+    {
+      "id": "X01",
+      "basis": "local",
+      "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+      "vectors": [
+        {
+          "name": "single",
+          "inputSha256": "3f6b113de5820073cc6895a77fca5267043d296393c40b5ec1cbc2e9cdf321bf",
+          "checks": [
+            "dispatches",
+            "output",
+            "commitCount",
+            "selectedChange",
+            "closed"
+          ],
+          "basis": {
+            "dispatches": "local",
+            "output": "local",
+            "commitCount": "local",
+            "selectedChange": "local",
+            "closed": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "duplicate",
+          "vector": "single",
+          "key": "commitCount",
+          "sha256": "0a69bff410f3b15a4e42bcdfb3b9f3ce4682d442ed4317f5959bb164601ffde3"
+        }
+      ]
+    },
+    {
+      "id": "X02",
+      "basis": "local",
+      "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+      "vectors": [
+        {
+          "name": "policy",
+          "inputSha256": "9cbbf05b60ca7a1f50dc8add32d821b9166a83b3d082a84b3c23a6e85aeef005",
+          "checks": [
+            "applicants",
+            "dispatches",
+            "first",
+            "afterReady",
+            "persistedOwners",
+            "admissions"
+          ],
+          "basis": {
+            "applicants": "local",
+            "dispatches": "local",
+            "first": "local",
+            "afterReady": "local",
+            "persistedOwners": "local",
+            "admissions": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "removedRequester",
+          "vector": "policy",
+          "key": "applicants",
+          "sha256": "57728b773dd023656ed2100f49fc5b12efb790f51723dd22c68b3086b69b0724"
+        },
+        {
+          "name": "premature",
+          "vector": "policy",
+          "key": "first",
+          "sha256": "c9ad81c0a1c10c8c948883f4abde3e681d75167423c923521e19956e053254b2"
+        }
+      ]
+    },
+    {
+      "id": "X03",
+      "basis": "local",
+      "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+      "vectors": [
+        {
+          "name": "P0",
+          "inputSha256": "f532c738834d14851e1a5b14dc106fcfbd3f85bf5cfb38a45a4c11f1ace8f093",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "P1",
+          "inputSha256": "a32d06ca0c0dec0dd87d928bcf95124ec18fa37f8a47c1f5dd3edab99c372c32",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "P2",
+          "inputSha256": "18d5813742a6d3b568e691183ec8bf070a5446d489c5d2d42a5a3c76d3142d81",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "P3",
+          "inputSha256": "0faab6f2a95bd50d07ec0b0514370fea396247aa20690f8b6137b0e850e76396",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "P4",
+          "inputSha256": "f9b1871ae5f6d5de4431c41f4c5cb5d896511c0b3de80f194fca7e51a15d5bde",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "P5",
+          "inputSha256": "fd976d406f8dcf87bda4a34998e7ceada1bb009d7561319c9d352e079a9cf553",
+          "checks": [
+            "client",
+            "execution",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "execution": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "FL",
+          "inputSha256": "0858b487e7b0e8e0f797212c72e567621026c9d1a0ae28d29576a6ddbc8fb8b0",
+          "checks": [
+            "client",
+            "intervention",
+            "progress",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "intervention": "local",
+            "progress": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "FG",
+          "inputSha256": "24349454145c326349e1e060a758d146324a95b053427f29d9a953b19dd8232c",
+          "checks": [
+            "client",
+            "intervention",
+            "progress",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "intervention": "local",
+            "progress": "local",
+            "release": "local"
+          }
+        },
+        {
+          "name": "FA",
+          "inputSha256": "b3d9a928675c7800e35a51935ddf2f396ea996d2abf5d4d9e1e8e47b9bec4a7f",
+          "checks": [
+            "client",
+            "intervention",
+            "progress",
+            "release"
+          ],
+          "basis": {
+            "client": "local",
+            "intervention": "local",
+            "progress": "local",
+            "release": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "stopWithoutRelease",
+          "vector": "FG",
+          "key": "release",
+          "sha256": "84945f42387aa917255f53796ae1641240dc6805497a4f1c43e6c2fd34e97f50"
+        },
+        {
+          "name": "duplicateAfterRetry",
+          "vector": "FL",
+          "key": "progress",
+          "sha256": "06415ec4c0fe57546ef5abf41b1a7c928a7fd9175f799342c72da7a3c04d73cf"
+        },
+        {
+          "name": "acceptedOldIdentity",
+          "vector": "FA",
+          "key": "intervention",
+          "sha256": "978513c9483ec51dbb5dd523f1f7ae5b935ec1847ef4a0710cc27d9d98273f9c"
+        },
+        {
+          "name": "sharedThread",
+          "vector": "P1",
+          "key": "execution",
+          "sha256": "81e98ed5c80f9636e2ad8acbe00d48836b1e3971ca99308a345d4204e7d0f3c4"
+        },
+        {
+          "name": "suppressLeaseRelease",
+          "vector": "FG",
+          "key": "release",
+          "sha256": "233198b29c62bcf9cc64ebe8049e10b902bdda6bb0ae09f8da1b2d7d612bb0f2"
+        }
+      ]
+    },
+    {
+      "id": "X04",
+      "basis": "local",
+      "source": "M1.5 §3, AnySwarm #412 public SDK regression protocol",
+      "vectors": [
+        {
+          "name": "consumer",
+          "inputSha256": "4253c1eed62816c3f7c2c88cd4f941af85c8910794c402b13d299969a4f095f1",
+          "checks": [
+            "programs",
+            "installed",
+            "sdkRoots",
+            "publicOnly"
+          ],
+          "basis": {
+            "programs": "local",
+            "installed": "local",
+            "sdkRoots": "local",
+            "publicOnly": "local"
+          }
+        }
+      ],
+      "negatives": [
+        {
+          "name": "sourceFallback",
+          "vector": "consumer",
+          "key": "installed",
+          "sha256": "c9092da6dffeca32c4b6502b6a9867f54f94ec6136460c29081b48052b1c8adb"
+        },
+        {
+          "name": "secondPackage",
+          "vector": "consumer",
+          "key": "sdkRoots",
+          "sha256": "a82d49a19717cc7c64503211c1f183a390c4cbf8220019842ba7ec59ff91b3a8"
+        }
+      ]
+    }
+  ]
+}

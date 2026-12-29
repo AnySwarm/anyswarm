@@ -1,6 +1,5 @@
-import { defineSwarm, type Agent, type Json, waitForAny, type Activation } from '@anyswarm/core/build';
+import { defineMedium, definePolicy, type Agent, type Json } from '@anyswarm/core/build';
 import type { ManagedDefinition } from '@anyswarm/core/adapters';
-import { initial, request } from '../../common.js';
 import { operation, type Trial } from '../../live/trial.js';
 import { ScaleMASStore, scaleMASOps, type StoreOptions } from './store.js';
 
@@ -52,52 +51,31 @@ export function scaleMASTrial(options: ScaleMASProgramOptions): Trial & { store:
       return store.transact(tx, actor, 'inspect_resource', action.input) as Json;
     },
   };
-  const pending = new Map<string, Activation>();
-  const program = defineSwarm<null>({
+  const knowledge = defineMedium({
+    name: 'knowledge', managed,
+    tools: scaleMASTools.filter((tool) => 'medium' in tool.target && tool.target.medium === 'knowledge'),
+  });
+  const source = defineMedium({
+    name: 'resources', managed: resources,
+    tools: scaleMASTools.filter((tool) => 'medium' in tool.target && tool.target.medium === 'resources'),
+  });
+  const program = definePolicy({
     name: 'scalemas-paper-v1',
+    until: 'initial-turns',
     async setup(s) {
-      const knowledge = await s.mount(
-        'knowledge',
-        { adapter: 'knowledge', ownership: 'owned', config: {} },
-        request('knowledge'),
-      );
-      const source = await s.mount(
-        'resources',
-        { adapter: 'resources', ownership: 'owned', config: {} },
-        request('resources'),
-      );
-      const members: { name: string; agent: Agent }[] = [];
       for (const name of options.members) {
-        const agent = await s.spawn({ name, profile: 'peer' }, request('join-' + name));
+        const agent = await s.spawn({
+          name, profile: 'peer', use: [knowledge, source],
+          prompt: options.memberPrompts?.[name] ?? options.prompt,
+        });
         names.set(agent.id, name);
-        members.push({ name, agent });
         options.onMember?.(name, agent);
-        await s.bind(agent, knowledge, [{ topic: 'state', ops: scaleMASOps }], initial('knowledge-' + name));
-        await s.bind(
-          agent,
-          source,
-          [{ topic: 'state', ops: ['inspect_resource'] }],
-          initial('resources-' + name),
-        );
-      }
-      for (const { name, agent } of members) {
-        const turn = await s.activate(
-          agent,
-          options.memberPrompts?.[name] ?? options.prompt,
-          request('start-' + name),
-        );
-        pending.set(turn.id, turn);
       }
     },
-    async controller(c) {
-      while (pending.size) {
-        const { activation, state } = await waitForAny(c, pending.values(), { signal: c.signal });
-        if (state !== 'settled') throw Error('ScaleMAS activation ' + state);
-        pending.delete(activation.id);
-        if (options.autoSteps !== false) store.step();
-      }
-      await c.finish({ messages: store.messages.length, steps: store.groupStep }, request('complete'));
+    async onEvent(_s, event) {
+      if (options.autoSteps !== false && event.kind === 'settled' && event.turn.initial) store.step();
     },
+    result: () => ({ messages: store.messages.length, steps: store.groupStep }),
   });
   return {
     program,

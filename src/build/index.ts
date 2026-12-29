@@ -7,3 +7,24 @@ export type * from '../contracts/sdk.js';
 export function defineSwarm<I extends Json>(program: Program<I>): Program<I> {
   return Object.freeze({ ...program });
 }
+
+export {
+  defineMedium,
+  type RoutedMedium, type MediumDescriptor,
+  type MediumOperation,
+  type MediumDeclaration,
+  type Access,
+} from './medium.js';
+export { definePolicy } from './policy.js';
+export type {
+  Member,
+  Turn,
+  InputOptions,
+  Delivery,
+  DeliveryReceipt,
+  MemberSpec,
+  Assembly,
+  Swarm,
+  Policy,
+  ControlEvent,
+} from '../contracts/policy.js';

@@ -19,7 +19,7 @@ export function researchMedium(
       const actor = names.get(action.subject);
       if (!actor) throw Error('Unknown research principal');
       if (reads.has(action.op)) return json(workspace.call(actor, action.op, action.input));
-      const value = workspace.transact(tx, actor, action.op, action.input);
+      const value = workspace.transact(tx, actor, action.op, action.input, action.activation?.id);
       if (notify && value.status !== 'rejected') tx.append('state', { changed: action.op });
       return json(value);
     },

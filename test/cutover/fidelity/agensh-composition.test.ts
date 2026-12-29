@@ -1,3 +1,6 @@
+import { createHost } from '@anyswarm/core';
+import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
+import { setImmediate as drain } from 'node:timers/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -21,8 +24,8 @@ async function composition(count: number, fail = false) {
     identities: { current: () => id, config: { gitea: 'test', mattermost: 'test' }, clock } as never,
   });
   const inbox = new EventInbox(':memory:');
-  const member = { id: 'member', kind: 'agent', run: 'run', generation: 1 };
-  const ref = (i: number) => ({ id: 't' + i, run: 'run', generation: 1, kind: 'activation' });
+  let member: unknown, activeTurn: unknown;
+  const ref = (i: number) => i === 2 ? activeTurn : { ...(activeTurn as object), id: 'later-turn' };
   const revoked: string[] = [],
     frames: { ids: string[]; ref?: string; activation: string; notice: boolean }[] = [],
     prompts: string[] = [];
@@ -68,19 +71,15 @@ async function composition(count: number, fail = false) {
     },
   };
   const environment = routeEnvironment(system.environment(routed), (id) => {
-    assert.ok(['t2', 't3'].includes(id));
+    assert.ok([String((activeTurn as {id:string}).id), 'later-turn'].includes(id));
   });
   const invoke = (i: number) =>
     environment.execute(
       { resourceKey: 'r' } as never,
       { command: 'test' },
       {
-        input: JSON.stringify({
-          type: 'start',
-          self: member,
-          activation: ref(i),
-          prompt: prompts[i - 1] ?? 'ordinary follow-up',
-        }),
+        start: { type: 'start', self: member, activation: ref(i), prompt: prompts[i - 1] ?? 'ordinary follow-up' } as never,
+        input: JSON.stringify({ type: 'start', self: member, activation: ref(i), prompt: prompts[i - 1] ?? 'ordinary follow-up' }),
         signal: new AbortController().signal,
         onLine: async (l) =>
           JSON.parse(l).type === 'call'
@@ -88,30 +87,30 @@ async function composition(count: number, fail = false) {
             : undefined,
       },
     );
-  const sentinel = Error('finish fixture');
-  const controls = {
-    mount: async () => ({}),
-    spawn: async () => member,
-    bind: async () => {},
-    signal: new AbortController().signal,
-    snapshot: async () => ({ cursor: 'start' }),
-    activate: async (_member: unknown, prompt: string) => ref(prompts.push(prompt)),
-    async *watch() {
-      for (let i = 1; i <= count; i++) inbox.push({ id: String(i), kind: 'post', text: 'post-' + i });
-      yield { kind: 'activation.settled', subject: ref(1), data: { dispatch: 'accepted' } };
-      throw sentinel;
-    },
-  };
+  const hold = Promise.withResolvers<void>();
+  let handle: Awaited<ReturnType<ReturnType<typeof createHost>['start']>> | undefined;
   try {
     system.generations.set(id.username, id as never);
     system.inboxes.set(id.username, inbox);
     const { program } = system.program();
-    await program.setup(controls as never, null);
-    try {
-      await program.controller!(controls as never, null);
-    } catch (error) {
-      if (error !== sentinel) throw error;
-    }
+    handle = await createHost({ attached: system.attached(), profiles: { member: {
+      provider: localProvider(), executor: scriptExecutor(async (port, signal) => {
+        if (port.cause.kind === 'change') throw Error('Unexpected subscription');
+        member = port.self;
+        prompts.push(String(port.cause.value));
+        if (prompts.length === 1) {
+          for (let i = 1; i <= count; i++) inbox.push({ id: String(i), kind: 'post', text: 'post-' + i });
+        } else {
+          activeTurn = port.activation;
+          signal.addEventListener('abort', () => hold.resolve(), { once: true });
+          await hold.promise;
+        }
+      }),
+    } } }).start(program, null, {
+      maxMembers: 1, maxConcurrent: 1, maxQueue: 1, maxActivations: 4,
+      maxSubscriptions: 0, maxRedeliveries: 0, turnMs: 3000, deadlineMs: 5000,
+    }, { requestId: 'composition' });
+    for (let i = 0; i < 12 && prompts.length < 2; i++) { await drain(); await handle.tick(); }
     assert.equal(prompts.length, 2);
     assert.equal(
       inbox.states().filter((e) => e.state === 'sent').length,
@@ -126,7 +125,7 @@ async function composition(count: number, fail = false) {
     }
     await invoke(2);
     await invoke(3);
-    assert.deepEqual(revoked, ['t2', 't3']);
+    assert.deepEqual(revoked, [String((activeTurn as {id:string}).id), 'later-turn']);
     assert.deepEqual(frames[0].ids, count === 33 ? Array.from({ length: 33 }, (_, i) => String(i + 1)) : []);
     assert.deepEqual(frames[1].ids, [], 'ordinary turn cannot restage previous group batch');
     assert.equal(frames[0].notice, true);
@@ -137,6 +136,8 @@ async function composition(count: number, fail = false) {
       Array.from({ length: 32 }, (_, i) => 'post-' + (count - 31 + i)),
     );
   } finally {
+    hold.resolve();
+    await handle?.stop({ requestId: 'cleanup' });
     await system.close();
     await rm(directory, { recursive: true, force: true });
   }

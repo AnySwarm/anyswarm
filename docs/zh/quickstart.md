@@ -34,3 +34,9 @@ cd "$root"
 ```
 
 接下来可以[调整团队](first-harness.md)。
+
+## 确认启动状态
+
+在开发版用 `startSwarm` [启动两个脚本成员](swarm-program.md)。拿到句柄后，准备阶段也能停止运行。发送输入前等待 `run.ready()`。若准备失败，用 `await run.result()` 查看回收证据。
+
+接入已有检查器见[接入 Python Judge](agents.md)。被动运行由调用方停止。只有固定批次才使用 `until: 'initial-turns'`。仅在使用 MCP 适配器时需要另外安装 MCP 客户端。

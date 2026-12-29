@@ -5,6 +5,14 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Share confirmed admission outcomes between simultaneous identical inputs, preserve external status proofs across late original replies, and consume the exact Agensh prompt notices when their old tool lease has expired.
+
+- Enforce Run and turn budgets even when local tools delay Node timers. Fence uncertain reservations, close pending ticks and watchers, and validate status replies within the active reconciliation pass. A later independent MCP call can reopen a failed connection.
+- Preserve Legion recovery eligibility after refusal, deliver a pending Teams task and its mail once per version, and prevent a private Agensh message from appearing in both the prompt and a tool reply.
+
+- Add `planSwarm`, `startSwarm`, `defineMedium` and `definePolicy` for bounded authoring on the existing Host. All seven reference Programs use these declarations. Policies can handle ticks, explicit changes, conditional inputs and recipient-bound delivery. Inspect deployment readiness, input receipts, operations and per-resource cleanup.
+- Connect selected external tools through `mcp` with an operator-installed MCP client. Reconcile uncertain writes by operation ID when the service supports status lookup.
+
 - Preserve terminal activation receipts when abort handlers finish synchronously. Keep Agensh history private to the intended turn, reject stale notice confirmations and defer inbox acknowledgement until recipient activity. Preserve Legion wake identities through ordinary delivery and definite refusal.
 
 - Expose executor acceptance separately from dispatch attempts. Track exact activations across watch gaps with `activationStatus` and `waitForAny`. Stage managed in-memory views with `managedState` and retry confirmed transient write rollbacks under the original request.
