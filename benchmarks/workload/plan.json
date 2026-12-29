@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "kind": "proposal-only",
+  "defaultTier": "offline",
+  "authorizedModelAttempts": 0,
+  "allowLive": false,
+  "oneAtATime": true,
+  "maxSimultaneousMembers": 4,
+  "automaticReruns": 0,
+  "main": "ebe71c0442a3e54bdb1c0a77c4f21ba87603f631",
+  "review": "7ab7ea6df24e5b5986621d04c54100b83461830e",
+  "history": {
+    "commit": "06cb7e9bf921a33ea805f80b3ec9c46e01602866",
+    "archiveSha256": "f100899a63f68d1ebac5a82a4ee07c97ff5ece639ec7f6f836a15ca76092022c",
+    "registration": "https://github.com/AnySwarm/anyswarm/issues/414#issuecomment-8141905356",
+    "results": "https://github.com/AnySwarm/anyswarm/issues/414#issuecomment-8147290467",
+    "clientVersions": {
+      "codex": "0.180.0",
+      "pi": "1.5.0"
+    },
+    "arms": [
+      {
+        "id": "B",
+        "exp": "EXP-20261228-14",
+        "client": "codex",
+        "seats": 4,
+        "minutes": 5,
+        "attempts": 10,
+        "complete": 7
+      },
+      {
+        "id": "T",
+        "exp": "EXP-20261228-13",
+        "client": "codex",
+        "seats": 4,
+        "minutes": 15,
+        "attempts": 66,
+        "complete": 65
+      },
+      {
+        "id": "S",
+        "exp": "EXP-20261228-11",
+        "client": "codex",
+        "seats": 4,
+        "minutes": 15,
+        "attempts": 20,
+        "complete": 20
+      },
+      {
+        "id": "R",
+        "exp": "EXP-20261228-12",
+        "client": "codex",
+        "seats": 4,
+        "minutes": 12,
+        "attempts": 36,
+        "complete": 36
+      },
+      {
+        "id": "G",
+        "exp": "EXP-20261228-10",
+        "client": "codex",
+        "seats": 3,
+        "minutes": 15,
+        "attempts": 79,
+        "complete": 79
+      },
+      {
+        "id": "A",
+        "exp": "EXP-20261228-09",
+        "client": "codex",
+        "seats": 4,
+        "minutes": 30,
+        "attempts": 294,
+        "complete": 294
+      },
+      {
+        "id": "L",
+        "exp": "EXP-20261228-07",
+        "client": "pi",
+        "seats": 4,
+        "minutes": 30,
+        "attempts": 750,
+        "complete": 749
+      }
+    ],
+    "sourceControls": [
+      {
+        "id": "source-L",
+        "exp": "EXP-20261228-06",
+        "seats": 4,
+        "minutes": 30,
+        "attempts": 114,
+        "complete": 112
+      },
+      {
+        "id": "source-A",
+        "exp": "EXP-20261228-08",
+        "seats": 4,
+        "minutes": 30,
+        "attempts": 275,
+        "complete": 275
+      }
+    ]
+  },
+  "proposals": [
+    {
+      "tier": "offline",
+      "order": [],
+      "attemptCaps": {},
+      "totalAttempts": 0,
+      "teamMinutes": 0,
+      "seatMinutes": 0
+    },
+    {
+      "tier": "s-only",
+      "order": [
+        "S"
+      ],
+      "attemptCaps": {
+        "S": 32
+      },
+      "totalAttempts": 32,
+      "teamMinutes": 15,
+      "seatMinutes": 60
+    },
+    {
+      "tier": "t-only",
+      "order": [
+        "T"
+      ],
+      "attemptCaps": {
+        "T": 96
+      },
+      "totalAttempts": 96,
+      "teamMinutes": 15,
+      "seatMinutes": 60
+    },
+    {
+      "tier": "t-then-s",
+      "order": [
+        "T",
+        "S"
+      ],
+      "attemptCaps": {
+        "T": 96,
+        "S": 32
+      },
+      "totalAttempts": 128,
+      "teamMinutes": 30,
+      "seatMinutes": 120
+    }
+  ]
+}

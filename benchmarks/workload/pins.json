@@ -1,0 +1,37 @@
+{
+  "B": {
+    "planSha256": "1bd83c09c82cd2a1d4d64d8d345b7c04c101083d13c0f336d080c9583422c048",
+    "profileHash": "fdd4690608f1243e7376394de1d2b3f37c2a414d58cc32f79e80009661f35afd",
+    "inputsHash": "cefce233ec21ae8f20bd57700b17f5083a715754430ae696a59f233ea5171b07"
+  },
+  "T": {
+    "planSha256": "33ca5640846db41a291aa044131016697005449fcc45fb8df9ff8fe4e9255192",
+    "profileHash": "941c7bf74a96cf4751d914c9a45827dac5b366f5044a273f44d1926f6e09af4c",
+    "inputsHash": "f63370480ab28ac58df8d754a40f4c079d87d4d4a8a3c67012383d35787eb7fb"
+  },
+  "S": {
+    "planSha256": "4f64803a0be9a94d53c5b10e6608d1867a5d2b4d6e4572a6ce80a79076068690",
+    "profileHash": "941c7bf74a96cf4751d914c9a45827dac5b366f5044a273f44d1926f6e09af4c",
+    "inputsHash": "a2dc1ea7066cb569c3cda2b50c0bcbff76ba7f643917322542681196bba35aa0"
+  },
+  "R": {
+    "planSha256": "fa1c56e2d0f25a1f4bfcd3f59794f78b6bde7a8209c3a77ae841b957f8b9bea4",
+    "profileHash": "fc16a0b0ede23bf482cfda0d84e1a955241ba54e69266e316aa14ee265884cbc",
+    "inputsHash": "1129dc9301a29cf72cedcddbac4f4c598e514fb383a4e36ca7cf3068cb14db91"
+  },
+  "G": {
+    "planSha256": "bb2d10bbc6b241a348d11b6897f98f6fc606b856c88a20e80b81db3cd8c279dd",
+    "profileHash": "6b1702d11279c944901d7d45dce4c1e007bb759dca25ab94b75f3ba95ad76ceb",
+    "inputsHash": "aae478e049a88b3c31b2cb13013c5f8f9a40fdb7a647bb1a57c90dd711adc45e"
+  },
+  "A": {
+    "planSha256": "cc49fa7b602443ebc5b148b7338380f08f508754824628ff9c1c32078694fa2b",
+    "profileHash": "0450013672b6a32a23552e65e3355ab2ce93b9e980f3812848f0b293f487f350",
+    "inputsHash": "dd76d5aae69faf41ebe0e90d0db5be1e02f8a1186fee670fc52b2e03f5df879d"
+  },
+  "L": {
+    "planSha256": "12f150f19b63f81c9af1d78e1fa46e50c9e4d24e5b224d7ca55bad9923a9d410",
+    "profileHash": "086f3d7bd4af337953d30a97b6d405732c2e4c7d6aff99f38afbf99ac3265f07",
+    "inputsHash": "4e7028d88f1876bbcffac61ccc267ec79734873af1c70ef4c9a825645e49f573"
+  }
+}

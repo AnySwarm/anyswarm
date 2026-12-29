@@ -95,3 +95,15 @@ Run `npm run build` and `npm run eval:routing`. For comparison compile the [same
 | 1,024 | all | 304.500 | 168.220 |
 
 The baseline filtered by topic before checking positions but still traversed unrelated subscriptions. The new per-Medium/topic index avoids that traversal. Matching subscriptions still check complete identity. Restoration rebuilds the index. Revocation and stop remove entries. A broadcast still checks every interested subscriber. Both versions make the same number of position calls. Periodic reconciliation, settlement refresh, dispatch, SQLite, model calls and real provisioning are outside these timings. Use the [fault evaluation](../designs/swarm-program/M4.md) for result integrity and separate real deployments for cost or throughput claims.
+
+## Offline evidence boundary
+
+The repository-only [workload benchmark](../../benchmarks/workload/README.md) reads an explicit
+selection of archived Program evidence. It has no Host control capability. Its analysis process
+pins the public catalog, snapshots named regular files, verifies overlapping copies and derives
+per-run activity and domain witnesses from the snapshot. It cannot run historical submissions.
+Private snapshots, streams and per-object evidence stay outside the published SDK. Observed
+dispatch, tool calls and provider request intervals have distinct boundaries. Record completeness
+alone cannot establish delivery, consumption, acceptance or causal wall-time savings. The separate
+installed-package observer uses fixed local protocol clients. Its measurements do not contribute
+to historical workload counts. Paid collection is disabled.

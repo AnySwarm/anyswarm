@@ -1973,7 +1973,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "599197677e42f54e0e7ebd235f7fbac21f050a731202dcb6e7a6e0779c6add67"
+    "sha256": "f7f0cbc015fec8ad6e2b0352eb08a192beda6e27d5d60695de8423c7f3860349"
   },
   {
     "path": "scripts/anyswarm.ts",
