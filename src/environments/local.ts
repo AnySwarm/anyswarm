@@ -15,7 +15,16 @@ import { boundedFile, requireValue, validateCommand } from './common.js';
 const exec = promisify(execFile);
 const translator = fileURLToPath(new URL('./command-worker.js', import.meta.url));
 const key = (lease: Lease) => JSON.stringify(lease);
-type Entry = { privateRoot: string; shared: boolean; binding?: Workspace; agent: Agent; project: string; home: string; prepared: Promise<void>; preparing: boolean; active?: { cancel: AbortController; finished: Promise<void> }; retired: boolean };
+type Entry = {
+  privateRoot: string;
+  agent: Agent;
+  project: string;
+  home: string;
+  prepared: Promise<void>;
+  preparing: boolean;
+  active?: { cancel: AbortController; finished: Promise<void> };
+  retired: boolean;
+} & ({ shared: false; binding?: never } | { shared: true; binding: Workspace | undefined });
 
 export interface LocalWorktreeOptions {
   /** Private lease registry. Existing directories must be owned by this user and mode 0700. */
@@ -47,7 +56,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   const register = (lease: Lease, agent: Agent, binding?: Workspace) => {
     const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
     const shared = !!binding || existsSync(join(base.workspace(lease), 'shared'));
-    const entry: Entry = { privateRoot: parent, shared, binding, agent: structuredClone(agent),
+    const entry: Entry = { privateRoot: parent, ...(shared ? { shared, binding } : { shared }), agent: structuredClone(agent),
       project: binding?.directory ?? join(parent, 'project'), home: join(parent, 'home'), retired: false, preparing: false, prepared: Promise.resolve() };
     entries.set(key(lease), entry);
     return entry;
@@ -186,7 +195,10 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       created.prepared = prepare(lease, created, signal).finally(() => { created.preparing = false; });
       entry = created;
     }
-    requireValue(entry.binding === binding && entry.shared === !!binding, 'CONFLICT');
+    if (binding) {
+      requireValue(entry.binding && entry.binding.kind === binding.kind &&
+        verifyWorkspace(entry.binding).identity === verifyWorkspace(binding).identity, 'CONFLICT');
+    } else requireValue(!entry.shared, 'CONFLICT');
     await entry.prepared;
     signal.throwIfAborted();
     requireValue(!entry.retired, 'CONFLICT');

@@ -69,9 +69,9 @@ test('borrowed cwd survives loss of the adapter and replacement of the user path
   const sentinels = [base, directory, sibling].map(d => join(d, 'keep'));
   for (const path of sentinels) writeFileSync(path, 'dirty');
   const state = () =>
-    sentinels.map(path => {
+    [...sentinels, base, directory, sibling].map(path => {
       const { mode, uid, gid, ino } = statSync(path);
-      return [mode, uid, gid, ino, readFileSync(path, 'utf8')];
+      return [mode, uid, gid, ino, sentinels.includes(path) ? readFileSync(path, 'utf8') : null];
     });
   const before = state();
   const project = await prepareWorkspace({ kind: 'borrowed', directory });
@@ -80,6 +80,11 @@ test('borrowed cwd survives loss of the adapter and replacement of the user path
   const options = { root, repository: directory };
   const env = localWorktree(options);
   const lease = await env.provider.allocateInWorkspace!(actor, request, AbortSignal.timeout(3000), project);
+  const alias = await prepareWorkspace({ kind: 'borrowed', directory });
+  assert.deepEqual(
+    await env.provider.allocateInWorkspace!(actor, request, AbortSignal.timeout(3000), alias),
+    lease,
+  );
   const io = {
     signal: AbortSignal.timeout(5000),
     input: '',

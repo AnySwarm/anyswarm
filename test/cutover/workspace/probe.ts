@@ -36,7 +36,9 @@ require('readline').createInterface({input:process.stdin}).once('line',async lin
       a.equal(read('reply'),value+'-answer');a.equal(read(home),'A');publish('verified','yes');
     }else if(p==='B'){
       const name=await wait(()=>f.readdirSync('.').find(n=>n.startsWith('challenge-')));
+      const fd=f.openSync('partial','wx');f.writeSync(fd,'start');
       send({type:'event',name:'writing',data:null});
+      await wait(()=>f.existsSync('export-denied'));f.writeSync(fd,'end');f.closeSync(fd);
       publish('reply',read(name)+'-answer');await wait(()=>f.existsSync('verified'));a.equal(read(home),'B');
     }else{a.equal(read('host'),'edited');a.equal(read('continued'),'ok');}
   }
@@ -67,7 +69,8 @@ export async function probe(driver: Driver, root: string, wait = 10000) {
         async onLine(line) {
           if (JSON.parse(line).name === 'writing') {
             const other = [...live].find(l => l.resourceKey !== lease.resourceKey)!;
-            await assert.rejects(environment.readFile(other, 'reply', 100), { code: 'DENIED' });
+            await assert.rejects(environment.readFile(other, 'partial', 100), { code: 'DENIED' });
+            writeFileSync(join(directory, 'export-denied'), '');
             denied = true;
           }
           return io.onLine(line);
@@ -146,7 +149,7 @@ export async function probe(driver: Driver, root: string, wait = 10000) {
       }
     },
   });
-  const report = await run.result();
+  const report = await settledReport(run);
   await inventory(0);
   assert.equal(report.resources, 'released');
   assert.equal(report.outcome, 'completed', JSON.stringify(report.problem));
@@ -167,7 +170,7 @@ export async function probe(driver: Driver, root: string, wait = 10000) {
   const next = await startSwarm({ ...options(reopened), until: 'initial-turns' }, async s => {
     await s.spawn(spec('D'));
   });
-  const last = await next.result();
+  const last = await settledReport(next);
   assert.equal(last.outcome, 'completed');
   assert.equal(last.resources, 'released');
   assert.equal(allocations, 4);
@@ -175,4 +178,14 @@ export async function probe(driver: Driver, root: string, wait = 10000) {
   assert.equal(live.size, 0);
   assert.equal(readFileSync(join(directory, 'host'), 'utf8'), 'edited');
   return { allocations, projects: report.inventory?.projects, modelRequests: 0 };
+}
+
+async function settledReport(run: Awaited<ReturnType<typeof startSwarm>>) {
+  try {
+    return await run.result();
+  } finally {
+    await run.stop();
+    const final = await run.reconcile();
+    assert.equal(final.resources, 'released', 'retain storage for reconciliation');
+  }
 }

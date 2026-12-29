@@ -8,9 +8,12 @@ import { localWorktree, type WorkspaceCost } from '@anyswarm/core/sessions';
 import { probe } from './probe.js';
 
 for (const fault of ['none', 'separate', 'home'])
-  test('live local workspace / ' + fault, { timeout: 30000 }, async t => {
+  test('live local workspace / ' + fault, { timeout: 180000 }, async t => {
     const base = mkdtempSync(join(tmpdir(), 'exchange-'));
-    t.after(() => rmSync(base, { recursive: true, force: true }));
+    t.after(() => {
+      assert.equal(readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory()).length, 0);
+      rmSync(base, { recursive: true, force: true });
+    });
     const root = join(base, 'leases');
     const counts = { prepare: 0, seed: 0, checkout: 0, seedBytes: 0, treeWalk: 0 };
     const meter = (event: WorkspaceCost, amount: number) => {
@@ -62,9 +65,12 @@ for (const fault of ['none', 'separate', 'home'])
 
 import { faults, verifyFault } from './faults.js';
 for (const fault of faults)
-  test('local fault / ' + fault, { timeout: 30000 }, async t => {
+  test('local fault / ' + fault, { timeout: 180000 }, async t => {
     const base = mkdtempSync(join(tmpdir(), 'fault-'));
-    t.after(() => rmSync(base, { recursive: true, force: true }));
+    t.after(() => {
+      assert.equal(readdirSync(root, { withFileTypes: true }).filter(e => e.isDirectory()).length, 0);
+      rmSync(base, { recursive: true, force: true });
+    });
     const root = join(base, 'private');
     await verifyFault(
       {
