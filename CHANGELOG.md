@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Retry interrupted lease and writer cleanup, fence managed directories opened through borrowed selectors and keep native RPC temporary files private. Shared DSH, FreeHand and Codex sessions mask known local paths in explicit Responses requests, including tool replies and resumed history. Shared Pi sessions redact known project and home prefixes in provider inputs, including paths from shell tool results.
+
 - Share confirmed admission outcomes between simultaneous identical inputs, preserve external status proofs across late original replies, and consume the exact Agensh prompt notices when their old tool lease has expired.
 
 - Enforce Run and turn budgets even when local tools delay Node timers. Fence uncertain reservations, close pending ticks and watchers, and validate status replies within the active reconciliation pass. A later independent MCP call can reopen a failed connection.

@@ -340,6 +340,17 @@ function verify(record: RecordV1): ReturnType<RecordReader['verify']> {
   }
   // Missing dispatches can explain a larger cumulative total only if history is incomplete.
   const complete = !gaps.has('source coverage') && !gaps.has('missing source sequence') && !gaps.has('reported gap');
+  if (report?.inventory?.projects !== undefined) {
+    const projects = report.inventory.projects;
+    if (!Array.isArray(projects)) violations.add('invalid project inventory');
+    else for (const p of projects) {
+      if (!p || typeof p.id !== 'string' || !strings(p.users) || !['managed', 'borrowed'].includes(p.kind) ||
+        !['pending', 'preserved'].includes(p.state) ||
+        (p.state === 'pending' && (report.resources !== 'pending' || !report.unresolved?.includes(p.id))) ||
+        (p.state === 'preserved' && (p.users.length || report.unresolved?.includes(p.id))))
+        violations.add('inconsistent project inventory');
+    }
+  }
   if (report?.resources === 'released') {
     if (outstanding.size) gaps.add('missing release');
     if (pending.size) violations.add('pending resource reported released');

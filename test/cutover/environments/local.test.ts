@@ -230,3 +230,16 @@ test('a missing supervisor before process start does not strand an active worktr
   assert.equal(await environment.provider.release(lease,{requestId:'cleanup'}),'released');
   assert.deepEqual(await environment.provider.find(actor,request),[]);
 });
+
+test('private projects and homes are distinct and release reclaims only the selected lease', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'private-leases-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const env = localWorktree({ root });
+  const leases = await Promise.all(['a','b'].map(id => env.provider.allocate({ ...actor, id }, request, signal())));
+  for (const lease of leases) {
+    const path = join(root, lease.resourceKey);
+    assert.ok(existsSync(join(path, 'project')) && existsSync(join(path, 'home')));
+    await env.provider.release(lease, request);
+    assert.equal(existsSync(path), false);
+  }
+});

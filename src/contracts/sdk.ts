@@ -231,6 +231,12 @@ export type Report = {
   };
   /** Allocation operation IDs correlate cleanup even when a lease never arrives. */
   inventory?: {
+    projects?: readonly {
+      id: string;
+      kind: 'managed' | 'borrowed';
+      state: 'pending' | 'preserved';
+      users: readonly string[];
+    }[];
     members: readonly {
       agent: Agent;
       operationId: string;

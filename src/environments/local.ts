@@ -1,7 +1,9 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { chmod, chown, mkdir } from 'node:fs/promises';
-import { dirname, isAbsolute, join } from 'node:path';
+import { existsSync, writeFileSync, readFileSync } from 'node:fs';
+import { directoryIdentity, disjoint, verifyWorkspace, type Workspace, type WorkspaceMeter } from './workspace.js';
+import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { directoryProvider, processExecutor } from '../process/index.js';
@@ -13,7 +15,16 @@ import { boundedFile, requireValue, validateCommand } from './common.js';
 const exec = promisify(execFile);
 const translator = fileURLToPath(new URL('./command-worker.js', import.meta.url));
 const key = (lease: Lease) => JSON.stringify(lease);
-type Entry = { agent: Agent; project: string; home: string; prepared: Promise<void>; preparing: boolean; active?: { cancel: AbortController; finished: Promise<void> }; retired: boolean };
+type Entry = {
+  privateRoot: string;
+  agent: Agent;
+  project: string;
+  home: string;
+  prepared: Promise<void>;
+  preparing: boolean;
+  active?: { cancel: AbortController; finished: Promise<void> };
+  retired: boolean;
+} & ({ shared: false; binding?: never } | { shared: true; binding: Workspace | undefined });
 
 export interface LocalWorktreeOptions {
   /** Private lease registry. Existing directories must be owned by this user and mode 0700. */
@@ -25,6 +36,7 @@ export interface LocalWorktreeOptions {
   projectsRoot?: string;
   /** Run only native commands as this OS identity. The trusted supervisor keeps its own identity. */
   user?: { uid: number; gid: number };
+  meter?: WorkspaceMeter;
   maxBytes?: number;
   stopMs?: number;
 }
@@ -41,9 +53,11 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   const base = directoryProvider({ root: options.root });
   const entries = new Map<string, Entry>();
   const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
-  const register = (lease: Lease, agent: Agent) => {
+  const register = (lease: Lease, agent: Agent, binding?: Workspace) => {
     const parent = options.projectsRoot ? join(options.projectsRoot, lease.resourceKey) : base.workspace(lease);
-    const entry: Entry = { agent: structuredClone(agent), project: join(parent, 'project'), home: join(parent, 'home'), retired: false, preparing: false, prepared: Promise.resolve() };
+    const shared = !!binding || existsSync(join(base.workspace(lease), 'shared'));
+    const entry: Entry = { privateRoot: parent, ...(shared ? { shared, binding } : { shared }), agent: structuredClone(agent),
+      project: binding?.directory ?? join(parent, 'project'), home: join(parent, 'home'), retired: false, preparing: false, prepared: Promise.resolve() };
     entries.set(key(lease), entry);
     return entry;
   };
@@ -111,23 +125,32 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   }
 
   async function prepare(lease: Lease, entry: Entry, signal: AbortSignal) {
-    await mkdir(dirname(entry.project), { recursive: true, mode: options.user ? 0o755 : 0o700 });
+    if (options.projectsRoot) {
+      await mkdir(options.projectsRoot, { recursive: true, mode: 0o755 });
+      await mkdir(entry.privateRoot, { mode: options.user ? 0o755 : 0o700 });
+      writeFileSync(join(base.workspace(lease), 'owned'), directoryIdentity(entry.privateRoot), { flag: 'wx' });
+    }
     await mkdir(entry.home, { recursive: false, mode: 0o700 });
-    if (options.repository) {
+    if (entry.shared) {
+      requireValue(entry.binding, 'CONFLICT');
+      verifyWorkspace(entry.binding);
+    } else if (options.repository) {
       const { stdout } = await exec('git', ['-C', options.repository, 'rev-parse', '--verify', (options.revision ?? 'HEAD') + '^{commit}']);
       const revision = stdout.trim();
       requireValue(/^[a-f0-9]{40,64}$/.test(revision));
       // Checkout hooks can leave detached writers behind. Account for the
       // entire process tree under the lease before making the project usable.
       const checkout = { command: 'git', args: ['-C', options.repository, 'worktree', 'add', '--detach', entry.project, revision] };
-      const state = await supervised(lease, entry, checkout, { signal, input: '', async onLine() {} }, dirname(entry.project));
+      options.meter?.('checkout', 1);
+      options.meter?.('treeWalk', 1);
+      const state = await supervised(lease, entry, checkout, { signal, input: '', async onLine() {} }, entry.privateRoot);
       signal.throwIfAborted();
       requireValue(state === 'settled', 'UNAVAILABLE');
     } else await mkdir(entry.project, { recursive: false, mode: 0o700 });
     if (options.user) {
-      await chown(entry.project, options.user.uid, options.user.gid);
+      if (!entry.shared) await chown(entry.project, options.user.uid, options.user.gid);
       await chown(entry.home, options.user.uid, options.user.gid);
-      await chmod(dirname(entry.project), 0o711);
+      await chmod(entry.privateRoot, 0o711);
     }
   }
   async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
@@ -153,27 +176,42 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
     if (!result) { result = performStop(lease).finally(() => stopping.delete(id)); stopping.set(id, result); }
     return await result;
   }
+  async function allocateProject(agent: Agent, request: { requestId: string }, signal: AbortSignal, binding?: Workspace) {
+    signal.throwIfAborted();
+    if (binding) {
+      verifyWorkspace(binding);
+      disjoint(options.root, binding.directory);
+      if (options.projectsRoot) disjoint(options.projectsRoot, binding.directory);
+    }
+    const lease = await base.allocate(agent, request, signal);
+    let entry = entries.get(key(lease));
+    if (!entry) {
+      const marker = join(base.workspace(lease), 'shared');
+      // A rediscovered shared lease is cleanup-only. Never turn it into a private checkout.
+      requireValue(!existsSync(marker), 'CONFLICT');
+      if (binding) writeFileSync(marker, binding.id, { flag: 'wx', mode: 0o600 });
+      const created = register(lease, agent, binding);
+      created.preparing = true;
+      created.prepared = prepare(lease, created, signal).finally(() => { created.preparing = false; });
+      entry = created;
+    }
+    if (binding) {
+      requireValue(entry.binding && entry.binding.kind === binding.kind &&
+        verifyWorkspace(entry.binding).identity === verifyWorkspace(binding).identity, 'CONFLICT');
+    } else requireValue(!entry.shared, 'CONFLICT');
+    await entry.prepared;
+    signal.throwIfAborted();
+    requireValue(!entry.retired, 'CONFLICT');
+    return lease;
+  }
   return {
     provider: {
       ...base,
-      async allocate(agent, request, signal) {
-        signal.throwIfAborted();
-        const lease = await base.allocate(agent, request, signal);
-        let entry = entries.get(key(lease));
-        if (!entry) {
-          const created = register(lease, agent);
-          created.preparing = true;
-          created.prepared = prepare(lease, created, signal).finally(() => { created.preparing = false; });
-          entry = created;
-        }
-        await entry.prepared;
-        signal.throwIfAborted();
-        requireValue(!entry.retired, 'CONFLICT');
-        return lease;
-      },
+      allocate: allocateProject,
+      allocateInWorkspace: allocateProject,
       async find(agent, request) {
         const found = await base.find(agent, request);
-        if (found !== 'unknown') for (const lease of found) if (!entries.has(key(lease))) register(lease, agent);
+        if (found !== 'unknown') for (const lease of found) if (!entries.has(key(lease)) && !base.deleting!(lease)) register(lease, agent);
         return found;
       },
       async release(lease, request) {
@@ -182,17 +220,20 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
         entry.retired = true;
         if (await stop(lease) !== 'stopped') return 'unknown';
         try {
-          if (options.repository) {
+          if (options.repository && !entry.shared) {
             const listed = await exec('git', ['-C', options.repository, 'worktree', 'list', '--porcelain', '-z']);
             if (listed.stdout.split('\0').includes('worktree ' + entry.project)) await exec('git', ['-C', options.repository, 'worktree', 'remove', '--force', entry.project]);
           }
           if (options.projectsRoot) {
             const { rm } = await import('node:fs/promises');
-            await rm(dirname(entry.project), { recursive: true, force: true });
+            if (existsSync(entry.privateRoot)) requireValue(
+              readFileSync(join(base.workspace(lease), 'owned'), 'utf8') === directoryIdentity(entry.privateRoot), 'CONFLICT');
+            await rm(entry.privateRoot, { recursive: true, force: true });
           }
-          const result = await base.release(lease, request);
-          if (result === 'released') entries.delete(key(lease));
-          return result;
+          // All local teardown has finished. DirectoryStore owns the final
+          // stamped deletion and can resume it without reopening an active lease.
+          entries.delete(key(lease));
+          return await base.release(lease, request);
         } catch { return 'unknown'; }
       },
       async stopWriters(agent, lease) {
@@ -211,11 +252,17 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
       const entry = checked(lease);
       await entry.prepared;
       requireValue(!entry.active && !entry.retired && !stopping.has(key(lease)), 'CONFLICT');
+      if (entry.shared) {
+        requireValue(entry.binding, 'CONFLICT');
+        verifyWorkspace(entry.binding);
+        command = { ...command, env: { ...command.env, ANYSWARM_SHARED_CWD: '1' } };
+      }
       return await supervised(lease, entry, command, io, entry.project, options.user);
     },
     stop,
     async readFile(lease, path, maxBytes) {
       const entry = checked(lease);
+      requireValue(!entry.shared, 'DENIED');
       requireValue(!entry.preparing && !entry.active && await base.stopWriters(entry.agent, lease) === 'stopped', 'CONFLICT');
       return await boundedFile(entry.project, path, maxBytes);
     },

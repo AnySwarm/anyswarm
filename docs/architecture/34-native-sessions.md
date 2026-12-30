@@ -71,8 +71,10 @@ status 1. Output alone does not establish business completion or cleanup.
 
 The adapter writes a private TOML configuration with the requested model,
 reasoning effort and exactly one provider named `anyswarm`. It names the supplied
-Responses endpoint and reads only the activation credential from its explicitly
-constructed child environment. Model/provider retries are disabled. Web search
+Responses endpoint for a private lease. A shared lease uses a one-turn loopback
+route described below. The Codex child gets only the credential for its selected
+route. Both Codex and ACP RPC children inherit the approved TMPDIR on every
+launch, including resume, along with their explicit private environment. Model/provider retries are disabled. Web search
 is disabled. The adapter starts the configured Codex executable in app-server
 mode, initializes the experimental dynamic-tool capability and starts or resumes
 a persistent thread. New threads receive the declared dynamic functions.
@@ -174,6 +176,8 @@ Use that absolute executable path if your login shell does not preserve PATH.
 Declared tools for this activation follow.
 ```
 
+In shared mode the two lines naming the absolute executable and its fallback become one line, `If freehand is absent from PATH, use "$ANYSWARM_FREEHAND" as the executable.` The ACP launcher sets this child variable to the configured binary or `/opt/freehand/bin/freehand`. The native shell resolves it locally.
+
 FreeHand reaches these MCP tools by choosing and executing the documented shell
 command. The broker still forwards each call through the activation's Host
 port. A later model request receives the native bash result. This route cannot
@@ -228,3 +232,13 @@ before each ACP tool request and requires the exact digest in the final
 answer. It exercises the real client against scripted Responses data.
 The regression also sends a tool followed only by `end_turn` and requires
 failure. Neither test requires model credentials.
+
+### Shared project visibility in Pi
+
+Pi can add an absolute cwd section and documentation paths after the Host has assembled NativeInput. For shared commands the local adapter sets ANYSWARM_SHARED_CWD=1. The Pi worker installs an outbound payload hook on its own freshly created runtime for both stream methods. It applies any existing hook first, then projects literal cwd, private HOME and the Pi module package root to relative or symbolic values in serialized request strings. The effective account home comes from the OS user record, independently of the lease HOME. A shell lookup such as `command -v npm` can expose this prefix. The worker substitutes `[account]` for it after matching more specific prefixes first. Only absolute prefixes longer than the filesystem root qualify. A numeric container user without a user record has no extra account prefix. Missing stream methods fail closed before the turn. Private leases keep the original client behavior. Session state, file operations and cwd identity still use the real paths.
+
+The [loopback check](../../test/cutover/native-sessions/loopback.ts) exercises the installed client through a local Responses receiver across a tool reply and resumed turn. It checks the body separately from authentication headers. This projection covers known literal prefixes in the Pi worker. It cannot conceal arbitrary content that trusted shell tools choose to read, encoded values or other independently supplied native clients. Keep credentials out of project files and review provider-bound inputs for other deployments.
+
+### Shared Codex Responses transport
+
+For explicit Responses requests from Codex, DSH and FreeHand, ANYSWARM_SHARED_CWD=1 opens a loopback HTTP listener before starting app-server or ACP. Private launches retain their direct upstream route. For ACP, acpTurn substitutes the listener URL and one-turn token in a copy of the settings before building the DSH profile or FreeHand command. The real cwd reaches session/new, session/resume or session/load so native file operations and state validation still use the same directory. Each activation creates a fresh route, including on resume. Every request passes through it after the client adds cwd, tool results and history. A route failure never falls back to direct forwarding. The adapter closes the listener in finally even on setup failure. Only the child gets a fresh random bearer for this activation. The real provider credential stays with the worker. The listener accepts uncompressed JSON POST /responses up to 16 MiB with the matching bearer and model. It applies the same path projection as Pi after the client assembles context, including tools and replayed turns, and replaces the temporary bearer with `[credential]`. It forwards the body to the configured base URL plus /responses with fixed headers and no redirects. The reply streams back with upstream status and content type. Disconnect aborts upstream I/O. Malformed requests and mismatched models fail before forwarding. RPC completion or failure closes the listener and all connections. This route supports the explicit HTTP Responses client only. It does not proxy other endpoints, implement login or guarantee that arbitrary encoded shell content is safe.

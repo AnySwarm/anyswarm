@@ -29,7 +29,7 @@ function plan<I extends Json>(p: Program<I>, limits: SafetyEnvelope, options: Ho
       level !== undefined &&
       (!['session', 'client'].includes(level) ||
         [profile, ...Object.values(profile.workspaces ?? {})].some(
-          p => p.executor.inputReceipt !== level && p.executor.inputReceipt !== 'client',
+          p => 'executor' in p && p.executor.inputReceipt !== level && p.executor.inputReceipt !== 'client',
         ))
     )
       unsupported.push(name + ' input receipt');

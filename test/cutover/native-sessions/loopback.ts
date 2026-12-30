@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +14,10 @@ import type { NativeInput, NativeOutput, NativeSettings } from '../../../src/con
 const backend = process.argv[2] ?? 'codex';
 assert.ok(['codex', 'pi', 'dsh', 'freehand'].includes(backend));
 const home = mkdtempSync(join(tmpdir(), 'native-loopback-'));
-const project = join(home, 'project');
-mkdirSync(project);
+const project = mkdtempSync(join(tmpdir(), 'shared-project-'));
+const shared = process.argv[3] !== 'private';
+const writable = backend === 'freehand' || (['codex', 'dsh'].includes(backend) && process.argv[3] === 'writable');
+const accountTool = shared ? join(userInfo().homedir, '.local/bin/npm') : '';
 const requests: Record<string, unknown>[] = [];
 const declaredTools = new Set<string>();
 const endpoint = createServer(async (req, res) => {
@@ -24,6 +26,16 @@ const endpoint = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
     const parsed = JSON.parse(body);
+    if (shared) {
+      assert.ok(!body.includes(project), 'shared project path in provider request');
+      assert.ok(!body.includes(home), 'private home in provider request');
+      assert.ok(!body.includes('loopback-only'), 'credential in model context');
+      assert.ok(!body.includes(accountTool), 'account installation path in provider request');
+      if (requests.length % 2 === 1) {
+        assert.ok(body.includes('RESULT_FOR_'), 'tool result reached provider');
+        assert.ok(body.includes('[account]/.local/bin/npm'), 'account prefix replaced in tool output');
+      }
+    }
     requests.push(parsed);
     assert.ok(requests.length <= 8, 'bounded local fixture transport');
     if (process.env.NATIVE_PROBE_TRACE && requests.length === 2) console.error(JSON.stringify(parsed.input).slice(-16000));
@@ -42,7 +54,7 @@ const endpoint = createServer(async (req, res) => {
       assert.ok(context.includes('The AnySwarm tools for this activation'), 'native FreeHand receives bridge instructions');
       assert.ok(context.includes('board_read'), 'native FreeHand receives the declared MCP tool schema');
     }
-    if (backend !== 'freehand') {
+    if (!writable) {
       assert.equal(tools.length, 1, 'tools-only native roster');
       assert.ok(tool, 'the configured custom tool is the only available function');
     }
@@ -54,7 +66,7 @@ const endpoint = createServer(async (req, res) => {
     } : {
       type: 'function_call', id: 'fc-' + requests.length, call_id: 'call-' + requests.length,
       name: backend === 'freehand' ? 'bash' : tool?.name ?? 'board_read',
-      arguments: backend === 'freehand' ? JSON.stringify({command: JSON.stringify(process.env.NATIVE_BINARY ?? '/opt/freehand/bin/freehand') + " mcp call anyswarm board_read '{\"limit\":1}'"}) : '{"limit":1}', status: 'completed',
+      arguments: backend === 'freehand' ? JSON.stringify({command: (shared ? '"$ANYSWARM_FREEHAND"' : JSON.stringify(process.env.NATIVE_BINARY ?? '/opt/freehand/bin/freehand')) + " mcp call anyswarm board_read '{\"limit\":1}'"}) : '{"limit":1}', status: 'completed',
     };
     const response = {
       id: 'response-' + requests.length, object: 'response', created_at: 1, model: 'native-test', status: 'completed',
@@ -79,7 +91,7 @@ try {
   assert.ok(address && typeof address !== 'string');
   const settings: NativeSettings = {
     backend: backend as NativeSettings['backend'], model: 'native-test', effort: 'medium',
-    baseUrl: 'http://127.0.0.1:' + address.port + '/v1', apiKey: 'loopback-only', workspace: backend === 'freehand' ? 'writable' : 'tools-only',
+    baseUrl: 'http://127.0.0.1:' + address.port + '/v1', apiKey: 'loopback-only', workspace: writable ? 'writable' : 'tools-only',
     binary: process.env.NATIVE_BINARY, module: process.env.NATIVE_MODULE,
   };
   const frames: NativeOutput[][] = [];
@@ -87,7 +99,7 @@ try {
     const turn: NativeOutput[] = [];
     frames.push(turn);
     const child = spawn(process.execPath, [fileURLToPath(new URL('../../../src/native-sessions/worker.js', import.meta.url))], {
-      cwd: project, env: { HOME: home, PATH: process.env.PATH }, stdio: ['pipe', 'pipe', 'inherit'],
+      cwd: project, env: { HOME: home, PATH: process.env.PATH, TMPDIR: home, ANYSWARM_SHARED_CWD: shared ? '1' : undefined }, stdio: ['pipe', 'pipe', 'inherit'],
     });
     const exited = once(child, 'close');
     const input: NativeInput = {
@@ -104,7 +116,7 @@ try {
       const frame = JSON.parse(line) as NativeOutput;
       turn.push(frame);
       if (frame.type === 'call') child.stdin.write(JSON.stringify({
-        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number,
+        type: 'result', id: frame.id, ok: true, value: 'RESULT_FOR_' + number + (shared ? ' ' + project + ' ' + home + ' ' + accountTool : ''),
       }) + '\n');
     }
     clearTimeout(timer);
@@ -119,10 +131,11 @@ try {
   assert.equal(sessions[1]!.resumed, true);
   assert.equal(requests.length, 4);
   assert.ok(JSON.stringify(requests[2]).includes('REPLY_1'));
-  console.log(JSON.stringify({ backend, kind: 'local-loopback', turns: 2, modelRequests: 4, toolCalls: 2,
+  console.log(JSON.stringify({ backend, writable, kind: 'local-loopback', turns: 2, modelRequests: 4, toolCalls: 2,
     resumed: true, declaredTools: [...declaredTools], nativeSessionId: sessions[0]!.sessionId }));
 } finally {
   endpoint.closeAllConnections();
   endpoint.close();
+  rmSync(project,{recursive:true,force:true});
   rmSync(home, { recursive: true, force: true });
 }

@@ -153,7 +153,7 @@ export class RpcProcess {
   onNotice: (message: ObjectValue) => void = () => {};
 
   constructor(command: string, args: readonly string[], env: Record<string, string>) {
-    this.child = spawn(command, [...args], { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child = spawn(command, [...args], { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: process.env.TMPDIR, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stderr.resume();
     this.lines = new JsonLines(this.child.stdout);
     this.stopped = new Promise(resolve => this.child.once('close', () => resolve()));

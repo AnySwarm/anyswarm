@@ -122,7 +122,7 @@ test('workspace selections stay inside the named deployment and keep its grant c
       },
     },
   };
-  for (const workspace of ['private', 'unconfigured', '../other']) {
+  for (const workspace of ['private', 'unconfigured', '../other', 'constructor', '/absolute']) {
     const run = await startSwarm({ profiles, timeout: '3s', until: 'initial-turns' }, async (s) => {
       await s.spawn({ name: 'check', profile: 'peer', workspace, prompt: null });
     });

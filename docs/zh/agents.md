@@ -15,7 +15,7 @@ order: 7
 
 ## 限制成员工具
 
-在开发版 [Swarm Program API](swarm-program.md) 中，调用 `spawn` 时可指定 `use: [board.only("read")]`。宿主会核对配置中的授权上限。工作区名称只能选择部署方定义的环境与执行器组合，不能传入文件系统路径。
+在开发版 [Swarm Program API](swarm-program.md) 中，调用 `spawn` 时可指定 `use: [board.only("read")]`。宿主会核对配置中的授权上限。工作区名称只能选择部署方准备的项目或环境与执行器组合，不能传入文件系统路径。
 
 新的受管声明和 MCP 工具会校验对象、嵌套属性、必填键、布尔型 additionalProperties、带 items 的数组及基本类型。准备阶段拒绝未知的 schema 关键字。已有路由适配器保持自己的校验逻辑。Profile 可指定需要会话级或客户端级回执。原生会话能证明会话握手。需要客户端级回执时，执行器必须明确支持。
 
@@ -60,3 +60,27 @@ console.log(report.outcome, report.resources, report.operations);
 写入服务使用 `await mcp(url, { submit: 'write' }, { status: 'status' })`，调用 `submit` 时使用稳定的请求 ID。服务必须持久化 MCP 元数据 `anyswarm/operationId`。操作员专用查询工具接收 `{ operationId }`，返回相同 ID、非空 `receiptRef` 和 `state: 'confirmed'`、`effect: 'committed'`，或 `rejected` 与 `not_committed` 的组合。服务不支持时省略 status。回收后在 `report.operations` 中按成员和回合定位，调用 `await run.lookup({ operationId })`。用 `await run.reconcile()` 复查未决操作。仍未知时保留身份，重发可能造成重复效果。策略和查询表保存在本进程内。
 
 首次工具连接失败后，下一次独立调用可以重新建连。系统不会自动重发失败的写入。状态回复可省略 `target`。若提供该字段，Run、种类、Medium ID 和代次必须与原调用一致。本轮核对超时后，迟到的回复无法覆盖下一次核对的结论。处理未决操作前请查看最新报告。
+
+## 在本地共享文件
+
+租约目录、托管存储和源目录使用互不重叠的绝对路径。配置原生会话 settings，把 worker 注册到 profiles。逐个审核导入的相对文件名和内容，省略 seed 即可从空目录开始。
+
+```ts
+import { localWorktree, prepareWorkspace, sessionProfile } from '@anyswarm/core/sessions';
+
+const project = await prepareWorkspace({
+  kind: 'managed', root: dataRoot,
+  seed: { directory: repoRoot, files: approvedFiles },
+});
+const worker = sessionProfile({
+  environment: localWorktree({ root: leaseRoot }), settings, workspaces: { project },
+});
+// Inside the Program
+await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project', prompt: goal });
+```
+
+保存 project.id，下次用 `prepareWorkspace({ kind: 'managed', root: dataRoot, id })` 重开。即使没有成员，Host 也可直接编辑 project.directory。若要直接改动可信工作树（含未提交文件），可选 `{ kind: 'borrowed', directory: repoRoot }`。写入立即影响用户文件。同一 UID 的独立 HOME 不构成安全隔离。省略 workspace 保留私有项目，原生工具权限独立配置。并发写入可能冲突，不会自动唤醒其他成员。检查 inventory.projects，先对 pending 资源执行 reconcile。释放计算资源后项目仍保留，停止单个成员不能证明整棵树稳定，也不会恢复已销毁的进程。
+
+共享项目中的内置 Pi 会话会替换请求文本中的项目目录、私有 HOME、操作系统账户主目录和客户端安装目录前缀。Shell 工具仍可能主动读取其他信息。使用敏感工作树之前，还应检查其他原生客户端自行添加的上下文。
+
+借用已识别的托管项目目录时仍使用原写入锁。共享 DSH、FreeHand 和 Codex 会话使用显式 Responses 路由时，工作进程在客户端组装每次请求后替换已知的项目目录和主目录前缀，包括工具回复和恢复的历史消息。文件操作仍使用真实目录。Codex 和 ACP 子进程继承成员的临时目录。清理未完成时，先用 reconcile 重试，再启动下一次运行。

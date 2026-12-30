@@ -356,7 +356,9 @@ export function supervise<I extends Json>(
   function summarize(): Report {
     const members = [...resources.members.values()];
     const artifacts = members.filter(m => m.profile.artifacts && m.ready);
+    const projects = resources.projects.inventory();
     const unresolved = [
+      ...projects.filter(p => p.state === 'pending').map(p => p.id),
       ...members.filter(m => !m.released).map(m => m.ref.id),
       ...[...mounts.values()].filter(m => !m.disconnected).map(m => m.ref.id),
     ];
@@ -368,8 +370,9 @@ export function supervise<I extends Json>(
       ...(author?.inputs.pending.size && { pendingDeliveries: [...author.inputs.pending] }),
       ...(author && receipts.size && { receipts: [...receipts.values()] }),
       ...(author?.problem && { problem: author.problem }),
-      ...(author && {
+      ...((author || projects.length) && {
         inventory: {
+          ...(projects.length && { projects }),
           members: members.map(m => ({
             agent: m.ref,
             operationId: m.operationId,
@@ -415,6 +418,7 @@ export function supervise<I extends Json>(
       ]),
       cleanupMs,
     );
+    resources.projects.settle();
     for (const m of members)
       if (!m.released) {
         if (!m.stopped) scheduler.unconfirmedStopped(m.ref);
@@ -476,6 +480,7 @@ export function supervise<I extends Json>(
     decision = { outcome, value: structuredClone(value), changeId };
     opened.resolve(false);
     env.phase = 'closing';
+    resources.projects.fence();
     if (journal) {
       journal.image.decision = { outcome, result: decision.value };
       try {

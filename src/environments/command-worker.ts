@@ -16,7 +16,7 @@ try {
   const { cause: { value } } = await read() as { cause: { value: Start } };
   const child = spawn(value.command.command, [...(value.command.args ?? [])], {
     cwd: value.project,
-    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', ...value.command.env, HOME: value.home },
+    env: { PATH: process.env.PATH ?? '/usr/bin:/bin', ...value.command.env, HOME: value.home, TMPDIR: value.home },
     ...(value.user ? { uid: value.user.uid, gid: value.user.gid } : {}),
     stdio: ['pipe', 'pipe', 'ignore'],
   });

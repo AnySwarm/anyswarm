@@ -7,8 +7,12 @@ import type { Deployment } from './capacity.js';
 import type { Profile } from '../../run/options.js';
 import type { Rule, Bindings } from '../bindings/index.js';
 import { check, failure, identifier, same } from './commands.js';
+import { disjoint } from '../../environments/workspace.js';
+import { Projects } from './projects.js';
+import type { Workspace } from '../../environments/workspace.js';
 
 type Member = {
+  detach?: () => void;
   ref: Agent;
   profile: Profile;
   operationId: string;
@@ -47,6 +51,7 @@ type Hooks = {
 };
 
 export class Resources {
+  readonly projects = new Projects();
   readonly members = new Map<string, Member>();
   private readonly names = new Set<string>();
   private readonly hooks: Hooks;
@@ -79,12 +84,19 @@ export class Resources {
     const signal = delegation ? AbortSignal.any([this.hooks.signal, delegation.signal]) : this.hooks.signal;
     const base = this.profile(spec.profile);
     let profile = base;
+    let project: Workspace | undefined;
     if (spec.workspace !== undefined) {
       identifier(spec.workspace);
       check(!this.hooks.journal, 'UNSUPPORTED');
       check(base.workspaces && Object.hasOwn(base.workspaces, spec.workspace), 'DENIED');
-      const { provider, executor } = base.workspaces[spec.workspace];
-      profile = { ...base, provider, executor };
+      const selected = base.workspaces[spec.workspace];
+      if ('provider' in selected) {
+        profile = { ...base, provider: selected.provider, executor: selected.executor };
+      } else {
+        check(base.provider.allocateInWorkspace && !base.artifacts, 'UNSUPPORTED');
+        project = selected;
+        if (this.hooks.options.directory) disjoint(this.hooks.options.directory, project.directory);
+      }
     }
     const required = [...(spec.requires ?? []), ...(profile.requires ?? [])];
     identifier(spec.name);
@@ -123,11 +135,15 @@ export class Resources {
     emit('allocation.requested', fields);
     let leave: (() => void) | undefined;
     try {
+      if (project) member.detach = this.projects.attach(project, ref, operationId);
       leave = await this.hooks.options.preparing.acquire(signal);
       guard();
       check(!member.retiring, 'CLOSING');
       member.allocationIssued = true;
-      const lease = await profile.provider.allocate(ref, { requestId: operationId }, signal);
+      const request = { requestId: operationId };
+      const lease = project
+        ? await profile.provider.allocateInWorkspace!(ref, request, signal, project)
+        : await profile.provider.allocate(ref, request, signal);
       check(validLease(lease, ref), 'UNKNOWN');
       member.lease = Object.freeze({ ...lease });
       this.hooks.allocation(ref, operationId, member.lease);
@@ -258,6 +274,7 @@ export class Resources {
         this.hooks.allocation(ref, operationId, undefined, true);
         bindings.undoReservation(ref);
         this.hooks.journal?.markReleased(ref);
+        m.detach?.();
         m.stopped = m.released = true;
         emit('resource.released', fields);
         return true;
@@ -296,6 +313,7 @@ export class Resources {
       if ((await profile.provider.release(lease, request('release'))) !== 'released') return false;
       this.hooks.allocation(ref, operationId, lease, true);
       this.hooks.journal?.markReleased(ref);
+      m.detach?.();
       m.released = true;
       emit('resource.released', fields);
       return true;

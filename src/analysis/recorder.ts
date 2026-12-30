@@ -358,7 +358,8 @@ export class Recorder implements ReadSide {
       ...(report.pendingDeliveries?.length && {
         pendingDeliveries: report.pendingDeliveries.map(id => (this.#targets.has(id) ? id : 'pending')),
       }),
-      unresolved: report.unresolved.map(id => (this.#targets.has(id) || unknown.has(id) ? id : 'pending')),
+      ...(report.inventory?.projects && { inventory: report.inventory }),
+      unresolved: report.unresolved.map(id => (this.#targets.has(id) || report.inventory?.projects?.some(p => p.id === id) || unknown.has(id) ? id : 'pending')),
     };
     return new TextEncoder().encode(
       JSON.stringify({

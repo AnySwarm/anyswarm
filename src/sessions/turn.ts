@@ -16,6 +16,7 @@ export type SessionEvent = { agent: Agent; activation: Activation } & (
 
 export interface SessionOptions {
   environment: ExecutionEnvironment;
+  workspaces?: Readonly<Record<string, import('../environments/workspace.js').Workspace>>;
   /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
   command?: SessionCommand;
   settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
