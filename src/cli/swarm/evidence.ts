@@ -1,15 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, realpathSync, readFileSync, readdirSync } from "node:fs";
+import { lstatSync, realpathSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { boundedRegular } from "./files.js";
 export type TreeEvidence = {
+  committedTree?: string;
   files: { path: string; sha256: string | null }[];
   complete: boolean;
   scope: "git-dirty" | "source-files";
 };
 /** Never persist file contents or attribute edits. Managed trees have no Git metadata. */
 export function treeEvidence(directory: string): TreeEvidence {
+  let committedTree: string | undefined;
   let names: string[] = [],
     complete = true,
     scope: TreeEvidence["scope"] = "git-dirty";
@@ -31,12 +33,24 @@ export function treeEvidence(directory: string): TreeEvidence {
       directory
     )
       throw Error("OUTER_GIT");
-    let changed: string[];
     try {
-      changed = git(["diff", "HEAD", "--name-only", "--no-renames", "-z"]);
+      committedTree = git(["rev-parse", "--verify", "HEAD^{tree}"])[0].trim();
     } catch {
-      changed = git(["ls-files", "--cached", "-z"]);
+      if (
+        git([
+          "--no-optional-locks",
+          "status",
+          "--porcelain=v2",
+          "--branch",
+          "-uno",
+          "-z",
+        ])[0] !== "# branch.oid (initial)"
+      )
+        throw Error("UNKNOWN_TREE");
     }
+    const changed = committedTree
+      ? git(["diff", committedTree, "--name-only", "--no-renames", "-z"])
+      : git(["ls-files", "--cached", "-z"]);
     names = [
       ...new Set([
         ...changed,
@@ -44,6 +58,13 @@ export function treeEvidence(directory: string): TreeEvidence {
       ]),
     ];
   } catch {
+    // Never downgrade a failed Git inventory to a complete managed snapshot.
+    try {
+      if (lstatSync(join(directory, ".git"), { throwIfNoEntry: false }))
+        return { scope, files: [], complete: false };
+    } catch {
+      return { scope, files: [], complete: false };
+    }
     scope = "source-files";
     const walk = (path: string) => {
       for (const entry of readdirSync(join(directory, path), {
@@ -85,7 +106,7 @@ export function treeEvidence(directory: string): TreeEvidence {
     remaining -= bytes.length;
     return { path, sha256: createHash("sha256").update(bytes).digest("hex") };
   });
-  return { files, complete, scope };
+  return { committedTree, files, complete, scope };
 }
 export function evidenceDigest(tree: TreeEvidence) {
   return createHash("sha256").update(JSON.stringify(tree)).digest("hex");

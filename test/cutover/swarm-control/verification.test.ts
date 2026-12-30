@@ -166,3 +166,72 @@ test("managed evidence never adopts Git metadata from an unrelated outer checkou
     ["source"],
   );
 });
+
+test("handoff binds passing checks to the clean revision actually tested", async (t) => {
+  const { cwd } = setup(t);
+  const { execFileSync } = await import("node:child_process");
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@example.invalid",
+        ...args,
+      ],
+      { cwd, encoding: "utf8" },
+    ).trim();
+  const file = join(cwd, "source");
+  const commit = (value: string) => {
+    writeFileSync(file, value);
+    git("add", "source");
+    git("commit", "-qm", value);
+    return git("rev-parse", "HEAD");
+  };
+  const a = commit("pass"),
+    b = commit("fail");
+  git("switch", "-q", "--detach", a);
+  const check = (during?: () => void) =>
+    reviewWork(cwd, [], "handoff", async () => {
+      const exitCode = readFileSync(file, "utf8") === "pass" ? 0 : 1;
+      during?.();
+      return {
+        state: "verified",
+        tasks: [],
+        checks: [{ name: "source equals pass", exitCode }],
+      };
+    });
+  const stable = await check();
+  assert.equal(stable.state, "verified");
+  assert.ok(stable.checks.every((c) => !c.stale));
+  const changed = await check(() => git("switch", "-q", "--detach", b));
+  assert.equal(changed.state, "blocked");
+  assert.equal(changed.reason, "EVIDENCE_STALE");
+  assert.ok(changed.checks.every((c) => c.stale));
+  assert.equal(changed.inputSha256, stable.inputSha256);
+  const rerun = await check();
+  assert.notEqual(rerun.inputSha256, stable.inputSha256);
+  assert.equal(rerun.state, "blocked");
+  assert.equal(rerun.checks.at(-1)?.exitCode, 1);
+  assert.equal(rerun.checks.at(-1)?.stale, false);
+  writeFileSync(file, "pass");
+  assert.equal((await check()).state, "verified");
+  assert.equal(
+    (await check(() => writeFileSync(file, "fail"))).reason,
+    "EVIDENCE_STALE",
+  );
+});
+
+test("handoff refuses to verify when the project Git identity is unreadable", async (t) => {
+  const { cwd } = setup(t);
+  writeFileSync(join(cwd, ".git", "HEAD"), "invalid head\n");
+  const result = await reviewWork(cwd, [], "handoff", async () => ({
+    state: "verified",
+    tasks: [],
+    checks: [{ name: "build", exitCode: 0 }],
+  }));
+  assert.equal(result.state, "blocked");
+  assert.equal(result.reason, "EVIDENCE_STALE");
+  assert.ok(result.checks.every((c) => c.stale));
+});

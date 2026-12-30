@@ -212,7 +212,10 @@ export async function reviewWork(
     }
   }
   const after = treeEvidence(directory),
-    stale = !after.complete || evidenceDigest(after) !== inputSha256;
+    stale =
+      !before.complete ||
+      !after.complete ||
+      evidenceDigest(after) !== inputSha256;
   if (stale) {
     for (const check of checks) check.stale = true;
     if (decision.state === "verified")

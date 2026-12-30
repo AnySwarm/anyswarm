@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Bind live verification to the committed Git tree and observed edits. A changed tree or incomplete inventory blocks a passing handoff until it can be checked again.
+
 - Restore the live Codex journey with a background owner, retryable CLI/MCP and bundled plugin. Share one current or managed project, reconnect, revise goals and fence writers before replacement. Add explicit local ChatGPT sign-in with bounded workspace permissions, evidence-driven continuation and truthful unreachable/pending cleanup. Scripted, installed-plugin and real-environment acceptance remain separately recorded in #426.
 
 - Opt into one live managed project across isolated same-host Linux Docker members. The relay checks the mounted directory and non-root access before the first command. Recover verified container exits, failed setup before create and overlapping releases of the last shared bridge. Keep silent remote executions connected during long commands. See the [four-peer example](examples/swarm-program/workspace/README.md).

@@ -62,3 +62,5 @@ See [the historical cleanup regression and shorter build/research/optimization e
 
 
 The trusted local account selector prefers an explicit account directory, then inherited `CODEX_HOME`, then `~/.codex`. Only that account path is passed to the local owner; it is never copied or added to Docker member environments. Explicit executable/account options remain useful when a shell wrapper overrides configuration.
+
+At handoff, the verifier compares the committed Git tree and observed dirty and untracked files before and after checks. If the inputs change or either inventory is incomplete, rerun stale checks on stable inputs. Changes reverted between observations and ignored dependencies require separate checks.
