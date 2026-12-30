@@ -1092,8 +1092,10 @@ writeFileSync(join(store.directory, 'AGENTS.md'), [input.settings.instructions ?
     'Use `freehand mcp tools anyswarm --json` to inspect their schemas.',
     'Call a tool with `freehand mcp call anyswarm TOOL_NAME \'{"key":"value"}\'` from your native bash tool.',
     'Tool results return immediately. Choose the next action yourself. Do not use native subagent or team facilities or launch additional model processes. Use declared AnySwarm tools for permitted membership actions.',
-    'The configured FreeHand executable is ' + JSON.stringify(input.settings.binary ?? '/opt/freehand/bin/freehand') + '.',
-    'Use that absolute executable path if your login shell does not preserve PATH.',
+    ...(shared ? ['If freehand is absent from PATH, use "$ANYSWARM_FREEHAND" as the executable.'] : [
+      'The configured FreeHand executable is ' + JSON.stringify(binary) + '.',
+      'Use that absolute executable path if your login shell does not preserve PATH.',
+    ]),
     'Declared tools for this activation follow.', JSON.stringify(input.tools),
   ].join('\n') + '\n', { mode: 0o600 });
 ```

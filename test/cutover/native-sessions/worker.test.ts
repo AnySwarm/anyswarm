@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -64,9 +66,9 @@ function fixture(t: TestContext, mode = 'normal') {
   return { root, home, project, binary, log, base };
 }
 
-async function turn(f: ReturnType<typeof fixture>, input: NativeInput, denied = false, corruptReply = false) {
+async function turn(f: ReturnType<typeof fixture>, input: NativeInput, options: { denied?: boolean; corruptReply?: boolean; shared?: boolean } = {}) {
   const child = spawn(process.execPath, [worker], {
-    cwd: f.project, env: { HOME: f.home, PATH: process.env.PATH }, stdio: ['pipe', 'pipe', 'pipe'],
+    cwd: f.project, env: { HOME: f.home, PATH: process.env.PATH, ANYSWARM_SHARED_CWD: options.shared ? '1' : undefined }, stdio: ['pipe', 'pipe', 'pipe'],
   });
   const frames: NativeOutput[] = [];
   let stderr = '';
@@ -82,8 +84,8 @@ async function turn(f: ReturnType<typeof fixture>, input: NativeInput, denied = 
     const frame = JSON.parse(line) as NativeOutput;
     frames.push(frame);
     if (frame.type === 'call') child.stdin.write(JSON.stringify({
-      type: 'result', id: corruptReply ? 'wrong-request' : frame.id,
-      ...(denied ? { ok: false, code: 'DENIED' } : { ok: true, value: { text: 'hello' } }),
+      type: 'result', id: options.corruptReply ? 'wrong-request' : frame.id,
+      ...(options.denied ? { ok: false, code: 'DENIED' } : { ok: true, value: { text: 'hello' } }),
     }) + '\n');
   }
   const code = await done;
@@ -100,7 +102,7 @@ test('native Worker exposes a granted tool, returns its result and resumes only 
   ]);
   assert.equal(first.frames.filter(x => x.type === 'call').length, 1);
   assert.deepEqual(first.frames.at(-1), { type: 'final', text: '{"method":"stop"}' });
-  const second = await turn(f, { ...f.base, activation: { ...f.base.activation, id: 'second' } }, true);
+  const second = await turn(f, { ...f.base, activation: { ...f.base.activation, id: 'second' } }, { denied: true });
   assert.equal(second.code, 0, second.stderr);
   assert.equal(second.frames.find(x => x.type === 'session')?.resumed, true);
   const requests = readFileSync(f.log, 'utf8').trim().split('\n').map(line => JSON.parse(line));
@@ -179,7 +181,7 @@ test('FreeHand tools-only is rejected before launching its bash-based native cli
 
 test('a malformed Host result prevents a native final message from reporting success', async t => {
   const f = fixture(t);
-  const result = await turn(f, f.base, false, true);
+  const result = await turn(f, f.base, { corruptReply: true });
   assert.equal(result.code, 1);
   assert.equal(result.frames.filter(x => x.type === 'final').length, 0);
 });
@@ -233,6 +235,72 @@ test('a Pi abort or output failure cannot reuse a previous assistant answer as a
 });
 
 for (const backend of ['freehand','dsh'] as const) {
+  test(backend + ' keeps the shared cwd local across ACP launches and projects outgoing Responses', async t => {
+    const f = fixture(t);
+    const bodies: string[] = [];
+    const endpoint = createServer(async (req, res) => {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      if (req.url !== '/v1/responses' || req.headers.authorization !== 'Bearer temporary-secret') {
+        res.writeHead(403).end();
+        return;
+      }
+      bodies.push(body);
+      res.end('ok');
+    });
+    endpoint.listen(0, '127.0.0.1');
+    t.after(() => endpoint.close());
+    await once(endpoint, 'listening');
+    const address = endpoint.address();
+    assert.ok(address && typeof address !== 'string');
+    const input = { ...f.base, settings: { ...f.base.settings, backend, workspace: 'writable' as const,
+      baseUrl: 'http://127.0.0.1:' + address.port + '/v1' } };
+    writeFileSync(f.binary, '#!' + process.execPath + '\n' + `
+      const fs = require('node:fs');
+      const name = process.env.DSH_HOME ? 'deepseek-harness-acp' : 'freehand';
+      const url = process.env.DSH_HOME
+        ? JSON.parse(fs.readFileSync(process.env.DSH_HOME + '/profiles/acp/cordis.patch.yml'))
+            .find(p => p.id === 'llm-pi-ai').config.providers.anyswarm.baseURL
+        : process.argv[process.argv.indexOf('--api-base') + 1];
+      const key = process.env.ANYSWARM_SESSION_API_KEY;
+      if (key === 'temporary-secret') process.exit(1);
+      if (process.env.FREEHAND_HOME) {
+        const instructions = fs.readFileSync(process.env.FREEHAND_HOME + '/AGENTS.md', 'utf8');
+        if (instructions.includes(process.argv[1]) || process.env.ANYSWARM_FREEHAND !== process.argv[1]) process.exit(1);
+      }
+      const send = packet => console.log(JSON.stringify(packet));
+      require('node:readline').createInterface({input:process.stdin}).on('line', async line => {
+        const {method,id,params} = JSON.parse(line);
+        if (method === 'initialize') send({id,result:{protocolVersion:1,agentInfo:{name}}});
+        if (['session/new','session/load','session/resume'].includes(method)) {
+          if (params.cwd !== process.cwd()) process.exit(1);
+          fs.appendFileSync('visits', method + ' ');
+          send({id,result:{sessionId:'shared'}});
+        }
+        if (method === 'session/set_config_option')
+          send({id,result:{configOptions:[{id:'reasoning_effort',currentValue:'medium'}]}});
+        if (method === 'session/prompt') {
+          const response = await fetch(url + '/responses', {
+            method:'POST', headers:{authorization:'Bearer ' + key},
+            body:JSON.stringify({model:'test-model',input:[process.cwd(),process.env.HOME,key]}),
+          });
+          if (await response.text() !== 'ok') process.exit(1);
+          send({method:'session/update',params:{sessionId:'shared',update:{
+            sessionUpdate:'agent_message_chunk',content:{type:'text',text:'done'}}}});
+          send({id,result:{stopReason:'end_turn'}});
+        }
+      });
+    `);
+    for (const id of ['first', 'second']) {
+      const result = await turn(f, { ...input, activation: { ...input.activation, id } }, { shared: true });
+      assert.equal(result.code, 0, result.stderr);
+    }
+    assert.equal(readFileSync(join(f.project, 'visits'), 'utf8'),
+      backend === 'dsh' ? 'session/new session/resume ' : 'session/new session/load ');
+    assert.equal(bodies.length, 2);
+    for (const body of bodies) assert.deepEqual(JSON.parse(body).input, ['.', '~', '[credential]']);
+  });
+
   test(backend + ' returns only assistant chunks after the last tool, never pre-tool progress', async t => {
     const f = fixture(t);
     const native = backend === 'freehand' ? 'freehand' : 'deepseek-harness-acp';

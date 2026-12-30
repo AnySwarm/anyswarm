@@ -83,4 +83,4 @@ Save project.id. Reopen with `prepareWorkspace({ kind: 'managed', root: dataRoot
 
 For shared Pi sessions the built-in worker replaces literal project, private HOME, OS account home and client installation prefixes in outgoing request text. This does not prevent a shell tool from disclosing other data. Check other native clients' own context generation before using sensitive checkouts.
 
-A borrowed directory recognized as managed uses its original writer lock. Shared Codex sessions using an explicit Responses route project known location prefixes after the client assembles each request. Codex and ACP children inherit the member’s temporary directory. Retry pending cleanup with reconcile before starting a successor.
+A borrowed directory recognized as managed uses its original writer lock. For shared DSH, FreeHand and Codex sessions the worker replaces known project and home prefixes after the client assembles each explicit Responses request, including tool replies and resumed history. File operations still use the real directory. Codex and ACP children inherit the member’s temporary directory. Retry pending cleanup with reconcile before starting a successor.

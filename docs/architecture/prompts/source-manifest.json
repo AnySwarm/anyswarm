@@ -1373,7 +1373,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "10321bab472955be18301a6b2d5a3404184b364e4402a889218d8df4d44cfb04"
+    "sha256": "926f1b9c3e090fdca4281716b7037db1a9c6aea7e657baafad95fd6674c4fc0a"
   },
   {
     "path": "src/native-sessions/broker.ts",
@@ -1385,22 +1385,13 @@
     "sha256": "a00ab9fce69af1642b9e97b3f07a6a7f782500e38fc337c69d02900b1c42634e"
   },
   {
-    "path": "src/native-sessions/codex-route.ts",
-    "chapters": [
-      "32-sessions.md",
-      "34-native-sessions.md",
-      "08-prompts.md"
-    ],
-    "sha256": "7de404eedf2222f8b612ac93d97cc2432b03d067cab2c1b860ab4ff1ef42bd14"
-  },
-  {
     "path": "src/native-sessions/codex.ts",
     "chapters": [
       "32-sessions.md",
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "101ffb56f5ace4546e7ea63cbe69735d8e46e479587effdd1ca49aff937099c2"
+    "sha256": "fa3d57e84603a491f384ad8857853820d5ad1901aa243960adbd2d5a69e975ae"
   },
   {
     "path": "src/native-sessions/common.ts",
@@ -1437,6 +1428,15 @@
       "08-prompts.md"
     ],
     "sha256": "c85660c3de1b6b88606cbc8581b1df87b0e5dca74fb7136a21ba7648e5bfc89c"
+  },
+  {
+    "path": "src/native-sessions/responses-route.ts",
+    "chapters": [
+      "32-sessions.md",
+      "34-native-sessions.md",
+      "08-prompts.md"
+    ],
+    "sha256": "b18c60091d2fad4605bd92094fef868469c3ff88103090d3424d65ad6b32a74a"
   },
   {
     "path": "src/native-sessions/worker.ts",

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Json } from '../contracts/sdk.js';
 import type { NativeInput } from '../contracts/session.js';
 import { digest, object, RpcProcess, StateStore, text, type Emit, type Invoke, type ObjectValue } from './common.js';
+import { sharedResponsesRoute } from './responses-route.js';
 import { mcpBroker } from './broker.js';
 
 function dshSettings(input: NativeInput, store: StateStore) {
@@ -32,6 +33,8 @@ function dshSettings(input: NativeInput, store: StateStore) {
 
 function freehandSettings(input: NativeInput, store: StateStore) {
   if (input.settings.workspace === 'tools-only') throw Error('UNSUPPORTED');
+  const shared = process.env.ANYSWARM_SHARED_CWD === '1';
+  const binary = input.settings.binary ?? '/opt/freehand/bin/freehand';
   writeFileSync(join(store.directory, 'config.json'), JSON.stringify({
     auth: 'api_key', max_turns: null, session_titles: 'off', request_max_retries: 0,
     stream_max_retries: 0, unbounded_connection_retries: false,
@@ -42,16 +45,27 @@ function freehandSettings(input: NativeInput, store: StateStore) {
     'Use `freehand mcp tools anyswarm --json` to inspect their schemas.',
     'Call a tool with `freehand mcp call anyswarm TOOL_NAME \'{"key":"value"}\'` from your native bash tool.',
     'Tool results return immediately. Choose the next action yourself. Do not use native subagent or team facilities or launch additional model processes. Use declared AnySwarm tools for permitted membership actions.',
-    'The configured FreeHand executable is ' + JSON.stringify(input.settings.binary ?? '/opt/freehand/bin/freehand') + '.',
-    'Use that absolute executable path if your login shell does not preserve PATH.',
+    ...(shared ? ['If freehand is absent from PATH, use "$ANYSWARM_FREEHAND" as the executable.'] : [
+      'The configured FreeHand executable is ' + JSON.stringify(binary) + '.',
+      'Use that absolute executable path if your login shell does not preserve PATH.',
+    ]),
     'Declared tools for this activation follow.', JSON.stringify(input.tools),
   ].join('\n') + '\n', { mode: 0o600 });
   return { args: ['--provider', 'openai-responses', '--model', input.settings.model,
     '--api-base', input.settings.baseUrl, '--api-key-env', 'ANYSWARM_SESSION_API_KEY',
-    '--effort', input.settings.effort, 'acp'], env: { FREEHAND_HOME: store.directory } };
+    '--effort', input.settings.effort, 'acp'], env: { FREEHAND_HOME: store.directory, ...(shared && { ANYSWARM_FREEHAND: binary }) } };
 }
 
 export async function acpTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
+  if (process.env.ANYSWARM_SHARED_CWD !== '1') return runAcp(input, store, invoke, emit);
+  const route = await sharedResponsesRoute(input.settings, store);
+  try {
+    const settings = { ...input.settings, baseUrl: route.baseUrl, apiKey: route.apiKey };
+    return await runAcp({ ...input, settings }, store, invoke, emit);
+  } finally { route.close(); }
+}
+
+async function runAcp(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const dsh = input.settings.backend === 'dsh';
   const launch = dsh ? dshSettings(input, store) : freehandSettings(input, store);
   const broker = await mcpBroker(input, invoke, emit);
