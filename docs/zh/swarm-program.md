@@ -161,3 +161,6 @@ const worker = {
 `reserve` 必须同步返回。返回 Promise、预留结果不明或撤销失败都会保留原 Turn，列入待投递核对与未决清单。只有明确撤销后才能重试。外部关闭会让执行中和排队中的手动 tick 都以 `CLOSING` 结束。主动成功结束 Run 的 tick 正常返回。
 
 相同 key 的并发输入共享准入结果。预留身份本身不能成为成功返回的 Turn。预留失败或撤销不确定时，重复输入按原身份返回失败。若状态查询已经确认外部写入，原工具调用的迟到回复不能再把该证明降为未知。
+
+
+`anyswarm swarm` 的内置交互式 Program 复用同一个 Host、动态 Policy 和 Handle，不另设调度器。settlement 后按新证据继续，遇到 blocker 或两轮无新证据则暂停，不付费轮询。[后台指南](live-swarm.md)。

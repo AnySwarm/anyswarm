@@ -92,3 +92,6 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 借用已识别的托管项目目录时仍使用原写入锁。共享 DSH、FreeHand 和 Codex 会话使用显式 Responses 路由时，工作进程在客户端组装每次请求后替换已知的项目目录和主目录前缀，包括工具回复和恢复的历史消息。文件操作仍使用真实目录。Codex 和 ACP 子进程继承成员的临时目录。清理未完成时，先用 reconcile 重试，再启动下一次运行。
 
 长命令需要用当前 SDK 重建 Docker relay 镜像。心跳保持静默任务的连接，不延长截止时间。容器退出后，Host 会核对归属和终止状态再回收。若创建前发现网络缺失，清理完成后可修正配置并启动新 Run。仍有未确认资源时请保留登记目录。
+
+
+本地已登录 Codex 通过受信任本地 Environment 的 `localCodexProfile` 使用：引用已有账户、核验真实 sandbox、拒绝审批，不向 Docker 转发凭据。[后台指南](live-swarm.md)说明模型选择与共享 UID 边界。

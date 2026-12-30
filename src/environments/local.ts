@@ -205,6 +205,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
     return lease;
   }
   return {
+    trustedLocal: true,
     provider: {
       ...base,
       allocate: allocateProject,

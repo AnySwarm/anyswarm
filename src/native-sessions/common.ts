@@ -152,8 +152,8 @@ export class RpcProcess {
   onRequest: (message: ObjectValue) => Promise<unknown> = async () => { throw Error('DENIED'); };
   onNotice: (message: ObjectValue) => void = () => {};
 
-  constructor(command: string, args: readonly string[], env: Record<string, string>) {
-    this.child = spawn(command, [...args], { env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: process.env.TMPDIR, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+  constructor(command: string, args: readonly string[], env: Record<string, string>, cwd?: string) {
+    this.child = spawn(command, [...args], { cwd, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', TMPDIR: process.env.TMPDIR, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stderr.resume();
     this.lines = new JsonLines(this.child.stdout);
     this.stopped = new Promise(resolve => this.child.once('close', () => resolve()));
@@ -191,7 +191,7 @@ export class RpcProcess {
         const entry = this.responses.get(frame.id);
         if (entry) {
           this.responses.delete(frame.id);
-          if (frame.error !== undefined) entry.reject(Error('UNAVAILABLE'));
+          if (frame.error !== undefined) entry.reject(Object.assign(Error('UNAVAILABLE'),{rpcCode:typeof object(frame.error).code==='number'?object(frame.error).code:undefined}));
           else entry.resolve(frame.result);
         }
       }

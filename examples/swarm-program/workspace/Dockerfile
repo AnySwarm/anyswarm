@@ -8,3 +8,7 @@ COPY dist/src/ /opt/anyswarm/dist/src/
 WORKDIR /workspace
 ARG INSTALL_PI=0
 RUN if test "$INSTALL_PI" = 1; then npm install --prefix /opt/anyswarm-backends --omit=dev --ignore-scripts --no-fund --no-audit @earendil-works/pi-coding-agent@1.10.0; fi
+
+ARG INSTALL_CODEX=0
+ARG CODEX_VERSION=0.180.0
+RUN if test "$INSTALL_CODEX" = 1; then npm install --prefix /opt/anyswarm-backends --omit=dev --ignore-scripts --no-fund --no-audit @openai/codex@${CODEX_VERSION}; fi

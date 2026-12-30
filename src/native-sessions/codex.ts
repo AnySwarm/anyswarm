@@ -1,3 +1,4 @@
+import { localCodexTurn } from './local-codex.js';
 import { sharedResponsesRoute } from './responses-route.js';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,6 +7,7 @@ import type { NativeInput } from '../contracts/session.js';
 import { serialCalls, digest, object, RpcProcess, StateStore, text, type Emit, type Invoke } from './common.js';
 
 export async function codexTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
+  if (input.settings.localAuth) return localCodexTurn(input, store, emit);
   const route = process.env.ANYSWARM_SHARED_CWD === '1' ? await sharedResponsesRoute(input.settings, store) : undefined;
   try {
     return await explicitTurn(input, store, invoke, emit, route ?? input.settings);

@@ -23,6 +23,7 @@ anyswarm recover <module> --run <id> [--request-id <id>]
 anyswarm inspect <record.json>
 anyswarm verify <record.json>
 anyswarm --version
+anyswarm swarm --help
 
 Use a trusted ESM module (.js, .mjs, .ts or .mts) with default Program and named options and limits.
 Input defaults to null. Reserve stdout for the CLI report. Recovery requires the original durable deployment.
@@ -260,6 +261,7 @@ export type { SessionTool } from './tools.js';
 export type { SessionEvent, SessionOptions } from './turn.js';
 /** One persistent native thread per Agent and one short-lived transport per activation. */
 export declare function sessionProfile(config: SessionOptions): Profile;
+export { localCodexProfile, type LocalCodexOptions, type LocalProfile } from './local-codex.js';
 ```
 
 ## @anyswarm/core/http
@@ -1095,6 +1097,8 @@ export interface SessionIO {
 /** Each invocation starts in the same selected project with its own persistent home. */
 export interface ExecutionEnvironment {
     provider: Provider;
+    /** Only trusted host-process environments may use local account authentication. */
+    trustedLocal?: true;
     execute(lease: Lease, command: SessionCommand, io: SessionIO): Promise<'settled' | 'failed' | 'unknown'>;
     stop(lease: Lease): Promise<'stopped' | 'unknown'>;
     readFile(lease: Lease, path: string, maxBytes: number): Promise<Uint8Array>;
@@ -1106,6 +1110,16 @@ export interface NativeTool {
 }
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
     backend: Backend;
+    localAuth?: {
+        directory: string;
+        permission: 'read-only' | 'workspace-write';
+        provider?: string;
+        configuredModel?: boolean;
+        control?: {
+            path: string;
+            token: string;
+        };
+    };
     model: string;
     effort: string;
     baseUrl: string;
@@ -1268,6 +1282,33 @@ export declare function runSession(options: SessionOptions & {
     command: SessionCommand;
     external: boolean;
 }, session: MemberSession, cause: Cause, port: AgentPort, signal: AbortSignal, received?: (turn: Activation) => void): Promise<'settled' | 'failed' | 'unknown'>;
+```
+
+## src/sessions/local-codex.ts
+
+```ts
+import type { ExecutionEnvironment } from "../contracts/session.js";
+import type { Workspace } from "../environments/workspace.js";
+import type { SessionEvent } from "./turn.js";
+import type { Profile } from "../run/options.js";
+import type { Agent, Activation } from "../contracts/sdk.js";
+export type LocalCodexOptions = {
+    environment: ExecutionEnvironment;
+    workspaces?: Readonly<Record<string, Workspace>>;
+    model?: string;
+    provider?: string;
+    effort?: string;
+    permission?: "read-only" | "workspace-write";
+    binary?: string;
+    accountDirectory?: string;
+    observe?: (event: SessionEvent) => void;
+};
+export type LocalProfile = Profile & {
+    steer(agent: Agent, activation: Activation, nativeTurn: string, text: string): Promise<{
+        turnId: string;
+    }>;
+};
+export declare function localCodexProfile(options: LocalCodexOptions): LocalProfile;
 ```
 
 ## src/environments/local.ts

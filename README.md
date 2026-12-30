@@ -6,6 +6,25 @@ Build a team of agents that can react to shared state after setup returns. A Run
 
 [中文](docs/zh/overview.md) · [Author guide](docs/en/swarm-program.md) · [Examples](examples/README.md) · [Architecture](docs/architecture/INDEX.md) · [Contributing](CONTRIBUTING.md)
 
+## Start work from your existing Codex conversation
+
+This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
+
+The development candidate restores a bounded background team on your current checkout. Ask Codex to use the AnySwarm Skill, or use the CLI in the same conversation after installing the reviewed candidate. Your conversation remains available while peers work on the shared project.
+
+```sh
+anyswarm swarm start --request-id sdk-regressions \
+  --goal 'Reproduce the SDK failures, add tests and repair them. Preserve my edits. Do not commit.' \
+  --time-ms 7200000 --count 4 --max-agents 6 --max-concurrent 4 --continue
+anyswarm swarm list
+anyswarm swarm inspect --run LAUNCH
+anyswarm swarm close --run LAUNCH --request-id close-team
+```
+
+A receipt identifies preparation; inspection later shows the actual Run, revisions, active/waiting counts and cleanup. Reconnect from a new client in the same Git worktree. Goal withdrawal fences writers before replacement. Workspaces survive the last member. Native token usage remains unknown when unavailable.
+
+**This is not the published 0.7 CLI.** Read the [live Codex journey and installation](docs/en/live-swarm.md) / [中文](docs/zh/live-swarm.md) for candidate installation, plugin activation, sign-in, permission boundaries and Linux supervision. Scripted tests do not establish real-model or macOS acceptance; the [remaining release gates](https://github.com/AnySwarm/anyswarm/issues/426) stay open. Use the [SDK author path](docs/en/swarm-program.md) for custom collaboration policies.
+
 ## Run the three-reader example
 
 Use Node.js 22.19 or newer. The SDK has no runtime npm dependencies. The supervised process and optional Codex adapters additionally require Linux with procfs, pidfds and Python 3.

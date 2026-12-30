@@ -19,6 +19,8 @@ export interface SessionIO {
 /** Each invocation starts in the same selected project with its own persistent home. */
 export interface ExecutionEnvironment {
   provider: Provider;
+  /** Only trusted host-process environments may use local account authentication. */
+  trustedLocal?: true;
   execute(lease: Lease, command: SessionCommand, io: SessionIO): Promise<'settled' | 'failed' | 'unknown'>;
   stop(lease: Lease): Promise<'stopped' | 'unknown'>;
   readFile(lease: Lease, path: string, maxBytes: number): Promise<Uint8Array>;
@@ -32,6 +34,7 @@ export interface NativeTool {
 
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
   backend: Backend;
+  localAuth?: { directory: string; permission: 'read-only' | 'workspace-write'; provider?: string; configuredModel?: boolean; control?: {path:string;token:string} };
   model: string;
   effort: string;
   baseUrl: string;

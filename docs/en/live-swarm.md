@@ -1,0 +1,66 @@
+---
+title: A team from your current Codex conversation
+description: Start, reconnect and redirect bounded background peer work
+section: GETTING STARTED
+order: 2
+---
+
+This guide describes the **development candidate for #426**, not the public 0.7 CLI. Finish old Runs with their original binary before upgrading. The release gates, including macOS supervision and real signed-in acceptance, are tracked in [#426](https://github.com/AnySwarm/anyswarm/issues/426). Do not infer release readiness from a scripted test.
+
+Install the reviewed archive using Node.js 22.19+ and an already installed Codex. The SDK and control service have no runtime npm dependencies.
+
+This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
+
+```sh
+npm install -g /path/to/verified-anyswarm-candidate.tgz
+anyswarm swarm --help
+codex plugin marketplace add "$(npm root -g)/@anyswarm/core"
+codex plugin add anyswarm@anyswarm-local
+```
+
+[Codex loads newly activated plugins in a subsequent session](https://learn.chatgpt.com/docs/plugins). A conversation you already started can use the installed CLI immediately when its execution environment permits background processes. Transfer the compact goal and already agreed constraints; keep your conversation open and continue your own work.
+
+```sh
+anyswarm swarm start --request-id upgrade-regressions \
+  --goal 'Reproduce our SDK regressions, add tests and repair them. Preserve my edits. Leave docs to me. Do not commit.' \
+  --time-ms 7200000 --count 4 --max-agents 6 --max-concurrent 4 --continue
+```
+
+Save the returned `launch`, request ID and deadline. This acknowledgement is queryable preparation, not completed work. The real Run ID appears after allocation. Repeat **the same request ID and arguments** if a response is lost. Changing arguments under that key conflicts. A retry never extends the original deadline. A new request is a new Run; do not use it to bypass unresolved writers.
+
+The default is the current Git worktree, including your dirty and untracked files. Peers share that one tree. You may edit concurrently; reports show observed changes and never attribute all edits to peers. No automatic commit, reset, branch merge or project deletion occurs. `--workspace managed` imports the Git-selected tracked and unignored files once into retained managed storage. Imports reject symlinks, private names and excessive input. Choose an explicit trusted `--deployment /absolute/deployment.mjs` for a reviewed Docker/managed deployment. Local login is rejected for remote environments.
+
+Sign in with Codex first. The local profile references your account directory in place and starts a new thread for each member. It never copies credentials. Provider and model come from that account configuration; `--model`, `--provider` and `--effort` explicitly override selection. For a custom account or a PATH wrapper, specify the real installed executable with `--codex-binary /absolute/codex` and `--account-directory /absolute/account`. An API-route-only account is not a successful local ChatGPT login. `MISSING_LOGIN` requires fixing sign-in; no hidden fallback runs another model.
+
+Members request `workspace-write` by default, with network access disabled and no `/tmp` or TMPDIR write grant. `--permission read-only` also prevents the service from creating a goal file. Every actual policy is checked before model dispatch; approvals are declined. These are trusted, same-UID local sessions: native login/rollout state is shared in the selected account, while member HOME, temp, sqlite, logs and session bindings are private. A shared login is not a security boundary against a hostile process with your UID. A path restriction in your goal remains advisory inside the approved project.
+
+A sandboxed Codex shell can reap detached descendants when its command ends. Use loaded plugin MCP, or a terminal/service outside that sandbox with permitted supervision. A launch never claimed within ten seconds becomes `BACKGROUND_UNAVAILABLE`; it is not replayed. A trusted Linux parent and a restrictive parent must be tested independently. Inspection never starts replacement work.
+
+```sh
+anyswarm swarm list
+anyswarm swarm inspect --run LAUNCH --client my-review
+anyswarm swarm spawn --run LAUNCH --count 1 --request-id add-peer
+anyswarm swarm send --run LAUNCH --message 'New scope: reproduce only; leave source edits to me.' \
+  --expected-revision 0 --redirect --request-id change-scope
+anyswarm swarm interrupt --run LAUNCH --member PEER --expected-turn-id ACTIVATION --request-id interrupt-one
+anyswarm swarm stop --run LAUNCH --member PEER --request-id retire-one
+anyswarm swarm close --run LAUNCH --request-id close-team
+```
+
+`create` opens an empty team with the same finite deadline. `list` discovers all Runs for this worktree, including from a subdirectory. If several match, use `--run`. Sibling worktrees are separate. A targeted `send --member PEER` leaves the shared goal unchanged. A broadcast increments its revision; stale expected revisions conflict. Busy local Codex steering additionally needs the observed **native** turn ID in `--expected-turn-id`; otherwise input is queued for the next activation. `interrupt` checks the **Host activation** ID shown in `activation`. Do not confuse them. Retrying a mutation returns its existing pending or confirmed receipt and per-peer delivery results.
+
+`--redirect` withdraws queued obsolete inputs and fences every affected writer before admitting replacements. An uncertain writer blocks replacement and later spawn. Already-written changes remain. Closing bypasses the input queue, cancels preparation, requests stop and exposes pending release. Repeated close with a new request can reconcile pending cleanup; keep the retained workspace and inventory. A lost owner exposes an unreachable, read-only snapshot. There is no transparent Host crash recovery.
+
+Inspection reports active, waiting and blocked counts, remaining time, current/confirmed revisions, observed baseline/current hashes and a bounded delta. `--client` retains a cursor; an explicit `--cursor` can be used by a stateless client. `GAP_REFRESH` returns the full current snapshot with the retained delta window. Completed turns are not verification. Check the evidence file and rerun checks against stable inputs. The service retains no raw native final answer in its private summaries. Token usage and cost are `null` when unavailable; there is no exact spending/token cap.
+
+By default a peer waits after one turn. `--continue` lets the built-in Program follow a changed `SWARM-EVIDENCE.md` after all peers are idle. Record reproducible checks, exit codes and remaining work there. Two consecutive rounds without new evidence pause with `NO_NEW_EVIDENCE`; a new owner instruction resumes work. There is no model polling. The deadline, per-turn time, member count, concurrency, activation count and queue limits apply separately. The default per-turn ceiling is thirty minutes; raise `--turn-ms` explicitly for a permitted long build. Evidence hashes establish a changed artifact, not correctness; inspect and independently verify the task's checks.
+
+For an SDK Program and a no-model example, continue with [the source quickstart](quickstart.md) and [Program author guide](swarm-program.md). For live/offline compatibility and upgrade, see [the CLI reference](reference/cli.md).
+
+
+See [the historical cleanup regression and shorter build/research/optimization examples](live-examples.md). Continuation now chooses explicit remaining recipients and records named independent checks through a trusted deployment reviewer; a hash alone never establishes verification.
+
+
+The trusted local account selector prefers an explicit account directory, then inherited `CODEX_HOME`, then `~/.codex`. Only that account path is passed to the local owner; it is never copied or added to Docker member environments. Explicit executable/account options remain useful when a shell wrapper overrides configuration.
+
+At handoff, the verifier compares the committed Git tree and observed dirty and untracked files before and after checks. If the inputs change or either inventory is incomplete, rerun stale checks on stable inputs. Changes reverted between observations and ignored dependencies require separate checks.

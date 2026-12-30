@@ -14,6 +14,7 @@ anyswarm recover <module> --run <id> [--request-id <id>]
 anyswarm inspect <record.json>
 anyswarm verify <record.json>
 anyswarm --version
+anyswarm swarm --help
 
 Use a trusted ESM module (.js, .mjs, .ts or .mts) with default Program and named options and limits.
 Input defaults to null. Reserve stdout for the CLI report. Recovery requires the original durable deployment.`;
@@ -150,6 +151,12 @@ async function main([command, ...args]: string[]) {
   if (!args.length && (command === '--help' || command === '-h')) {
     console.log(usage);
     return 0;
+  }
+  if (command === 'swarm') {
+    const {swarmCli}=await import('../src/cli/swarm/cli.js');
+    const result=await swarmCli(args);
+    if(result!==undefined)console.log(JSON.stringify(result));
+    return (result as {error?:unknown})?.error ? 1 : 0;
   }
   const options = argumentsFor(command, args);
   if (command === 'inspect' || command === 'verify') {
