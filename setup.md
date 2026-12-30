@@ -1,128 +1,37 @@
-# AnySwarm — Coding Agent Setup Runbook
+# Set up the live Codex journey
 
-> **Audience:** Coding Agents (Claude Code, Codex, Cursor, Antigravity, etc.) setting up `@anyswarm/core` on a user's machine.
-> **Core rule:** Never install system software, modify global PATH/shell configs, or start a paid LLM run without explaining what is needed and getting the user's explicit approval first.
+This page describes the unreleased #426 development candidate. Do not install npm latest and assume it contains this interface. Finish existing 0.7 Runs with their original binary before upgrading. The release/acceptance record is https://github.com/AnySwarm/anyswarm/issues/426.
 
-Check which path the user wants first. For local FreeSwarm only, verify Node.js 22.19+ and a configured Codex or Pi. With approval run `npm install -g @anyswarm/core@latest`, verify `anyswarm swarm --help` and follow the [host guide](https://github.com/AnySwarm/anyswarm/blob/main/docs/en/reference/cli.md) as needed. Stop there without installing Docker. The steps below prepare an isolated Harness.
+Read-only preflight: verify Node.js 22.19+, the real Codex executable, the selected account's existing ChatGPT login, the exact project/worktree, dirty edits and existing Runs. Do not print or copy credentials, change account configuration, install Docker or start inference without the user's authorization.
 
----
+Only local Codex on Linux (procfs, pidfds, /usr/bin/python3) and managed Docker on supported Linux hosts are in scope. macOS is unsupported. Signed-in model acceptance (R10) is blocked. Real busy-turn steering, model value, fresh plugin installation and interactive UI acceptance remain unverified.
 
-## Phase 1 — Read-Only Environment Probe
+Stop here for preflight. Continue only with separate installation approval. Both stable and candidate report 0.7.0. Obtain the approved tgz from the maintainer and set CANDIDATE to its absolute path. Stop if missing, untrusted or mismatched. Record the digest and compare with the [acceptance record](https://github.com/AnySwarm/anyswarm/issues/426#issuecomment-8222638148). Confirm the goal, scope, deadline and spending budget separately before launch.
 
-Run these read-only checks first. Do not install or modify anything during this phase.
-
-```bash
-uname -sm
-node --version 2>/dev/null || echo "node: missing"
-npm --version 2>/dev/null || echo "npm: missing"
-git --version 2>/dev/null || echo "git: missing"
-docker info --format '{{.OSType}}/{{.Architecture}}' 2>/dev/null || echo "docker: unavailable"
-which pi 2>/dev/null || echo "pi: missing"
-which codex 2>/dev/null || echo "codex: missing"
-which anyswarm 2>/dev/null || echo "anyswarm: missing"
+```sh
+(
+  set -e
+  test -f "${CANDIDATE:?}"
+  expected=d1dfe989d21f3cf05ae1b22dc59f66ea3068fd26f0dcb077b7d3674ebac116d1
+  printf '%s  %s\n' "$expected" "$CANDIDATE" | sha256sum --check -
+  npm install -g "$CANDIDATE"
+)
 ```
 
-Also check whether the user already has model credentials in their environment (without printing secret values):
+Continue only after successful installation.
 
-```bash
-for v in ANYSWARM_MODEL_URL ANYSWARM_MODEL_ID ANYSWARM_MODEL_TOKEN OPENAI_API_KEY ANTHROPIC_API_KEY; do
-  [ -n "${!v}" ] && echo "$v=set" || echo "$v=unset"
-done
+```sh
+anyswarm swarm --help
+codex plugin marketplace add "$(npm root -g)/@anyswarm/core"
+codex plugin add anyswarm@anyswarm-local
 ```
 
-Summarize the probe results concisely for the user before moving to Phase 2.
+A newly activated plugin loads in a subsequent Codex session. The current conversation can use the CLI when execution/background supervision is permitted. Transfer a compact goal, findings, constraints, verification and budget; preserve the parent conversation. The nine actions are start/create/list/inspect/spawn/send/interrupt/stop/close. Use the same request ID and arguments to retry a lost response, and inspect its receipt before doing more work.
 
----
+Local use needs no Docker or new API key. It references the selected existing account in place, creates fresh member threads and verifies bounded read-only/workspace-write policy with network and extra temporary roots disabled. Shared account/rollout state and the trusted same-UID limitation must be explained. A restrictive Codex shell can reap detached descendants; use loaded plugin MCP or an independently supervised terminal outside that lifecycle. Unsupported launch is explicit, not silently retried.
 
-## Phase 2 — Confirm Missing Prerequisites with the User
+Borrowed mode shares the current dirty/untracked project. Managed mode seeds one retained project for the team. Scope withdrawal fences writers before replacement. Unknown writers block conflicting work. No automatic commits, resets, merges, cleanup of project data, credential copies, remote forwarding of local login or transparent owner crash recovery.
 
-AnySwarm requires:
-1. **OS:** Linux or macOS (Apple Silicon or Intel).
-2. **Node.js `>= 22.19`** (Node 24 LTS recommended) and **npm**.
-3. **Git**.
-4. **A running Linux container engine:**
-   - **macOS:** [Docker Desktop for Mac](https://docs.docker.com/desktop/setup/install/mac-install/) or [OrbStack](https://orbstack.dev/download), installed and started. Note: `brew install docker` only installs the CLI and is **not** enough.
-   - **Linux:** Docker Engine (`docker.io` or official `docker-ce`) running, with the current user able to reach the Docker socket.
-5. **At least one in-sandbox executor backend:**
-   - **Pi** (`npm install -g @earendil-works/pi-coding-agent`) — lightweight default, supports both Responses and Chat Completions endpoints.
-   - **Codex** (`npm install -g @openai/codex`) — requires an OpenAI Responses-compatible endpoint.
+Keep task verification separate from turn completion. Show changes against the initial dirty baseline, checks and exit codes on stable inputs, stale/untested results, retained files, remaining writers/resources and unknown token/cost usage. Scripted tests do not establish real model value. For a busy peer, inspect its Host activation, interrupt it, confirm it stopped and only then send the next turn. See the [journey](./live/).
 
-### Approval Gate (Required)
-
-If any prerequisite above is missing or stopped, **stop and ask the user** before making changes:
-- List each missing item and why AnySwarm needs it.
-- Propose the concrete install method for their OS (e.g., `nvm`/`fnm` vs Homebrew for Node; asking the user to download/start Docker Desktop or OrbStack on macOS; choosing Pi, Codex, or both).
-- Wait for the user to approve or complete manual steps (such as starting Docker Desktop) before proceeding.
-
----
-
-## Phase 3 — Install `@anyswarm/core` and Verify Runtime (No Model Cost)
-
-Once prerequisites are ready and approved, install the CLI and initialize the local OpenSandbox + Worker environment:
-
-```bash
-npm install -g @anyswarm/core@latest
-anyswarm --version
-```
-
-If npm reports `EACCES`, ask the user whether to install into a user-writable prefix (`npm install -g --prefix "$HOME/.local" @anyswarm/core@latest` and add `$HOME/.local/bin` to `PATH`).
-
-Then run setup (pass `--backend pi` or `--backend codex` if both are installed so setup does not block on an interactive prompt):
-
-```bash
-anyswarm setup --backend pi
-# or: anyswarm setup --backend codex
-```
-
-Verify the local Runtime, OpenSandbox container, Host Gateway, and file export without spending model tokens:
-
-```bash
-anyswarm doctor --smoke
-```
-
-Expect `"ok": true` and `"infrastructure": "ready"`.
-If running on a remote Linux server over SSH, remind the user they can view traces locally via:
-
-```bash
-ssh -N -L 8787:127.0.0.1:8787 <user>@<host>
-```
-
----
-
-## Phase 4 — Optional Test Run (Ask Before Spending Tokens)
-
-Once `anyswarm doctor --smoke` passes, **do not automatically call a paid LLM**.
-Instead, report that installation is complete and ask the user:
-
-> AnySwarm is installed and verified locally (`doctor --smoke` passed). Would you like to run a live test demo? (This will call your configured LLM API.)
->
-> 1. **Quick Demo — Subagents Repository Handoff (~2–5 min):** Spawns a Root agent and two isolated child sandboxes to inspect a repository in parallel and export `report.md`, then opens `anyswarm trace`.
-> 2. **Advanced Demo — AutoResearch (Local Lightweight Mode, ~10–15 min):** Spawns competing research peers in isolated sandboxes with a host-controlled evaluator to iteratively improve code and score patches.
-> 3. **Skip for now:** Stop here; you are ready to build or eject a Harness.
-
-Only after the user picks an option and confirms their model endpoint (`ANYSWARM_MODEL_URL`, `ANYSWARM_MODEL_ID`, `ANYSWARM_MODEL_TOKEN`) should you run the chosen demo:
-
-### Option 1: Quick Subagents Handoff Demo
-
-```bash
-git clone https://github.com/sindresorhus/p-limit.git ./handoff-input
-anyswarm eject subagents --dir ./handoff
-cd ./handoff && npm install
-npm start -- --config ./handoff-config.ts --cwd ../handoff-input \
-  --prompt 'Prepare an engineering handoff for this repository: split entry points/checks and core scheduling/tests across two subagents, cross-check citations, and write report.md.' \
-  --output-dir ../runs
-anyswarm trace --root ../runs --port 8787
-```
-
-### Option 2: Advanced AutoResearch Local Demo
-
-```bash
-anyswarm eject autoresearch --dir ./research-local
-cd ./research-local && npm install
-```
-
-Ask the user which local directory and scoring script (`eval.py` or shell command) they want to optimize, and confirm the peer count, time window (e.g., 10–15 minutes), and evaluation budget before starting the run. After completion, inspect results with:
-
-```bash
-anyswarm trace --root ./runs --port 8787
-```
+For a custom isolated workflow, follow the SDK Program guides rather than reviving removed Harness setup aliases. Plugin uninstall: `codex plugin remove anyswarm@anyswarm-local`; reinstall the approved archive and activate in a subsequent session. Do not adopt the old live registry.
