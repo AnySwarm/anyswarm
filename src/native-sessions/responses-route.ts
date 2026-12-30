@@ -7,7 +7,7 @@ import type { StateStore } from './common.js';
 import { providerProjection } from './projection.js';
 
 /** One activation, one fixed explicit Responses endpoint. Never proxy arbitrary paths. */
-export async function sharedCodexRoute(settings: NativeSettings, store: StateStore) {
+export async function sharedResponsesRoute(settings: NativeSettings, store: StateStore) {
   const apiKey = randomUUID();
   const project = providerProjection(store, [[apiKey, '[credential]']]);
   const target = settings.baseUrl.replace(/\/$/, '') + '/responses';

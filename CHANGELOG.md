@@ -7,7 +7,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 - Opt into one live managed project across isolated same-host Linux Docker members. The relay checks the mounted directory and non-root access before the first command. Recover verified container exits, failed setup before create and overlapping releases of the last shared bridge. Keep silent remote executions connected during long commands. See the [four-peer example](examples/swarm-program/workspace/README.md).
 
-- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Retry interrupted lease and writer cleanup, fence managed directories opened through borrowed selectors and keep native RPC temporary files private. Shared explicit Codex requests mask deployment paths. Shared Pi sessions redact known project and home prefixes in provider inputs, including paths from shell tool results.
+- Prepare a persistent managed project or select a trusted local directory by name. Members share live files, keep private homes and release compute independently. Retry interrupted lease and writer cleanup, fence managed directories opened through borrowed selectors and keep native RPC temporary files private. Shared DSH, FreeHand and Codex sessions mask known local paths in explicit Responses requests, including tool replies and resumed history. Shared Pi sessions redact known project and home prefixes in provider inputs, including paths from shell tool results.
 
 - Share confirmed admission outcomes between simultaneous identical inputs, preserve external status proofs across late original replies, and consume the exact Agensh prompt notices when their old tool lease has expired.
 
