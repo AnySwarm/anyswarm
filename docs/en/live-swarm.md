@@ -7,7 +7,9 @@ order: 2
 
 This guide describes the **development candidate for #426**, not the public 0.7 CLI. Finish old Runs with their original binary before upgrading. The release gates, including macOS supervision and real signed-in acceptance, are tracked in [#426](https://github.com/AnySwarm/anyswarm/issues/426). Do not infer release readiness from a scripted test.
 
-Install the reviewed archive using Node.js 22.19+ and an already installed Codex. The SDK and control service have no runtime npm dependencies. Local process supervision currently requires Linux, procfs, pidfds and Python 3. macOS remains an explicit release gap.
+Install the reviewed archive using Node.js 22.19+ and an already installed Codex. The SDK and control service have no runtime npm dependencies.
+
+This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
 
 ```sh
 npm install -g /path/to/verified-anyswarm-candidate.tgz

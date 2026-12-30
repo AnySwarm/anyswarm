@@ -8,6 +8,8 @@ Build a team of agents that can react to shared state after setup returns. A Run
 
 ## Start work from your existing Codex conversation
 
+This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
+
 The development candidate restores a bounded background team on your current checkout. Ask Codex to use the AnySwarm Skill, or use the CLI in the same conversation after installing the reviewed candidate. Your conversation remains available while peers work on the shared project.
 
 ```sh

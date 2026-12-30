@@ -15,8 +15,8 @@ const backend = process.argv[2] ?? 'codex';
 assert.ok(['codex', 'pi', 'dsh', 'freehand'].includes(backend));
 const home = mkdtempSync(join(tmpdir(), 'native-loopback-'));
 const project = mkdtempSync(join(tmpdir(), 'shared-project-'));
-const shared = backend === 'pi' || backend === 'codex';
-const writable = backend === 'freehand' || (backend === 'codex' && process.argv[3] === 'writable');
+const shared = process.argv[3] !== 'private';
+const writable = backend === 'freehand' || (['codex', 'dsh'].includes(backend) && process.argv[3] === 'writable');
 const accountTool = shared ? join(userInfo().homedir, '.local/bin/npm') : '';
 const requests: Record<string, unknown>[] = [];
 const declaredTools = new Set<string>();
@@ -66,7 +66,7 @@ const endpoint = createServer(async (req, res) => {
     } : {
       type: 'function_call', id: 'fc-' + requests.length, call_id: 'call-' + requests.length,
       name: backend === 'freehand' ? 'bash' : tool?.name ?? 'board_read',
-      arguments: backend === 'freehand' ? JSON.stringify({command: JSON.stringify(process.env.NATIVE_BINARY ?? '/opt/freehand/bin/freehand') + " mcp call anyswarm board_read '{\"limit\":1}'"}) : '{"limit":1}', status: 'completed',
+      arguments: backend === 'freehand' ? JSON.stringify({command: (shared ? '"$ANYSWARM_FREEHAND"' : JSON.stringify(process.env.NATIVE_BINARY ?? '/opt/freehand/bin/freehand')) + " mcp call anyswarm board_read '{\"limit\":1}'"}) : '{"limit":1}', status: 'completed',
     };
     const response = {
       id: 'response-' + requests.length, object: 'response', created_at: 1, model: 'native-test', status: 'completed',

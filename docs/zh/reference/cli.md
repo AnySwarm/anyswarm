@@ -33,7 +33,7 @@ anyswarm verify <record.json>
 | Pi、DSH worker | 通过现有Profile与显式受信任deployment使用；无Codex steer时排下一turn。 |
 | Claude Code、Orca caller | 宿主支持监督时可通过CLI/MCP调用；不声称新增专属集成。 |
 | OpenSandbox与远程worker | 维持已配置部署合同；不转交本地账户、不跨机器接管owner、不降级隔离。 |
-| Linux/macOS | Linux需要procfs/pidfd/Python；macOS监督、登录与清理仍是未验收发布门槛。 |
+| Linux / macOS | 本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker，暂不支持 macOS。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。 |
 
 --codex-binary、--account-directory、--deployment 仅受信任CLI可配置，不对模型MCP参数开放。deployment导出 profile({environment,project,observe,command,row,signal})，必须遵守批准的环境和取消边界。不要加载不受信任模块。owner在准备返回后再次核查取消/到期。
 

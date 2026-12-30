@@ -7,7 +7,9 @@ order: 2
 
 本文对应 **#426 的开发候选包**，不是已发布的 0.7 CLI。升级前先用旧二进制关闭旧 Run。[#426](https://github.com/AnySwarm/anyswarm/issues/426) 保留真实登录、macOS 和发布验收缺口；脚本测试通过不等于真实模型验收通过。
 
-需要 Node.js 22.19+ 和已安装、已登录的 Codex。Core 和控制服务没有运行时 npm 依赖。当前本地进程监督依赖 Linux、procfs、pidfd 和 Python 3；macOS 是尚未验收的发布门槛。
+需要 Node.js 22.19+ 和已安装、已登录的 Codex。Core 和控制服务没有运行时 npm 依赖。
+
+本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker，暂不支持 macOS。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。
 
 ```sh
 npm install -g /path/to/verified-anyswarm-candidate.tgz

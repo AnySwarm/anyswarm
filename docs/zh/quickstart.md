@@ -5,6 +5,8 @@ section: 开发指南
 order: 2
 ---
 
+本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker，暂不支持 macOS。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。
+
 从当前对话启动和重新接管团队，请先阅读[后台 Codex 团队](live-swarm.md)。以下保留零模型 SDK 编写者路径。
 
 
