@@ -2,7 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { Agent } from '../contracts/sdk.js';
+import type { Workspace } from './workspace.js';
+import type { Agent, Request } from '../contracts/sdk.js';
 import type { Lease } from '../contracts/ports.js';
 import type { ExecutionEnvironment } from '../contracts/session.js';
 import { relayVersion, requireValue, safePath, validateCommand } from './common.js';
@@ -11,13 +12,19 @@ export interface RemoteResource {
   id: string;
   url: string;
 }
+export type ProjectMount = {
+  id: string; directory: string; identity: string; mode: 'rw'; protocol: 'workspace-v1';
+};
 export interface EnvironmentDriver {
+  mount?(project: Workspace): Promise<ProjectMount>;
   kind: string;
   configuration: string;
-  create(identity: string, token: string, signal: AbortSignal): Promise<RemoteResource>;
-  find(identity: string): Promise<RemoteResource[]>;
-  verify(resource: RemoteResource, identity: string): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-  remove(resource: RemoteResource, identity: string): Promise<'released' | 'unknown'>;
+  /** Drivers with an explicit issue boundary can prove a failed preparation never sent create. */
+  readonly tracksCreate?: true;
+  create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount, issue?: () => void): Promise<RemoteResource>;
+  find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
+  verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'exited' | 'missing' | 'unknown'>;
+  remove(resource: RemoteResource, identity: string, project?: ProjectMount, requireExit?: boolean): Promise<'released' | 'unknown'>;
   headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = { kind: 'allocated' | 'released' | 'stopped'; provider: string; resourceId: string; identity: string };
@@ -26,7 +33,7 @@ export interface RemoteEnvironmentOptions {
   /** Observation only. Events contain resource identities, never endpoint credentials. */
   observe?(event: EnvironmentEvent): void;
 }
-type Row = { agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource; order?: number };
+type Row = { exited?: boolean; issued?: boolean; project?: ProjectMount; agent: Agent; allocation: string; identity: string; token: string; state: 'creating' | 'active' | 'deleting' | 'released'; resource?: RemoteResource; order?: number };
 const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
 /** @internal Shared authenticated control transport for Docker and OpenSandbox. */
@@ -94,18 +101,25 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
   }
   async function ready(row: Row, signal: AbortSignal) {
     const deadline = Date.now() + (options.startupMs ?? 30000);
-    let version: number | undefined;
+    let health: { version?: number; project?: ProjectMount };
     for (;;) {
       signal.throwIfAborted();
       try {
         const response = await control(row, '/health', undefined, AbortSignal.any([signal, AbortSignal.timeout(1000)]));
-        version = (await response.json() as { version?: number }).version;
+        health = await response.json() as typeof health;
         break;
       }
       catch { requireValue(Date.now() < deadline, 'UNAVAILABLE'); await new Promise(resolve => setTimeout(resolve, 100)); }
     }
-    requireValue(version === relayVersion, 'CONFLICT');
-    await control(row, '/init', { agent: row.agent, requestId: row.allocation }, signal);
+    requireValue(health.version === relayVersion, 'CONFLICT');
+    const expected = row.project;
+    if (expected) {
+      const actual = health.project;
+      requireValue(actual?.protocol === expected.protocol && actual.id === expected.id &&
+        actual.directory === '/project' && actual.identity === expected.identity && actual.mode === 'rw', 'CONFLICT');
+    } else requireValue(!health.project, 'CONFLICT');
+    await control(row, '/init', { agent: row.agent, requestId: row.allocation, project: expected?.id }, signal);
+    signal.throwIfAborted();
     row.order ??= 0;
   }
   async function performStop(lease: Lease): Promise<'stopped' | 'unknown'> {
@@ -120,10 +134,17 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
         const row = rowFor(lease);
         if (row.state === 'released') return 'stopped';
         requireValue(row.resource, 'CONFLICT');
-        const state = await driver.verify(row.resource, row.identity);
+        const state = await driver.verify(row.resource, row.identity, row.project);
         // An expired verification must never send a delayed stop to a later turn.
         signal.throwIfAborted();
         if (state === 'missing') return 'stopped';
+        if (state === 'exited') {
+          current();
+          row.exited = true;
+          write();
+          observed('stopped', row);
+          return 'stopped';
+        }
         if (state !== 'live') return 'unknown';
         const order = nextOrder(row);
         const response = await control(row, '/stop', { order }, signal);
@@ -148,38 +169,54 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
     } catch { return 'unknown'; }
   }
 
+  async function allocate(agent: Agent, request: Request, signal: AbortSignal, project?: ProjectMount) {
+    current();
+    requireValue(agent.kind === 'agent' && !!agent.run && !!agent.id && Number.isSafeInteger(agent.generation) && agent.generation > 0 && !!request.requestId);
+    const key = owner(agent);
+    const existing = saved.rows.find(row => owner(row.agent) === key);
+    if (existing) requireValue(!existing.exited && digest(existing.project ?? null) === digest(project ?? null) && existing.allocation === request.requestId && ['creating', 'active'].includes(existing.state), 'CONFLICT');
+    let pending = running.get(key);
+    if (!pending) {
+      pending = (async () => {
+        signal.throwIfAborted();
+        let row = saved.rows.find(row => owner(row.agent) === key);
+        if (row) requireValue(row.allocation === request.requestId && ['creating', 'active'].includes(row.state), 'CONFLICT');
+        else { row = { ...(driver.tracksCreate && {issued:false}), project, agent: structuredClone(agent), allocation: request.requestId, identity: digest([saved.deployment, key, request.requestId]).slice(0, 63), token: randomBytes(32).toString('hex'), state: 'creating' }; saved.rows.push(row); write(); }
+        if (!row.resource) {
+          const found = await driver.find(row.identity, row.project);
+          requireValue(found.length <= 1, 'CONFLICT');
+          const creating = row;
+          const issue = () => {
+            if (creating.issued === false) {
+              creating.issued = true;
+              write();
+            }
+          };
+          if (found.length) issue();
+          else requireValue(!driver.tracksCreate || row.issued === false, 'CONFLICT');
+          row.resource = found[0] ?? await driver.create(row.identity, row.token, signal, row.project, issue);
+          write();
+        }
+        requireValue(await driver.verify(row.resource, row.identity, row.project) === 'live', 'CONFLICT');
+        await ready(row, signal);
+        row.state = 'active'; write(); observed('allocated', row);
+        return leaseFor(row);
+      })();
+      running.set(key, pending);
+      void pending.finally(() => running.delete(key)).catch(() => {});
+    }
+    return await pending;
+  }
   return {
     provider: {
       deployment: saved.deployment, capabilities: [],
-      async allocate(agent, request, signal) {
-        current();
-        requireValue(agent.kind === 'agent' && !!agent.run && !!agent.id && Number.isSafeInteger(agent.generation) && agent.generation > 0 && !!request.requestId);
-        const key = owner(agent);
-        const existing = saved.rows.find(row => owner(row.agent) === key);
-        if (existing) requireValue(existing.allocation === request.requestId && ['creating', 'active'].includes(existing.state), 'CONFLICT');
-        let pending = running.get(key);
-        if (!pending) {
-          pending = (async () => {
-            signal.throwIfAborted();
-            let row = saved.rows.find(row => owner(row.agent) === key);
-            if (row) requireValue(row.allocation === request.requestId && ['creating', 'active'].includes(row.state), 'CONFLICT');
-            else { row = { agent: structuredClone(agent), allocation: request.requestId, identity: digest([saved.deployment, key, request.requestId]).slice(0, 63), token: randomBytes(32).toString('hex'), state: 'creating' }; saved.rows.push(row); write(); }
-            if (!row.resource) {
-              const found = await driver.find(row.identity);
-              requireValue(found.length <= 1, 'CONFLICT');
-              row.resource = found[0] ?? await driver.create(row.identity, row.token, signal);
-              write();
-            }
-            requireValue(await driver.verify(row.resource, row.identity) === 'live', 'CONFLICT');
-            await ready(row, signal);
-            row.state = 'active'; write(); observed('allocated', row);
-            return leaseFor(row);
-          })();
-          running.set(key, pending);
-          void pending.finally(() => running.delete(key)).catch(() => {});
-        }
-        return await pending;
-      },
+      allocate: (a, req, signal) => allocate(a, req, signal),
+      ...(driver.mount && {
+        async allocateInWorkspace(agent: Agent, request: Request, signal: AbortSignal, project: Workspace) {
+          signal.throwIfAborted();
+          return allocate(agent, request, signal, await driver.mount!(project));
+        },
+      }),
       async find(agent, request) {
         try {
           current();
@@ -189,13 +226,23 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           if (!row || row.state === 'released') return [];
           requireValue(row.allocation === request.requestId, 'CONFLICT');
           if (!row.resource) {
-            const found = await driver.find(row.identity);
+            const found = await driver.find(row.identity, row.project);
+            // A retry or another lookup may have started while discovery was in flight.
+            current();
+            if (running.has(key) || row.resource || row.state !== 'creating') return 'unknown';
+            if (!found.length && row.issued === false) {
+              // A fresh, empty lookup and a persisted pre-issue state prove absence.
+              row.state = 'released';
+              row.token = '';
+              write();
+              return [];
+            }
             if (found.length !== 1) return 'unknown';
             row.resource = found[0]; write();
           }
-          const state = await driver.verify(row.resource, row.identity);
+          const state = await driver.verify(row.resource, row.identity, row.project);
           if (running.has(key)) return 'unknown';
-          return state === 'live' || state === 'owned' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
+          return state === 'live' || state === 'owned' || state === 'exited' ? [leaseFor(row)] : state === 'missing' ? [] : 'unknown';
         } catch { return 'unknown'; }
       },
       async stopWriters(agent, lease) {
@@ -211,13 +258,13 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           if (running.has(owner(row.agent))) return 'unknown';
           row.state = 'deleting'; write();
           if (!row.resource) {
-            const found = await driver.find(row.identity);
+            const found = await driver.find(row.identity, row.project);
             if (found.length > 1) return 'unknown';
             row.resource = found[0]; write();
             if (!row.resource) return 'unknown';
           }
           // Deleting the entire container also stops writers if its relay is unavailable.
-          const result = await driver.remove(row.resource, row.identity);
+          const result = await driver.remove(row.resource, row.identity, row.project, row.exited);
           if (result !== 'released') return 'unknown';
           row.state = 'released'; row.token = ''; write(); observed('released', row);
           return 'released';
@@ -228,7 +275,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       validateCommand(command);
       requireValue(typeof io.input === 'string' && !io.input.includes('\n'));
       const row = rowFor(lease);
-      requireValue(row.state === 'active' && row.resource && !active.has(row.identity) && !stopping.has(row.identity), 'CONFLICT');
+      requireValue(row.state === 'active' && !row.exited && row.resource && !active.has(row.identity) && !stopping.has(row.identity), 'CONFLICT');
       const finished = Promise.withResolvers<void>(); active.set(row.identity, finished.promise);
       let aborted = false;
       const abort = () => { aborted = true; void stop(lease); };
@@ -236,8 +283,15 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       if (io.signal.aborted) abort();
       try {
         if (aborted) return await stop(lease) === 'stopped' ? 'failed' : 'unknown';
+        // Reserve before verification so a concurrent stop can fence this request.
+        const order = nextOrder(row);
+        if (row.project) {
+          requireValue(await driver.verify(row.resource, row.identity, row.project) === 'live', 'CONFLICT');
+          current();
+          requireValue(row.order === order && row.state === 'active' && !aborted, 'CONFLICT');
+        }
         const execution = randomUUID();
-        const response = await control(row, '/execute', { id: execution, order: nextOrder(row), command, input: io.input }, io.signal);
+        const response = await control(row, '/execute', { id: execution, order, command, input: io.input, heartbeat:true }, io.signal);
         requireValue(response.body, 'UNAVAILABLE');
         const decoder = new TextDecoder('utf-8', { fatal: true });
         let pending = '', bytes = 0, expected = 0;
@@ -247,6 +301,10 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
           for (let index; (index = pending.indexOf('\n')) >= 0;) {
             const frame = JSON.parse(pending.slice(0, index)) as { type: string; id?: string; line?: string; status?: string };
             pending = pending.slice(index + 1);
+            if (frame.type === 'heartbeat') {
+              requireValue(frame.id === execution && Object.keys(frame).length === 2, 'CONFLICT');
+              continue;
+            }
             if (frame.type === 'end') {
               requireValue(['settled', 'failed', 'unknown'].includes(frame.status!));
               return frame.status as 'settled' | 'failed' | 'unknown';
@@ -274,6 +332,7 @@ export function remoteEnvironment(options: RemoteEnvironmentOptions, driver: Env
       safePath(path);
       requireValue(Number.isSafeInteger(maxBytes) && maxBytes > 0 && maxBytes <= 16 * 1024 * 1024);
       const row = rowFor(lease);
+      requireValue(!row.project, 'DENIED');
       requireValue(!active.has(row.identity) && await stop(lease) === 'stopped', 'CONFLICT');
       const response = await control(row, '/read', { path, maxBytes });
       requireValue(response.body, 'UNAVAILABLE');

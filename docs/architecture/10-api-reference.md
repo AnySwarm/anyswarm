@@ -1303,7 +1303,9 @@ import type { ExecutionEnvironment } from '../contracts/session.js';
 import { type RemoteEnvironmentOptions } from './remote.js';
 export interface DockerEnvironmentOptions extends RemoteEnvironmentOptions {
     image: string;
-    /** Existing isolated Docker network. No host network or host mounts are accepted. */
+    /** Opt into same-host Linux managed projects under this private root. */
+    managedRoot?: string;
+    /** Existing isolated Docker network. Host networking is forbidden. */
     network?: string;
     docker?: string;
     relayCommand?: readonly string[];
@@ -1314,7 +1316,7 @@ export interface DockerEnvironmentOptions extends RemoteEnvironmentOptions {
         pidsLimit?: number;
     };
 }
-/** One isolated container per member, with a persistent private project for its activations. */
+/** One isolated container per member, with either private storage or a verified managed bind. */
 export declare function dockerEnvironment(options: DockerEnvironmentOptions): ExecutionEnvironment;
 ```
 
@@ -1345,17 +1347,28 @@ export declare function openSandboxEnvironment(options: OpenSandboxEnvironmentOp
 ## src/environments/remote.ts
 
 ```ts
+import type { Workspace } from './workspace.js';
 export interface RemoteResource {
     id: string;
     url: string;
 }
+export type ProjectMount = {
+    id: string;
+    directory: string;
+    identity: string;
+    mode: 'rw';
+    protocol: 'workspace-v1';
+};
 export interface EnvironmentDriver {
+    mount?(project: Workspace): Promise<ProjectMount>;
     kind: string;
     configuration: string;
-    create(identity: string, token: string, signal: AbortSignal): Promise<RemoteResource>;
-    find(identity: string): Promise<RemoteResource[]>;
-    verify(resource: RemoteResource, identity: string): Promise<'live' | 'owned' | 'missing' | 'unknown'>;
-    remove(resource: RemoteResource, identity: string): Promise<'released' | 'unknown'>;
+    /** Drivers with an explicit issue boundary can prove a failed preparation never sent create. */
+    readonly tracksCreate?: true;
+    create(identity: string, token: string, signal: AbortSignal, project?: ProjectMount, issue?: () => void): Promise<RemoteResource>;
+    find(identity: string, project?: ProjectMount): Promise<RemoteResource[]>;
+    verify(resource: RemoteResource, identity: string, project?: ProjectMount): Promise<'live' | 'owned' | 'exited' | 'missing' | 'unknown'>;
+    remove(resource: RemoteResource, identity: string, project?: ProjectMount, requireExit?: boolean): Promise<'released' | 'unknown'>;
     headers?(resource: RemoteResource): Promise<Readonly<Record<string, string>>>;
 }
 export type EnvironmentEvent = {

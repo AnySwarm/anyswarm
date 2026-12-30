@@ -3,10 +3,12 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Lease } from '../contracts/ports.js';
 import type { Agent } from '../contracts/sdk.js';
 import type { ExecutionEnvironment, SessionCommand } from '../contracts/session.js';
+import type { Workspace } from './workspace.js';
+import type { ProjectMount } from './remote.js';
 import { relayVersion, requireValue } from './common.js';
 
 /** @internal A single-resource HTTP service. The caller owns the listener and shutdown. */
-export function createRelayServer(environment: ExecutionEnvironment, token: string) {
+export function createRelayServer(environment: ExecutionEnvironment, token: string, shared?: { project: Workspace; mount: ProjectMount }) {
   let lease: Lease | undefined;
   let owner: string | undefined;
   let active: AbortController | undefined;
@@ -37,19 +39,24 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
     try {
       const url = new URL(request.url!, 'http://localhost');
       if (request.method === 'GET' && url.pathname === '/health') {
-        response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ version: relayVersion, initialized: !!lease, active: !!active })); return;
+        response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ version: relayVersion, project: shared?.mount, initialized: !!lease, active: !!active })); return;
       }
       if (request.method === 'POST' && url.pathname === '/init') {
-        const data = await body(request) as { agent: Agent; requestId: string };
+        const data = await body(request) as { agent: Agent; requestId: string; project?: string };
+        requireValue(data.project === shared?.mount.id, 'CONFLICT');
         const identity = JSON.stringify(data);
         requireValue(!owner || owner === identity, 'CONFLICT');
         owner = identity;
-        lease ??= await environment.provider.allocate(data.agent, { requestId: data.requestId }, AbortSignal.timeout(30_000));
+        const requestId = { requestId: data.requestId };
+        const signal = AbortSignal.timeout(30_000);
+        lease ??= shared
+          ? await environment.provider.allocateInWorkspace!(data.agent, requestId, signal, shared.project)
+          : await environment.provider.allocate(data.agent, requestId, signal);
         response.writeHead(200, { 'content-type': 'application/json' }).end('{}'); return;
       }
       requireValue(lease, 'CONFLICT');
       if (request.method === 'POST' && url.pathname === '/execute') {
-        const data = await body(request) as { id: string; order: number; command: SessionCommand; input: string };
+        const data = await body(request) as { id: string; order: number; command: SessionCommand; input: string; heartbeat?: boolean };
         requireValue(typeof data.id === 'string' && /^[a-f0-9-]{36}$/.test(data.id));
         // Another connection may have delivered a stop while this body was in flight.
         requireValue(!active && !stops && !response.destroyed, 'CONFLICT');
@@ -57,7 +64,16 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
         const controller = new AbortController();
         active = controller;
         response.writeHead(200, { 'content-type': 'application/x-ndjson', 'cache-control': 'no-store' });
-        response.on('close', () => { if (!response.writableEnded) controller.abort(); });
+        // Older clients only understand line/end. Opt in per execution.
+        response.flushHeaders();
+        const heartbeat = data.heartbeat === true ? setInterval(() => {
+          if (!response.destroyed && !response.writableEnded && !response.writableNeedDrain)
+            response.write(JSON.stringify({ type:'heartbeat', id:data.id }) + '\n');
+        }, 30000).unref() : undefined;
+        response.on('close', () => {
+          clearInterval(heartbeat);
+          if (!response.writableEnded) controller.abort();
+        });
         let sequence = 0;
         const result = await environment.execute(lease, data.command, {
           signal: controller.signal, input: data.input,
@@ -72,7 +88,7 @@ export function createRelayServer(environment: ExecutionEnvironment, token: stri
             try { return await reply.promise; }
             finally { replies.delete(id); controller.signal.removeEventListener('abort', abort); }
           },
-        }).finally(() => { active = undefined; });
+        }).finally(() => { clearInterval(heartbeat); active = undefined; });
         if (!response.destroyed) response.end(JSON.stringify({ type: 'end', status: result }) + '\n');
         return;
       }

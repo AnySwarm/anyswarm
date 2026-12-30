@@ -200,7 +200,13 @@ Live Research initially sends only the Lead question/catalog. Subsequent investi
 
 Both Teams entries derive tool visibility and grants from their role selections. Controlled setup sends its configured initial messages; live setup sends only the Lead's task graph and suggested owners. Later private messages are attached only to the selected recipient's reserved prefix. Consuming mail without a change to its through-position or the task graph does not generate a second prompt for the same pending task. Busy checkpoints return pending messages alongside the original tool result and retain that Turn's consumption binding. Shutdown approval and live final submission are bound to the actual calling Turn, rather than inferred from a later successful response. These conditions change when inputs are admitted and confirmed; they do not add new role text, inherited history or model feedback templates.
 
-## Shared Pi project paths
+## Shared Workspace example
+
+The [four-peer Policy](../../examples/swarm-program/workspace/index.ts) passes the caller's goal unchanged as every initial prompt, including the replacement. No project name, Host path or extra tool declaration is appended. The [regression driver](../../scripts/workspace-regression.ts) supplies this fixed goal through that same Policy and session input path.
+
+> Repair two injected regressions in this AnySwarm checkout. planSwarm must convert positive seconds to milliseconds and report the same deadline in limits and effective. Keep all other units and caps working. Coordinate directly using shared project files, check the work of other peers, and leave one coherent fix. Do not change the acceptance tests or use outside files. The Host will rebuild and check the result after the team exits.
+
+The scripted transport reads the envelope and performs its deterministic file operations without a provider request. The native deployment passes the prompt to Pi through the normal session worker. Files selected by peers and external client context are not determined by this template.
 
 For the built-in Pi worker in a shared project, the outbound payload hook substitutes `.` for the real cwd, `~` for the private HOME, `[pi]` for the client package directory and `[account]` for the OS account home when known. The transformation follows Pi's own request preparation and covers literal strings in the developer message, conversation and tool results. These aliases are presentation values. The command still runs in the verified real directory. Authentication stays in the provider transport.
 

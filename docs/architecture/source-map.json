@@ -2025,6 +2025,24 @@
     "sha256": "b200694a83017606694368d8e126cac2d3b8401041fa970d4ae0e99d32db935b"
   },
   {
+    "path": "examples/swarm-program/workspace/Dockerfile",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "1c3d050f4ddc1f7b10c36ee64fe94f659f67c6a0931038c35c07bc0decff575c"
+  },
+  {
+    "path": "examples/swarm-program/workspace/index.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "98d902c478be76ebd96da87c23435b2589d6990c74e565d24e3848c7f2a95a0a"
+  },
+  {
     "path": "npm-shrinkwrap.json",
     "chapters": [
       "31-program-cutover.md"
@@ -2036,7 +2054,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "6ffc08bacd065fbf0ca867048787227fcca727c9827ffb3433320a79c16bf802"
+    "sha256": "7a3c0cdf86646a275408b989e65bac974f80adf3741e539a52b64bb24f0016dd"
   },
   {
     "path": "scripts/anyswarm.ts",
@@ -2050,7 +2068,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "c0b5ee633dd340e24539116a4c86c2dc6c6e640d3ceb9e2e192c5752ef595843"
+    "sha256": "075893aabc268ee2279d36cb7791d480887ac909e6ed1d24b483e80fbf47e3fc"
   },
   {
     "path": "scripts/build.ts",
@@ -2058,6 +2076,13 @@
       "31-program-cutover.md"
     ],
     "sha256": "b58829df1954f2dbb94a7fcf77ce5d3e29a7e38331fd34203a06ac2020b1e89b"
+  },
+  {
+    "path": "scripts/eval-workspace.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "a26659c6cc23619f4d51eed5c286a05a2491d05fa2cc043b16194d3a124ff2fc"
   },
   {
     "path": "scripts/fidelity-ci.ts",
@@ -2107,6 +2132,29 @@
       "31-program-cutover.md"
     ],
     "sha256": "616820c0ec48115b18b8e85d58b2cf1e005f8e10fc33839b32ffbf7d9915fc8d"
+  },
+  {
+    "path": "scripts/workspace-cohort.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "e9320059d24f0c0c4c835cbe1929675d8c05fffd7594d15506fe6910f9d96e32"
+  },
+  {
+    "path": "scripts/workspace-input.ts",
+    "chapters": [
+      "31-program-cutover.md"
+    ],
+    "sha256": "c354b556382ff6ec0fb0d1a29425edaa4e3a69425982d2b5051b8f60fa2ed1e9"
+  },
+  {
+    "path": "scripts/workspace-regression.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "4db7cb6eb3f873dcb68dfa5db296ff140d4599a6198d185de8f25764048405ae"
   },
   {
     "path": "src/adapters/index.ts",
@@ -2394,7 +2442,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "cebf7e7594a29130f49cc3888b824569003612f36c9f2bf79e07e749489c4faa"
+    "sha256": "c7c129acbd8cc4fae8a3f3b409d211afb4d2e98c9727750b5bd55abd4030bf49"
   },
   {
     "path": "src/environments/index.ts",
@@ -2426,7 +2474,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "345565bfe7dbf8e4f41d398c9b6122aabdb0d9a0fe4175b28056ff7525072b51"
+    "sha256": "f6ace2736ead84e5b9560cf78f92ab7cb1f5a2d758d964784c5401552898cf29"
   },
   {
     "path": "src/environments/relay.ts",
@@ -2434,7 +2482,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "ecacaf124e36313512b3f3f669b601db6eab40fa6d8f5503ee330af36fe34177"
+    "sha256": "27a29af763ac0cc5fb9c3595eb384d70360f88516c8b68ee7c4787d93803ded9"
   },
   {
     "path": "src/environments/remote.ts",
@@ -2442,7 +2490,7 @@
       "32-sessions.md",
       "35-execution-environments.md"
     ],
-    "sha256": "e20de7c008c70b5e553c79e9911600fb21c578c3a736c7650f7446dd67f0bfe3"
+    "sha256": "2e09a0f79cf46aaab586f6ac27e5bb436d13eb169aec37cd0cc1142acbaae9a9"
   },
   {
     "path": "src/environments/workspace.ts",

@@ -81,6 +81,14 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 
 保存 project.id，下次用 `prepareWorkspace({ kind: 'managed', root: dataRoot, id })` 重开。即使没有成员，Host 也可直接编辑 project.directory。若要直接改动可信工作树（含未提交文件），可选 `{ kind: 'borrowed', directory: repoRoot }`。写入立即影响用户文件。同一 UID 的独立 HOME 不构成安全隔离。省略 workspace 保留私有项目，原生工具权限独立配置。并发写入可能冲突，不会自动唤醒其他成员。检查 inventory.projects，先对 pending 资源执行 reconcile。释放计算资源后项目仍保留，停止单个成员不能证明整棵树稳定，也不会恢复已销毁的进程。
 
+## 用 Docker 运行同一个 Program
+
+[四成员示例与镜像构建步骤](../../examples/swarm-program/workspace/README.md)演示了共享项目和首名成员退场后的补员流程。托管项目可以保持 Program 不变。从 `@anyswarm/core/sessions` 导入 `dockerEnvironment`，改用 `environment: dockerEnvironment({ root: leaseRoot, managedRoot: dataRoot, image })`，并指定镜像内的会话命令。
+
+仅支持同机 Linux Docker 默认 Unix 套接字，宿主和容器命令用户的 UID、GID 均为 1000。租约目录与托管根目录分开，使用带新版 relay 的镜像。每个容器仅将共享数据挂载到 /project，HOME、/tmp 和 /workspace 互相独立。不要把凭据、Git 管理目录放进共享树。并发写入可能冲突。成员全部退出后 Host 仍可读写 project.directory，数据保留不会恢复已销毁的进程。确认资源已释放且没有新 Run 后，再备份并按 ID 删除目标项目。借用目录仅支持本地进程，OpenSandbox 仍使用私有项目。
+
 共享项目中的内置 Pi 会话会替换请求文本中的项目目录、私有 HOME、操作系统账户主目录和客户端安装目录前缀。Shell 工具仍可能主动读取其他信息。使用敏感工作树之前，还应检查其他原生客户端自行添加的上下文。
 
 借用已识别的托管项目目录时仍使用原写入锁。共享 DSH、FreeHand 和 Codex 会话使用显式 Responses 路由时，工作进程在客户端组装每次请求后替换已知的项目目录和主目录前缀，包括工具回复和恢复的历史消息。文件操作仍使用真实目录。Codex 和 ACP 子进程继承成员的临时目录。清理未完成时，先用 reconcile 重试，再启动下一次运行。
+
+长命令需要用当前 SDK 重建 Docker relay 镜像。心跳保持静默任务的连接，不延长截止时间。容器退出后，Host 会核对归属和终止状态再回收。若创建前发现网络缺失，清理完成后可修正配置并启动新 Run。仍有未确认资源时请保留登记目录。

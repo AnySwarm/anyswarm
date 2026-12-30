@@ -81,6 +81,14 @@ await s.spawn({ profile: 'worker', name: 'peer', count: 4, workspace: 'project',
 
 Save project.id. Reopen with `prepareWorkspace({ kind: 'managed', root: dataRoot, id })`. The Host can edit project.directory between members. For direct edits to a trusted dirty checkout use `{ kind: 'borrowed', directory: repoRoot }`. Changes immediately affect user files. Private homes under the same UID provide no security boundary. Omit workspace for private projects. Native tool permissions remain separate. Writes can overlap and do not wake peers. Check inventory.projects and reconcile pending resources before reusing the project. Released compute leaves data intact. Never assume a stopped member can export a stable tree or recover its process.
 
+## Run the same Program on Docker
+
+The [four-peer example and image instructions](../../examples/swarm-program/workspace/README.md) use one live project and replace the first finisher. With a managed project, change only the deployment. Import `dockerEnvironment` from `@anyswarm/core/sessions`, set `environment: dockerEnvironment({ root: leaseRoot, managedRoot: dataRoot, image })` and select the session command installed in the image.
+
+Use a same-host Linux Docker daemon via its default Unix socket with UID/GID 1000 on both sides. Use separate private roots and an image with the updated relay. Each container sees only the shared data at /project and keeps its own HOME, /tmp and /workspace. Keep credentials and Git administration outside the shared tree. The Host retains the files at project.directory after cleanup. Concurrent writes can overlap. Persistence does not restore a destroyed process. Borrowed projects are local only. OpenSandbox retains its private default.
+
 For shared Pi sessions the built-in worker replaces literal project, private HOME, OS account home and client installation prefixes in outgoing request text. This does not prevent a shell tool from disclosing other data. Check other native clients' own context generation before using sensitive checkouts.
 
 A borrowed directory recognized as managed uses its original writer lock. For shared DSH, FreeHand and Codex sessions the worker replaces known project and home prefixes after the client assembles each explicit Responses request, including tool replies and resumed history. File operations still use the real directory. Codex and ACP children inherit the member’s temporary directory. Retry pending cleanup with reconcile before starting a successor.
+
+Rebuild the Docker relay image with the current SDK for long commands. Heartbeats keep quiet tasks connected without changing their deadline. If a container exits, the Host verifies ownership and terminal state before release. A missing network before creation can be corrected and retried in a new Run after cleanup. Retain registries for any unresolved requests.
