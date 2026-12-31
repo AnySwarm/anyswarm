@@ -60,6 +60,21 @@ test(
 );
 
 test(
+  "close admitted before the owner endpoint is ready still cancels preparation",
+  { timeout: 10000 },
+  async (t) => {
+    const h = setup(t);
+    const launch = await h.start({ goal: "STARTUP_DELAY" });
+    const receipt = await h.call("close", { requestId: "early-close" });
+    assert.equal(receipt.status, "pending");
+    h.setLaunch(launch.launch);
+    const final = await h.wait((v) => v.status === "closed");
+    assert.equal(final.reason, "cancelled");
+    assert.equal(final.run, undefined);
+  },
+);
+
+test(
   "scope redirect fences busy and queued work, retires writer, then replaces it",
   { timeout: 15000 },
   async (t) => {

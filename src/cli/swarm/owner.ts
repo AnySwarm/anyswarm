@@ -12,6 +12,7 @@ async function main() {
   const [root, id] = process.argv.slice(2);
   const store = new ControlStore(root);
   const row = store.row(id);
+  const requestedClose = row.state === "closing";
   if (!store.claim(id, process.pid)) {
     store.close();
     return;
@@ -106,14 +107,40 @@ async function main() {
     Math.max(0, row.deadline - Date.now()),
   );
   let enteredStart = false;
+  let closeIssued = false;
+  const closePoll = setInterval(() => {
+    if (!closeIssued && store.isClosing(id)) {
+      closeIssued = true;
+      void run.action({ action: "close", requestId: "startup-close" }).catch(() => {});
+    }
+  }, 20);
   try {
-    const config = await deployment(
+    const preparing = deployment(
       row,
       command,
       store.files(id).root,
       (event) => run.observe(event as never),
       run.preparation.signal,
     );
+    let preparationDone = false;
+    const closeWatcher = (async () => {
+      while (!preparationDone && !run.preparation.signal.aborted) {
+        if (requestedClose || store.isClosing(id)) {
+          closeIssued = true;
+          await run.action({ action: "close", requestId: "startup-close" });
+          return;
+        }
+        await pause(20);
+      }
+    })();
+    const config = await preparing.finally(() => {
+      preparationDone = true;
+    });
+    await closeWatcher;
+    if (requestedClose || store.isClosing(id)) {
+      run.preparation.abort();
+      requireValue(false, "CANCELLED");
+    }
     requireValue(
       !run.preparation.signal.aborted && Date.now() < row.deadline,
       "EXPIRED",
@@ -139,6 +166,7 @@ async function main() {
     else store.update(id, run.view);
   } finally {
     finishing = true;
+    clearInterval(closePoll);
     clearTimeout(deadline);
     // Allow a fresh client to obtain the final receipt before the owner exits.
     setTimeout(() => {

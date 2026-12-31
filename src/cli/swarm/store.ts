@@ -168,11 +168,49 @@ export class ControlStore {
       Number(
         this.db
           .prepare(
-            "UPDATE launches SET pid=?,state='starting' WHERE launch=? AND state='reserved' AND pid IS NULL",
+            "UPDATE launches SET pid=?,state='starting' WHERE launch=? AND state IN ('reserved','closing') AND pid IS NULL",
           )
           .run(pid, id).changes,
       ) === 1
     );
+  }
+  requestClose(id: string) {
+    this.db
+      .prepare(
+        "UPDATE launches SET state='closing' WHERE launch=? AND state <> 'closed'",
+      )
+      .run(id);
+  }
+  closeReserved(id: string) {
+    const row = this.row(id);
+    const command = JSON.parse(row.config) as Command;
+    const view = {
+      protocol: 1,
+      launch: row.launch,
+      projectMode: command.workspace ?? "borrowed",
+      status: "closed",
+      createdAt: row.created,
+      deadline: row.deadline,
+      revision: 0,
+      goal: command.goal,
+      members: [],
+      counts: { starting: 0, active: 0, waiting: 0, blocked: 0, stopped: 0 },
+      remainingMs: Math.max(0, row.deadline - Date.now()),
+      sequence: 1,
+      changes: [{ sequence: 1, kind: "close.requested", at: Date.now() }],
+      progress: "closed",
+      usage: { inputTokens: null, outputTokens: null, cost: null },
+      reason: "cancelled",
+    };
+    const closed = this.db
+      .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
+      .run(JSON.stringify(view), id);
+    if (Number(closed.changes) === 0) this.requestClose(id);
+  }
+  isClosing(id: string) {
+    return !!this.db
+      .prepare("SELECT 1 FROM launches WHERE launch=? AND state='closing'")
+      .get(id);
   }
   endpoint(id: string, port: number) {
     this.db
@@ -182,11 +220,12 @@ export class ControlStore {
   update(id: string, view: View) {
     this.db
       .prepare(
-        "UPDATE launches SET view=?,run=?,state=? WHERE launch=? AND pid=?",
+        "UPDATE launches SET view=?,run=?,state=CASE WHEN state='closing' AND ? NOT IN ('closed','unreachable') THEN 'closing' ELSE ? END WHERE launch=? AND pid=?",
       )
       .run(
         JSON.stringify(view),
         view.run ?? null,
+        view.status,
         view.status,
         id,
         process.pid,

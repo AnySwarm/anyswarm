@@ -141,6 +141,17 @@ export async function control(
           status: receipt.state,
           result: receipt.result,
         };
+      if (command.action === "close" && !row.port) {
+        store.command(row.launch, command);
+        if (!row.pid) store.closeReserved(row.launch);
+        else store.requestClose(row.launch);
+        return {
+          requestId: command.requestId,
+          status: "pending",
+          launch: row.launch,
+          run: row.run ?? undefined,
+        };
+      }
       if (command.action === "close" && row.state === "closed")
         return { status: "confirmed", result: offline(row) };
       requireValue(false, (error as { code?: string }).code ?? "UNREACHABLE");
