@@ -1113,6 +1113,7 @@ export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' 
     localAuth?: {
         directory: string;
         permission: 'read-only' | 'workspace-write';
+        mode?: 'chatgpt' | 'gateway';
         provider?: string;
         configuredModel?: boolean;
         control?: {
@@ -1301,6 +1302,7 @@ export type LocalCodexOptions = {
     permission?: "read-only" | "workspace-write";
     binary?: string;
     accountDirectory?: string;
+    authMode?: "chatgpt" | "gateway";
     observe?: (event: SessionEvent) => void;
 };
 export type LocalProfile = Profile & {

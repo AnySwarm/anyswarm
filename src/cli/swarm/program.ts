@@ -268,7 +268,7 @@ export class InteractiveRun {
                         : "idle";
                 if (["failed", "refused", "unknown"].includes(event.kind)) {
                   this.paused = true;
-                  if (this.view.reason !== "MISSING_LOGIN") this.view.reason =
+                  if (!["MISSING_LOGIN", "GATEWAY_PROVIDER_MISMATCH"].includes(this.view.reason ?? "")) this.view.reason =
                     event.kind === "refused"
                       ? "INPUT_REFUSED"
                       : event.kind === "failed"

@@ -34,6 +34,7 @@ export interface Command {
   backend?: "codex" | "script";
   model?: string;
   provider?: string;
+  authMode?: "chatgpt" | "gateway";
   responsesUrl?: string;
   effort?: string;
   permission?: "read-only" | "workspace-write";

@@ -25,7 +25,7 @@ const supervisor = fileURLToPath(new URL('../../process/darwin-pair.py', import.
 
 export function checkDarwin(command: Command) {
   requireValue(process.platform === 'darwin' && process.getuid?.() && process.getuid() === process.geteuid?.() &&
-    (command.backend === undefined || command.backend === 'codex') && command.deployment === undefined &&
+    (command.backend === undefined || command.backend === 'codex') && command.authMode !== 'gateway' && command.deployment === undefined &&
     command.codexBinary === undefined && command.accountDirectory === undefined, 'UNSUPPORTED');
 }
 

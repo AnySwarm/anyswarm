@@ -5,7 +5,9 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Preserve the original `close` request receipt across owner startup races. A close admitted before the endpoint exists now records its request identity, returns the matching terminal receipt after cancellation, and rejects changed same-key retries while keeping unresolved resources visible.
+- Preserve the original `close` request receipt across owner startup races. A close admitted before the endpoint exists records its request identity, returns the matching terminal receipt after cancellation, and rejects changed same-key retries while keeping unresolved resources visible.
+
+- Add explicit trusted local Codex Gateway auth mode. ChatGPT login remains the default, Gateway selection requires a configured provider name and matching native configuration, and authentication failures do not fall back between modes. Sandbox, project and sensitive-account boundaries remain unchanged.
 
 - Add the offline AutoResearch migration example with Program, Medium and Record receipts, an independent verifier, and bilingual usage guidance. The example preserves historical boundaries, leaves C52's final unknown, and does not run models or checkers.
 

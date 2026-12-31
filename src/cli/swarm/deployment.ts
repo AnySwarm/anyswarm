@@ -78,6 +78,7 @@ export async function deployment(
     workspaces: { project },
     model: command.model,
     provider: command.provider,
+    authMode: command.authMode,
     effort: command.effort ?? "medium",
     permission: command.permission ?? "workspace-write",
     binary: command.codexBinary,
