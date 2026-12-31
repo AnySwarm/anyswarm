@@ -1,4 +1,6 @@
-import { writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { defineMedium, defineSwarm, type AgentPort } from '@anyswarm/core/build';
 import { localProvider, scriptExecutor } from '@anyswarm/core/adapters';
@@ -99,7 +101,7 @@ export async function runMigration() {
     };
     if (profile === 'author-c47') await invoke('publish', { candidate: historical.candidates[0] }, 'publish-c47', 'C47');
     if (profile === 'author-c52') await invoke('publish', { candidate: historical.candidates[1] }, 'publish-c52', 'C52');
-    if (profile === 'reviewer') await invoke('review', { review: { candidate: 'C47', kind: 'counterexample', summary: historical.inputs[0].summary, interpretation: '局部反例记录风险，不能等于官方失败' } }, 'review-c47', 'C47');
+    if (profile === 'reviewer') await invoke('review', { review: { candidate: 'C47', kind: 'counterexample', summary: historical.inputs[0].summary, interpretation: 'local counterexample records risk and is not an official failure' } }, 'review-c47', 'C47');
     if (profile === 'selector') {
       const state = (await port.invoke(m, 'read', {}, request('read'))).value as State;
       const selected = selectByStoredTrain(state.candidates);
@@ -120,9 +122,10 @@ export async function runMigration() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await runMigration();
-  const recordPath = '/tmp/anyswarm-autoresearch-migration-record.json';
+  const outputDir = mkdtempSync(join(tmpdir(), 'anyswarm-autoresearch-migration-'));
+  const recordPath = join(outputDir, 'record.json');
   writeFileSync(recordPath, result.recordBytes, { mode: 0o600 });
-  const evidencePath = '/tmp/anyswarm-autoresearch-migration-evidence.json';
+  const evidencePath = join(outputDir, 'evidence.json');
   const resultData = result.report.result && typeof result.report.result === 'object' && !Array.isArray(result.report.result)
     ? result.report.result as { readonly changeId?: string } : undefined;
   const evidence = { schema: 1, runId: result.report.runId, resultChangeId: resultData?.changeId ?? null,

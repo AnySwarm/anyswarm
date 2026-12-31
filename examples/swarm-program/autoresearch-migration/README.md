@@ -24,7 +24,7 @@ npm run build
 node dist/examples/swarm-program/autoresearch-migration/index.js
 ```
 
-The command writes the exported Record to `/tmp/anyswarm-autoresearch-migration-record.json` and a separate whitelist decision table to `/tmp/anyswarm-autoresearch-migration-evidence.json`. The table contains the same-run `runId`, actual operation IDs, change IDs, cursor versions, result change ID, candidate scores, and the redacted counterexample summary. The Record payload remains unchanged and is intentionally treated as an integrity source, not a business payload store.
+The command creates a unique `/tmp/anyswarm-autoresearch-migration-XXXXXX/` directory, then writes `record.json` and `evidence.json`. It prints both paths, so concurrent runs do not overwrite another run's files. The table contains the same-run `runId`, actual operation IDs, change IDs, cursor versions, result change ID, candidate scores, and the redacted counterexample summary. The Record payload remains unchanged and is intentionally treated as an integrity source, not a business payload store.
 
 ```sh
 node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
@@ -32,13 +32,13 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
   /tmp/anyswarm-autoresearch-migration-record.json
 ```
 
-This verifier is a new offline process. It imports no fixture or historical file, and runs no model or checker. It recomputes the highest stored train score (`56.900842 > 56.839828`) and reports C47, treats the counterexample as a warning, and keeps C52 final as unknown (`null`). The negative checks reject a missing run association and a mismatched run ID. Record `verify` proves consistency and the report fields only. Business recomputation proves the whitelist rule over this sample. Neither proves omitted raw payloads, model messages, or an official final for C52.
+This verifier is a new offline process. It imports no fixture or historical file, and runs no model or checker. It rejects a missing or mismatched run ID, a substituted operation receipt, or a change ID absent from the corresponding `medium.committed` Record fact, and exits nonzero for each failure. It recomputes the highest stored train score (`56.900842 > 56.839828`) and reports C47, treats the counterexample as a warning, and keeps C52 final as unknown (`null`). Record `verify` proves consistency and the report fields only. Business recomputation proves the whitelist rule over this sample. Neither proves omitted raw payloads, model messages, or an official final for C52.
 
 ## 中文使用说明
 
 这是一个一次性的离线迁移示例。四个本地脚本分别扮演两个作者、一个审阅者和一个选择者，向受管 `Medium` 写入 C47、C52、脱敏的 C47 反例和选择结果，然后导出 `Record`。它不会启动模型、实验轨迹或官方判分器，也不会改变核心 API 或默认值。
 
-先在仓库根目录执行 `npm run build`，再运行 `node dist/examples/swarm-program/autoresearch-migration/index.js`。程序会写入 `/tmp/anyswarm-autoresearch-migration-record.json` 和 `/tmp/anyswarm-autoresearch-migration-evidence.json`。后一个文件只保存同一次运行的 `runId`、公开操作回执（operation ID、change ID、游标版本）、候选分值和脱敏反例摘要，便于独立核验。
+先在仓库根目录执行 `npm run build`，再运行 `node dist/examples/swarm-program/autoresearch-migration/index.js`。程序会创建唯一的 `/tmp/anyswarm-autoresearch-migration-XXXXXX/` 目录，写入其中的 `record.json` 和 `evidence.json` 并打印路径，因此并发运行不会覆盖他人的临时输出。后一个文件只保存同一次运行的 `runId`、公开操作回执（operation ID、change ID、游标版本）、候选分值和脱敏反例摘要，便于独立核验。
 
 不启动 Host 的核验命令如下。
 
@@ -48,7 +48,7 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
   /tmp/anyswarm-autoresearch-migration-record.json
 ```
 
-核验会检查 `Record` 哈希和运行关联，重新计算最高的已存 train 分值，并输出缺少 `runId` 与伪造 `runId` 的不匹配负例。选择依据是 `56.900842 > 56.839828` 的已存 train 分值，分值本身不能说明因果关系。C52 的终评仍是未知（`null`）。示例中的 `selector` 是为展示当前 Program/Medium/Record 形状而重建的脚本角色，不是历史事实。历史报告只记载 Host 曾选择 C47，Host 的历史选择与本地脚本角色必须分开理解。
+核验会检查 `Record` 哈希、运行关联，以及每个 operation ID、change ID、操作类型和版本是否对应 Record 中的 `medium.committed` 事实。缺少或伪造 `runId`、替换 operation 回执或错配 change ID 会被拒绝并以非零状态退出。选择依据是 `56.900842 > 56.839828` 的已存 train 分值，分值本身不能说明因果关系。C52 的终评仍是未知（`null`）。示例中的 `selector` 是为展示当前 Program/Medium/Record 形状而重建的脚本角色，不是历史事实。历史报告只记载 Host 曾选择 C47，Host 的历史选择与本地脚本角色必须分开理解。
 
 `Record.verify()` 只能证明 Record 的一致性。这个白名单核验只能证明本示例保留下来的候选、审阅和选择引用，无法恢复被省略的原始模型消息、完整轨迹或 C52 的官方终评。
 

@@ -1518,7 +1518,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "654f287255093d71deb8542f8d43ce70e97f5b3f6888631a79fd4bcc4505e46d"
+    "sha256": "c6693d954880848c59d9f15648685a01309c5fa38f89545fadb12af11b8ece32"
   },
   {
     "path": "examples/swarm-program/autoresearch-migration/offline-verify.mjs",
@@ -1526,7 +1526,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "1e5c417a26567125b258d69f4afa04df48cd8041db860f02a21fc0f6ec53e0a0"
+    "sha256": "23e1dedf5b5367914cc6a927bef53b9b42b4f64e19e0c3303ebcf06e7421cfb7"
   },
   {
     "path": "examples/swarm-program/claims.ts",
