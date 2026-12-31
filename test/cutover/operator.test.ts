@@ -19,15 +19,22 @@ test('operator checks profile, Run, member and exact live turn before interrupti
   const ready = Promise.withResolvers<void>();
   const interrupts: string[] = [];
   const active = new Map<string, AbortSignal>();
+  const settled = new Map<string, (status: 'settled' | 'failed') => void>();
   const executor: Executor = {
     async open(agent) { return { instance: agent.id, capabilities: [] }; },
-    async dispatch(turn, _a, _cause, _port, signal) {
+    async dispatch(turn, _a, _cause, _port, signal, onSettled) {
       active.set(turn.id, signal);
+      settled.set(turn.id, onSettled!);
       if (active.size === 2) ready.resolve();
       return 'accepted';
     },
     async status() { return 'busy'; },
-    async interrupt(turn) { interrupts.push(turn.id); return 'stopped'; },
+    async interrupt(turn) {
+      interrupts.push(turn.id);
+      // A native transport can report failure while handling the abort.
+      settled.get(turn.id)?.('failed');
+      return 'stopped';
+    },
     async stop() { return 'stopped'; },
   };
   const profile = { provider: localProvider(), executor, externalInput: true };
@@ -82,6 +89,8 @@ test('operator checks profile, Run, member and exact live turn before interrupti
   assert.deepEqual(await handle.stopAgent(worker, id('retire')), retired);
   await assert.rejects(handle.stopAgent(worker, id('closed')), { code: 'CLOSING' });
   const record = openRecord(await handle.exportRecord());
+  assert.ok([...record.history({ kind: 'activation.cancelled' })].some((x: any) => x.subject?.id === first.id));
+  assert.equal([...record.history({ kind: 'activation.failed' })].filter((x: any) => x.subject?.id === first.id).length, 0);
   assert.equal(record.verify().verdict, 'consistent');
   assert.equal([...record.history({ kind: 'operator.interrupt' })].length, 1);
   assert.equal([...record.history({ kind: 'operator.stopAgent' })].length, 1);

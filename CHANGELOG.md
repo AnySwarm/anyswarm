@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Preserve explicit interruption classification when an executor reports failure while handling the abort. A confirmed stop remains a cancelled activation, while failures that occur before an interruption request stay visible as failures.
+
 - Serialize only the bounded SQLite schema/WAL initialization retry when concurrent clients first open a fresh swarm control root. A transient `database is locked` during journal setup no longer turns an identical `start` into a generic `UNAVAILABLE`, while non-lock errors and a five-second contention limit still fail closed.
 
 - Add explicit trusted local Codex Gateway auth mode. ChatGPT login remains the default, Gateway selection requires a configured provider name and matching native configuration, and authentication failures do not fall back between modes. Sandbox, project and sensitive-account boundaries remain unchanged.

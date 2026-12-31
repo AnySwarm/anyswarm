@@ -78,6 +78,8 @@ interface Turn extends Work {
   received?: boolean;
   required?: boolean;
   interrupting?: Promise<boolean>;
+  interruptRequested?: boolean;
+  interruptedFailure?: boolean;
   earlyFinish?: 'settled' | 'failed';
 }
 
@@ -505,6 +507,12 @@ export class Scheduler {
         abort.signal,
         status => {
           if (status !== 'settled' && status !== 'failed') return;
+          // Preserve an explicit interrupt when an abort makes an executor
+          // report failure before the interrupt receipt is confirmed.
+          if (status === 'failed' && t.interruptRequested) {
+            t.interruptedFailure = true;
+            return;
+          }
           // A fast executor can settle inline before its admission promise resolves.
           // Fence the port immediately but order the receipt before settlement.
           if (!t.dispatch) {
@@ -571,6 +579,8 @@ export class Scheduler {
       return Promise.resolve(true);
     }
     // Fence synchronously, even if another Run occupies the Host's stop capacity.
+    // Mark the intent before aborting because abort handlers may report failure inline.
+    t.interruptRequested = true;
     t.abort.abort();
     if (t.interrupting) return t.interrupting;
     const attempt = async () => {
@@ -579,6 +589,10 @@ export class Scheduler {
         if ((await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + randomUUID() })) === 'stopped') {
           this.finish(t, 'cancelled');
           return true;
+        }
+        if (t.interruptedFailure) {
+          this.finish(t, 'failed');
+          return false;
         }
       } catch {
         /* an interrupt request alone cannot release a permit */

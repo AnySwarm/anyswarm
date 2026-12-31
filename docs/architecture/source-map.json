@@ -2498,7 +2498,7 @@
       "30-swarm-program.md",
       "31-program-cutover.md"
     ],
-    "sha256": "9554f30f06f9a38287fee36acf354d07ffb5777be7502e16619405fb593c77fe"
+    "sha256": "cf1fd24091ace7d56bdca5b726d17a5b3eef70c02c8750a34b8421917af79ddf"
   },
   {
     "path": "src/core/activations/subscriptions.ts",
