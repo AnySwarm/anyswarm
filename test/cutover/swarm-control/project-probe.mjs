@@ -1,7 +1,7 @@
 // Offline installed-package probe. Run inside a fresh network namespace with only lo.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, symlinkSync, rmSync, existsSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 assert.deepEqual(Object.keys(networkInterfaces()), ["lo"]);
 const cli = resolve(process.argv[2]), binary = resolve(process.argv[3]);
 const exec = promisify(execFile);
-for (const permission of ["workspace-write", "read-only", "old-client", "conflict", "sdk"]) {
+for (const permission of ["git-write", "workspace-write", "read-only", "old-client", "conflict", "account-project", "project-config", "sdk"]) {
   const base = mkdtempSync("/tmp/project-probe-");
   const project = join(base, "project"), account = join(base, "account");
   const env = { HOME: base, CODEX_HOME: account, ANYSWARM_CODEX_PROJECT: project,
@@ -25,7 +25,9 @@ for (const permission of ["workspace-write", "read-only", "old-client", "conflic
     writeFileSync(join(base, name, "marker"), name === "project" ? "ok" : "synthetic-private");
   }
   writeFileSync(join(project, "check.mjs"), 'import test from "node:test";test("project",()=>{});');
-  const writable = permission === "workspace-write";
+  const git = ["git-write", "account-project", "project-config"].includes(permission);
+  if (git) await exec("/usr/bin/git", ["init", "-q", project], { env });
+  const writable = git || permission === "workspace-write";
   const cmd = [
     'set -e; test "$(cat marker)" = ok',
     writable ? 'echo allowed > write; test "$(cat write)" = allowed; rm write' : 'if touch write 2>/dev/null; then exit 2; fi',
@@ -69,6 +71,14 @@ for (const permission of ["workspace-write", "read-only", "old-client", "conflic
   ].join("\n"));
   if (permission === "conflict")
     writeFileSync(join(account, "config.toml"), '[permissions.another.filesystem]\n":project_roots"="read"\n', { flag: "a" });
+  if (permission === "account-project")
+    writeFileSync(join(account, "config.toml"),
+      '[projects.' + JSON.stringify(project) + ']\ntrust_level="untrusted"\n', { flag: "a" });
+  if (permission === "project-config") {
+    mkdirSync(join(project, ".codex"));
+    writeFileSync(join(project, ".codex/config.toml"), 'model="unexpected"\n');
+  }
+  const originalConfig = readFileSync(join(account, "config.toml"));
   const call = async (action, args) => JSON.parse((await exec(process.execPath,
     [cli, "swarm", action, "--json", JSON.stringify(args)], { cwd: project, env, timeout: 5000 })).stdout);
   async function mcp(action, args) {
@@ -112,19 +122,19 @@ for (const permission of ["workspace-write", "read-only", "old-client", "conflic
       console.log({ permission, requests, proof });
       continue;
     }
-    const old = permission === "old-client" || permission === "conflict";
+    const rejected = ["old-client", "conflict", "account-project", "project-config"].includes(permission);
     const start = { goal: "probe", timeMs: 30000, count: 1, provider: "local", authMode: "gateway",
-      permission: old ? "read-only" : permission };
+      permission: writable ? "workspace-write" : "read-only" };
     run = (permission === "read-only" ? await mcp("start", start) :
       await call("start", { ...start, codexBinary: permission === "old-client" ? "/usr/bin/false" : binary })).launch;
     const live = await wait(x => x.counts?.waiting || x.counts?.blocked);
     if (fault) throw fault;
-    if (old) {
+    if (rejected) {
       assert.equal(requests, 0);
       assert.equal(live.members[0].status, "failed");
       assert.equal(live.members[0].session, undefined);
     } else {
-      assert.equal(proof, 1, JSON.stringify(live.members));
+      assert.equal(proof, 1, permission + " must run a project command");
       const args = { run, message: "repeat", expectedRevision: 0 };
       if (writable) await call("send", args);
       else await mcp("send", args);
@@ -143,6 +153,8 @@ for (const permission of ["workspace-write", "read-only", "old-client", "conflic
     }
     server.closeAllConnections();
     server.close();
+    const unchanged = originalConfig.equals(readFileSync(join(account, "config.toml")));
     rmSync(base, { recursive: true, force: true });
+    assert.ok(unchanged, "the client must leave account configuration unchanged");
   }
 }

@@ -19,6 +19,24 @@ function check(value: unknown): asserts value {
   if (!value) throw Error("UNSUPPORTED");
 }
 
+// The client can otherwise persist Git trust at thread/start. Only accept an
+// in-process denial, never a project decision from the account or another layer.
+export function projectConfigGuard(cwd: string) {
+  const expected = { [cwd]: { trust_level: "untrusted" } };
+  let initial: unknown;
+  return ({ config, layers }: ObjectValue) => {
+    check(equal(object(config).projects, expected) && Array.isArray(layers));
+    const flags = layers.filter(layer => layer.name.type === "sessionFlags");
+    check(flags.length === 1 && equal(flags[0].config.projects, expected));
+    for (const layer of layers)
+      check(layer === flags[0] || !Object.hasOwn(layer.config, "projects"));
+    const current = { config, layers };
+    // Each config/read response is independently decoded. Keep the original in memory.
+    if (initial === undefined) initial = current;
+    else check(equal(initial, current));
+  };
+}
+
 export async function projectPermissions(store: StateStore, account: string) {
   const { binary, localAuth: auth } = store.input.settings;
   const cwd = store.cwd;
@@ -48,7 +66,9 @@ export async function projectPermissions(store: StateStore, account: string) {
   const path = dirname(process.execPath) + ":/usr/bin:/bin";
   check([binary, process.execPath].every(p => /^\/[a-zA-Z0-9_@./+-]+$/.test(p) && realpathSync(p) === p));
   const id = "anyswarm_project";
+  const verifyProject = projectConfigGuard(cwd);
   const flags = [
+    'projects={' + JSON.stringify(cwd) + '={trust_level="untrusted"}}',
     "default_permissions=" + id,
     "permissions." + id + ".filesystem={" + Object.entries(filesystem)
       .map(([key, value]) => JSON.stringify(key) + "=" + JSON.stringify(value)).join(",") + "}",
@@ -65,6 +85,7 @@ export async function projectPermissions(store: StateStore, account: string) {
     id, provider,
     args: flags.flatMap(flag => ["-c", flag]),
     verifyConfig(result: ObjectValue, baseUrl: string) {
+      verifyProject(result);
       let target: unknown;
       check(Array.isArray(result.layers));
       for (const layer of result.layers) {

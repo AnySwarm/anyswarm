@@ -2792,7 +2792,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "a8e5ab91980926356712c6a0ecf7f0e5afa5bf1b876d29a6292d633d4ae3203b"
+    "sha256": "cc211461a0c776a08bfc21c8f23ce642da8da881cdf917efc375b558f56ee4d7"
   },
   {
     "path": "src/native-sessions/projection.ts",
