@@ -2317,7 +2317,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "979247e5cfdbdfcee312b0b4777dd760ca935694d8dda3d566349f73d6b22e03"
+    "sha256": "cb7cf521032cd85d5d0d632f98722869f821a9539065e2fd61e9b6eac88fe76e"
   },
   {
     "path": "src/cli/swarm/deployment.ts",
@@ -2366,7 +2366,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "319ac4db348b7d24ad52d665b46fadf58db3eab02df5d93ce100ce5fb3189a2c"
+    "sha256": "0a75caf054a7ad49806009b359d1bd22a67b80701c77817a09b65c5781f9fb82"
   },
   {
     "path": "src/cli/swarm/prompts.ts",
@@ -2388,7 +2388,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "90f4971baf396c97ef7135988226e67d63358cd085fa72e1fb4afe091a8a0409"
+    "sha256": "e9292b35fdb7fb642521d84d93a34657bf356f3ece042f269effb2b219ceec89"
   },
   {
     "path": "src/cli/swarm/verification.ts",
@@ -2749,7 +2749,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "7ddebbcd6550c6e3343b718175c979ac8cac3a8b470b609048ab0c6bff0cbd62"
+    "sha256": "55923181fb612d470f0c1bb36a9bceb77c8c5b3d0dc2b3f171256924ba72fe69"
   },
   {
     "path": "src/native-sessions/mcp.ts",

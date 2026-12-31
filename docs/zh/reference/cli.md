@@ -37,6 +37,8 @@ macOS 拒绝指定可执行文件、账户目录或自定义部署。默认只�
 | OpenSandbox与远程worker | 维持已配置部署合同；不转交本地账户、不跨机器接管owner、不降级隔离。 |
 | Linux / macOS | 本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker。macOS 仅提供受控 Codex 和项目根目录文本工具，不提供 Shell。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。 |
 
+`--auth-mode`、`--provider` 和 `--model` 可由 CLI 与 MCP 调用方选择，但只能填写所选本地 Codex 配置中已有的 provider/model 名称。MCP 参数永远不能提供 URL、密钥、账户目录、可执行文件或 deployment 模块。`--codex-binary`、`--account-directory` 和 `--deployment` 仍只允许受信任 CLI 指定。默认是 `--auth-mode chatgpt`，`--auth-mode gateway` 仅支持 Linux，要求已有 provider 名称和匹配的原生配置，并保留相同 sandbox 与项目边界。
+
 在 Linux 上，只有受信任的 CLI 可以指定 `--codex-binary`、`--account-directory` 和 `--deployment`。MCP 工具不接受这些参数。deployment导出 profile({environment,project,observe,command,row,signal})，必须遵守批准的环境和取消边界。不要加载不受信任模块。owner在准备返回后再次核查取消/到期。
 
-常见错误：CONFLICT、AMBIGUOUS、DENIED、FULL、WRITERS_UNCERTAIN、MISSING_LOGIN、UNSUPPORTED、BACKGROUND_UNAVAILABLE、OWNER_UNREACHABLE。endpoint身份或协议不匹配时先拒绝再发送任务数据；不重放未知副作用。pending、session-open、turn settled与成功查询均不是业务验证通过。
+常见错误：CONFLICT、AMBIGUOUS、DENIED、FULL、WRITERS_UNCERTAIN、MISSING_LOGIN、GATEWAY_PROVIDER_MISMATCH、UNSUPPORTED、BACKGROUND_UNAVAILABLE、OWNER_UNREACHABLE。endpoint身份或协议不匹配时先拒绝再发送任务数据；不重放未知副作用。pending、session-open、turn settled与成功查询均不是业务验证通过。

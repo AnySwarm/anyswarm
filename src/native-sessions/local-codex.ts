@@ -280,6 +280,13 @@ export async function localCodexTurn(
     );
     const thread = object(session.thread),
       sandbox = object(session.sandbox);
+    if (
+      auth.mode === "gateway" &&
+      (typeof thread.modelProvider !== "string" || thread.modelProvider !== provider)
+    )
+      throw Object.assign(Error("GATEWAY_PROVIDER_MISMATCH"), {
+        code: "GATEWAY_PROVIDER_MISMATCH",
+      });
     threadId = text(thread.id);
     if (store.previous && threadId !== store.previous.id)
       throw Error("CONFLICT");

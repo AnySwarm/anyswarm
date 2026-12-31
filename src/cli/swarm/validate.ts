@@ -80,7 +80,8 @@ export function validate(input: unknown, trusted = false): Command {
   requireValue(
     !x.permission || ["read-only", "workspace-write"].includes(x.permission),
   );
-  requireValue(!x.authMode || ["chatgpt", "gateway"].includes(x.authMode));
+  if (x.authMode !== undefined)
+    requireValue(["chatgpt", "gateway"].includes(x.authMode));
   if (x.authMode === "gateway") requireValue(x.provider, "INVALID");
   for (const key of ["codexBinary", "accountDirectory"] as const)
     requireValue(
