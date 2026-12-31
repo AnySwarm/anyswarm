@@ -33,6 +33,19 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
   "$RUN_DIR/record.json"
 ```
 
+For a fresh npm prefix, install the package first and run the same exported example and verifier without a checkout.
+
+```sh
+PREFIX=$(mktemp -d)
+npm install --prefix "$PREFIX" @anyswarm/core
+RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
+node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
+node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
+  "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+```
+
+The npm package includes this README, the TypeScript source, the compiled Program, and this verifier only for this example. It does not add a repository-wide Markdown or source allowlist.
+
 This verifier is a new offline process. It imports no fixture or historical file, and runs no model or checker. It requires exactly the four expected research calls and one selector `done` append, and rejects a missing or mismatched run ID, deleted or duplicated calls, a substituted operation receipt, a missing version, a result change mismatch, or a change ID absent from the corresponding `medium.committed` Record fact. Each failure exits nonzero. It recomputes the highest stored train score (`56.900842 > 56.839828`) and reports C47, treats the counterexample as a warning, and keeps C52 final as unknown (`null`). Record `verify` proves consistency and the report fields only. Business recomputation proves the whitelist rule over this sample. Neither proves omitted raw payloads, model messages, or an official final for C52.
 
 ## 中文使用说明
@@ -49,6 +62,19 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
   "$RUN_DIR/evidence.json" \
   "$RUN_DIR/record.json"
 ```
+
+全新 npm 前缀也可以直接执行已安装的 Program 和核验器，不需要仓库 checkout。
+
+```sh
+PREFIX=$(mktemp -d)
+npm install --prefix "$PREFIX" @anyswarm/core
+RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
+node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
+node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
+  "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+```
+
+npm 包仅为这个示例收录 README、TypeScript 源码、编译后的 Program 和核验器，不会扩大整个仓库的 Markdown 或源码白名单。
 
 核验会检查 `Record` 哈希、运行关联，以及每个 operation ID、change ID、操作类型和版本是否对应 Record 中的 `medium.committed` 事实。缺少或伪造 `runId`、删减或重复四个 research calls、替换 operation 回执、缺失 version、错配 change ID，或 done append 与结果不一致，都会被拒绝并以非零状态退出。选择依据是 `56.900842 > 56.839828` 的已存 train 分值，分值本身不能说明因果关系。C52 的终评仍是未知（`null`）。示例中的 `selector` 是为展示当前 Program/Medium/Record 形状而重建的脚本角色，不是历史事实。历史报告只记载 Host 曾选择 C47，Host 的历史选择与本地脚本角色必须分开理解。
 
