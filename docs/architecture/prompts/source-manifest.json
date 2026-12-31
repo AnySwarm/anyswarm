@@ -1444,7 +1444,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "b7330ee458caad86bdc847327fef15d6a0494ebef850976519be85a9ae3a7bb8"
+    "sha256": "7ddebbcd6550c6e3343b718175c979ac8cac3a8b470b609048ab0c6bff0cbd62"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -1489,7 +1489,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "48469474f4ef49255dccad6264300ec7c938ebda134cafe990d12a58cdd18472"
+    "sha256": "6e020eeb962e0ba5e3c7735e8ce3641d152424504c8da3ece6367ac0b2cd4d68"
   },
   {
     "path": "src/process/artifacts.ts",
@@ -1559,7 +1559,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "58b2b5f594262473608e92086efaef82c47fbc958cbd3e854347d66a3c311492"
+    "sha256": "7749571b1e67a34712990e17e7c391f93f0ac40fff5423e21c226f76d4de52b6"
   },
   {
     "path": "src/sessions/tools.ts",

@@ -21,7 +21,7 @@ export async function localCodexTurn(
   const directory = realpathSync(auth.directory);
   const args = [
     "app-server",
-    ...(auth.provider
+    ...(auth.provider && auth.mode !== "gateway"
       ? ["-c", "model_provider=" + JSON.stringify(auth.provider)]
       : []),
     "-c",
@@ -210,15 +210,29 @@ export async function localCodexTurn(
       capabilities: { experimentalApi: true },
     });
     rpc.send({ method: "initialized", params: {} });
-    const account = object(
-      await request("account/read", { refreshToken: false }),
-    );
-    if (!account.account || object(account.account).type !== "chatgpt")
+    let account: Record<string, unknown> = {};
+    try {
+      account = object(await request("account/read", { refreshToken: false }));
+    } catch (error) {
+      if (
+        auth.mode !== "gateway" ||
+        typeof (error as { rpcCode?: unknown }).rpcCode !== "number"
+      )
+        throw error;
+    }
+    if (
+      auth.mode !== "gateway" &&
+      (!account.account || object(account.account).type !== "chatgpt")
+    )
       throw Error("MISSING_LOGIN");
     const config = object(
       object(await request("config/read", { includeLayers: false })).config,
     );
     const provider = auth.provider ?? text(config.model_provider ?? "openai");
+    if (auth.mode === "gateway" && config.model_provider !== provider)
+      throw Object.assign(Error("GATEWAY_PROVIDER_MISMATCH"), {
+        code: "GATEWAY_PROVIDER_MISMATCH",
+      });
     let selectedModel = config.model;
     if (auth.configuredModel && typeof selectedModel !== "string") {
       const models = object(await request("model/list", {}));

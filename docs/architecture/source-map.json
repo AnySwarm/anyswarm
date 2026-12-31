@@ -2296,7 +2296,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "de2e95f35423ce918244564b3b5956eab042aedd5befaddcfd06864f316062f6"
+    "sha256": "9053ecfd47ae3fb799d559e02d70f173c9261e941a336fd7aa5e9e75b70d64c0"
   },
   {
     "path": "src/cli/swarm/client.ts",
@@ -2310,7 +2310,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "b294a226cf9616410589e1c3cdf2458cd15dc92ca6cd9c77c1f3641b75392005"
+    "sha256": "29db5b44b3ce33d3b15ead565366aab7d47658cbc8210d58a1c058208d8379df"
   },
   {
     "path": "src/cli/swarm/darwin-pair.ts",
@@ -2324,7 +2324,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "f48bd9cfceb57f4ad069fc43a9da8fb55c1ef22af1e065ded53f6239adbdca4e"
+    "sha256": "70beea0e0e28dee05b7e29bbd80b9d08212fd197bfcc799bdbc4c855e680f118"
   },
   {
     "path": "src/cli/swarm/evidence.ts",
@@ -2345,7 +2345,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "c190d98931ea0e53a57285e92946f6d68d01acc05f573eefb34bc08e2154f89a"
+    "sha256": "aa836255113609012596f38ac3fced26eee7e8838df65a5003f1e50a41c04649"
   },
   {
     "path": "src/cli/swarm/observations.ts",
@@ -2388,7 +2388,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "a60e2db7b555505c547001f5d2fa0199cd0f2c0cd3507bbde19975c2687313c5"
+    "sha256": "90f4971baf396c97ef7135988226e67d63358cd085fa72e1fb4afe091a8a0409"
   },
   {
     "path": "src/cli/swarm/verification.ts",
@@ -2474,7 +2474,7 @@
     "chapters": [
       "32-sessions.md"
     ],
-    "sha256": "1fc90fc47a73d3282e89496f61431d91d932ab8e68198a55a0cdac05e57b423d"
+    "sha256": "bc0ec94151fe98e92c0658def11a5806befdb5881edaa350e57dea2170324b60"
   },
   {
     "path": "src/core/activations/index.ts",
@@ -2749,7 +2749,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "b7330ee458caad86bdc847327fef15d6a0494ebef850976519be85a9ae3a7bb8"
+    "sha256": "7ddebbcd6550c6e3343b718175c979ac8cac3a8b470b609048ab0c6bff0cbd62"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -2794,7 +2794,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "48469474f4ef49255dccad6264300ec7c938ebda134cafe990d12a58cdd18472"
+    "sha256": "6e020eeb962e0ba5e3c7735e8ce3641d152424504c8da3ece6367ac0b2cd4d68"
   },
   {
     "path": "src/process/artifacts.ts",
@@ -2895,7 +2895,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "58b2b5f594262473608e92086efaef82c47fbc958cbd3e854347d66a3c311492"
+    "sha256": "7749571b1e67a34712990e17e7c391f93f0ac40fff5423e21c226f76d4de52b6"
   },
   {
     "path": "src/sessions/tools.ts",

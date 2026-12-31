@@ -32,7 +32,7 @@ try {
 } catch (error) {
   const message = error instanceof Error ? error.message : '';
   emit({ type: 'event', name: 'native.failure', data: {
-    code: ['INVALID', 'CONFLICT', 'DENIED', 'FULL', 'UNSUPPORTED', 'MISSING_LOGIN'].includes(message) ? message : 'UNAVAILABLE',
+    code: ['INVALID', 'CONFLICT', 'DENIED', 'FULL', 'UNSUPPORTED', 'MISSING_LOGIN', 'GATEWAY_PROVIDER_MISMATCH'].includes(message) ? message : 'UNAVAILABLE',
   } });
   process.exitCode = 1;
 } finally {

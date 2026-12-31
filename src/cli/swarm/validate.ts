@@ -22,6 +22,7 @@ const keys = new Set([
   "backend",
   "model",
   "provider",
+  "authMode",
   "responsesUrl",
   "effort",
   "permission",
@@ -79,6 +80,8 @@ export function validate(input: unknown, trusted = false): Command {
   requireValue(
     !x.permission || ["read-only", "workspace-write"].includes(x.permission),
   );
+  requireValue(!x.authMode || ["chatgpt", "gateway"].includes(x.authMode));
+  if (x.authMode === "gateway") requireValue(x.provider, "INVALID");
   for (const key of ["codexBinary", "accountDirectory"] as const)
     requireValue(
       x[key] === undefined || (trusted && typeof x[key] === "string"),
@@ -93,6 +96,7 @@ export function validate(input: unknown, trusted = false): Command {
       requireValue(
         typeof x[key] === "string" && /^[a-zA-Z0-9_.:/-]{1,128}$/.test(x[key]!),
       );
+  if (x.provider !== undefined) requireValue(/^[a-zA-Z0-9_.-]{1,128}$/.test(x.provider));
   if (["start", "create"].includes(x.action)) {
     requireValue(x.goal && x.timeMs && x.timeMs <= 24 * 3600000);
     requireValue((x.maxAgents ?? 6) > 0 && (x.maxAgents ?? 6) <= 64);
