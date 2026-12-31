@@ -20,9 +20,11 @@ anyswarm swarm start --backend codex --count 2 --time-ms 120000 \
   --permission workspace-write --goal 'Review notes.txt and write a corrected copy to reviewed.txt'
 ```
 
-`project_read` reads text. `project_check` compares the entire text to an expected string without running any code. Only `--permission workspace-write` enables `project_write`. Files must be single-component, nonhidden ASCII names at the project root, owned by the user, UTF-8, non-executable and at most 64 KiB. Links and common credential names are rejected. Replacements use mode 0600. Keep sensitive material outside the project and avoid simultaneous edits of the same file. No shell, test script, custom deployment, executable override or account-directory flag is available on macOS.
+`project_read` reads text. `project_check` compares the entire text to an expected string without running any code. Only `--permission workspace-write` enables `project_write`. Files must be single-component, nonhidden ASCII names at the project root, owned by the user, UTF-8, non-executable and at most 64 KiB of UTF-8 text before JSON escaping. Links and common credential names are rejected. Replacements use mode 0600. Keep sensitive material outside the project and avoid simultaneous edits of the same file. No shell, test script, custom deployment, executable override or account-directory flag is available on macOS.
 
 For an explicit authenticated local Responses service, the CLI also accepts `--responses-url http://127.0.0.1:PORT/v1 --model MODEL` with a dedicated `ANYSWARM_RESPONSES_KEY` supplied through the environment. Use only a trusted local service. This route sends model input and tool results to it and does not use the ChatGPT account. It is never chosen as a fallback. The candidate was exercised with a loopback protocol fixture. Real signed-in inference remains unverified.
+
+A missing local account directory returns `MISSING_LOGIN` before launch. An inaccessible account directory returns `DENIED`. Replaying an earlier request ID with the original arguments returns that launch receipt even after a new team takes over. It leaves the new team untouched.
 
 Keep one control root and the project intact while any lease is pending. A missing exit proof prevents a replacement even if no PID is visible.
 

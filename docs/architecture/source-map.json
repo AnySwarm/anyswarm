@@ -2089,7 +2089,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "64e606d177d863b2c1dfc4387dfa6e333630348d17b0bad25392ff22e562e873"
+    "sha256": "70079a34d9155d51301d82585a928680b4551765bdb32fdae373183148c6c50b"
   },
   {
     "path": "scripts/architecture.ts",
@@ -2317,7 +2317,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "d1ca5b5f39b1d56008e37e77d2a449034f58c7e1339b853bc52e965a52610b76"
+    "sha256": "0a456f6aa5581bb6a031aad5411268614835a4832a0009a96fff85656ea7e61c"
   },
   {
     "path": "src/cli/swarm/deployment.ts",
@@ -2381,7 +2381,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "081f29a574377e54c9b81980b4cc60b90ceec95a6d2b5f44f5514f0ee45a0871"
+    "sha256": "bc370b87b5fb064e4deb37ba64f0b0ec098ccdd657ffb1c4ccf696f296688a7e"
   },
   {
     "path": "src/cli/swarm/validate.ts",

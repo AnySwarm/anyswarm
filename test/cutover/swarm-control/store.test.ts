@@ -32,3 +32,23 @@ test("launch receipts reserve one original deadline before a process exists", (t
   });
   assert.equal(one.run, undefined);
 });
+
+test("project request history preserves the original receipt after a later reservation", (t) => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "control-history-")));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const cwd = join(base, "project");
+  mkdirSync(cwd);
+  const project = projectIdentity(cwd);
+  const store = new ControlStore(join(base, "control"));
+  t.after(() => store.close());
+  const a = { action: "start" as const, requestId: "a", goal: "first", timeMs: 10000 };
+  assert.equal(store.hasLaunch(project.identity, "a"), false);
+  const first = store.reserve(project, a);
+  const second = store.reserve(project, { ...a, requestId: "b" });
+  const snapshot = store.row(second.launch);
+  assert.equal(store.hasLaunch(project.identity, "a"), true);
+  assert.deepEqual(store.reserve(project, a), { ...first, created: false });
+  assert.throws(() => store.reserve(project, { ...a, goal: "changed" }), { code: "CONFLICT" });
+  assert.deepEqual(store.row(second.launch), snapshot);
+  assert.equal(store.rows(project.identity).length, 2);
+});

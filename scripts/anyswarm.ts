@@ -154,7 +154,11 @@ async function main([command, ...args]: string[]) {
   }
   if (command === 'swarm') {
     const {swarmCli}=await import('../src/cli/swarm/cli.js');
-    const result=await swarmCli(args);
+    const result=await swarmCli(args).catch(error => {
+      if (error?.code === 'MISSING_LOGIN')
+        throw new CliError('MISSING_LOGIN', 'Sign in with Codex before starting a local team.', 1);
+      throw error;
+    });
     if(result!==undefined)console.log(JSON.stringify(result));
     return (result as {error?:unknown})?.error ? 1 : 0;
   }

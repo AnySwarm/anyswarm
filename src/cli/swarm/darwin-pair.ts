@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { localCodexTurn } from '../../native-sessions/local-codex.js';
 import { localCodexProfile } from '../../sessions/local-codex.js';
 import { sharedResponsesRoute } from '../../native-sessions/responses-route.js';
-import { lstatSync, realpathSync, readFileSync, renameSync, existsSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, lstatSync, realpathSync, readFileSync, renameSync, existsSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { ControlStore } from './store.js';
 import type { Command, Project } from './contracts.js';
@@ -19,7 +19,7 @@ import { explicitTurn } from '../../native-sessions/codex.js';
 import { RpcProcess, StateStore, validate } from '../../native-sessions/common.js';
 import type { NativeInput, ExecutionEnvironment } from '../../contracts/session.js';
 
-import { requireValue } from './contracts.js';
+import { fail, requireValue } from './contracts.js';
 
 const supervisor = fileURLToPath(new URL('../../process/darwin-pair.py', import.meta.url));
 
@@ -28,6 +28,9 @@ export function checkDarwin(command: Command) {
     (command.backend === undefined || command.backend === 'codex') && command.deployment === undefined &&
     command.codexBinary === undefined && command.accountDirectory === undefined, 'UNSUPPORTED');
 }
+
+// Worst-case JSON escape per raw UTF-8 byte, plus tool envelope and filename.
+const maxEncodedToolBytes = 6 * 65536 + 256;
 
 function signedCodex(project: string) {
   const candidate = (process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
@@ -97,7 +100,8 @@ export function pairProfile(root: string, project: Workspace, command: Command, 
           requireValue(tools.some(t => t.name === name) && !seen.has(id) && sequence < 128, 'DENIED');
           seen.add(id);
           const payload = JSON.stringify({ name, args });
-          requireValue(Buffer.byteLength(payload) <= 70000, 'FULL');
+          if (Buffer.byteLength(payload) > maxEncodedToolBytes)
+            return { type: 'result', id, ok: false, code: 'DENIED' };
           const stem = join(state.directory, writer + '.' + (++sequence));
           writeFileSync(stem + '.tmp', payload, { mode: 0o600, flag: 'wx' });
           renameSync(stem + '.tmp', stem + '.request');
@@ -119,6 +123,8 @@ export function pairProfile(root: string, project: Workspace, command: Command, 
           signal.throwIfAborted();
           verifyWorkspace(project);
           requireValue(directoryIdentity(project.directory) === identity, 'CONFLICT');
+          // A valid project_read can return up to six JSON bytes per input byte.
+          args = [...args, '-c', 'tool_output_token_limit=' + maxEncodedToolBytes];
           writeFileSync(join(state.directory,writer+'.launch'), JSON.stringify({args,account,writable,identity}),
             {mode:0o600,flag:'wx'});
           rpc = new RpcProcess('/usr/bin/python3', ['-I', '-B', supervisor, store.path,
@@ -181,20 +187,27 @@ export async function reservePair(store: ControlStore, project: Project, command
   signedCodex(project.directory);
   if (!command.responsesUrl) {
     const path = process.env.CODEX_HOME ?? join(homedir(), '.codex');
-    requireValue(isAbsolute(path) && existsSync(path), 'DENIED');
-    const account = realpathSync(path);
-    const info = lstatSync(account);
-    requireValue(info.isDirectory() && info.uid === process.getuid?.(), 'DENIED');
+    requireValue(isAbsolute(path), 'DENIED');
+    let account: string;
+    try {
+      account = realpathSync(path);
+      const info = lstatSync(account);
+      requireValue(info.isDirectory() && info.uid === process.getuid?.(), 'DENIED');
+      accessSync(account, constants.R_OK | constants.X_OK);
+    } catch (error) {
+      fail((error as NodeJS.ErrnoException).code === 'ENOENT' ? 'MISSING_LOGIN' : 'DENIED');
+    }
     disjoint(project.directory, account);
   }
   const db = new DatabaseSync(join(store.root, 'pair.sqlite'));
   try {
     db.exec('PRAGMA busy_timeout=2000; BEGIN IMMEDIATE; CREATE TABLE IF NOT EXISTS claims(project TEXT PRIMARY KEY, launch TEXT)');
+    // Replay any historical receipt before touching the current claim or its leases.
+    if (store.hasLaunch(project.identity, command.requestId!)) return store.reserve(project, command);
     const previous = db.prepare('SELECT launch FROM claims WHERE project=?').get(project.identity);
     if (!previous) requireValue(store.rows(project.identity).length === 0, 'CONFLICT');
     if (previous) {
       const row = store.row(String(previous.launch));
-      if (row.request === command.requestId) return store.reserve(project, command);
       const view = row.view && JSON.parse(row.view);
       const root = join(store.root, row.launch, 'leases');
       requireValue(existsSync(join(root, 'leaf.sqlite')), 'CONFLICT');

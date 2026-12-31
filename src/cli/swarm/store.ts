@@ -155,6 +155,9 @@ export class ControlStore {
     requireValue(row, "NOT_FOUND");
     return row;
   }
+  hasLaunch(project: string, request: string) {
+    return !!this.db.prepare("SELECT 1 FROM launches WHERE project=? AND request=?").get(project, request);
+  }
   rows(project: string) {
     return this.db
       .prepare("SELECT * FROM launches WHERE project=? ORDER BY created DESC")

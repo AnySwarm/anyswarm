@@ -20,9 +20,11 @@ anyswarm swarm start --backend codex --count 2 --time-ms 120000 \
   --permission workspace-write --goal '检查 notes.txt，将修订版写入 reviewed.txt'
 ```
 
-`project_read` 读取文本，`project_check` 比较文件全文与预期字符串，不执行代码。只有显式指定 `--permission workspace-write` 才开放 `project_write`。仅接受项目根目录下当前用户拥有的非隐藏、非可执行 UTF-8 普通文件，文件名限单段 ASCII，最大 64 KiB。拒绝链接及常见凭据文件名，替换后的权限为 0600。敏感资料应留在项目外，避免同时修改同一文件。不能运行 Shell 或测试脚本，不能指定自定义部署、启动程序或账户目录参数。
+`project_read` 读取文本，`project_check` 比较文件全文与预期字符串，不执行代码。只有显式指定 `--permission workspace-write` 才开放 `project_write`。仅接受项目根目录下当前用户拥有的非隐藏、非可执行 UTF-8 普通文件，文件名限单段 ASCII，按 JSON 转义前的 UTF-8 字节计，最大 64 KiB。拒绝链接及常见凭据文件名，替换后的权限为 0600。敏感资料应留在项目外，避免同时修改同一文件。不能运行 Shell 或测试脚本，不能指定自定义部署、启动程序或账户目录参数。
 
 如需使用经过认证的本机 Responses 服务，CLI 可显式指定 `--responses-url http://127.0.0.1:端口/v1 --model 模型`，并在环境中提供专用的 `ANYSWARM_RESPONSES_KEY`。该服务会收到模型输入和工具结果，请只使用可信端点。这条路径不使用 ChatGPT 账号，不会自动回退。当前验证使用回环协议夹具，真实登录推理尚未验收。
+
+本地账号目录不存在时，CLI 在启动前返回 `MISSING_LOGIN`。无权访问目录时返回 `DENIED`。新团队接管后，使用先前请求 ID 和相同参数重试仍会返回原启动回执，不影响新团队。
 
 统一使用同一个控制目录。资源处于 pending 时保留项目及注册表。退出证据缺失时，即使 PID 已消失也拒绝重占。
 

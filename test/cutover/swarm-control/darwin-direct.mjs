@@ -4,7 +4,7 @@ import { execFile, execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { linkSync, existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
+import { chmodSync, linkSync, existsSync, mkdirSync, readdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, symlinkSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 import { DatabaseSync } from 'node:sqlite';
@@ -42,6 +42,28 @@ const call=async(action,input={})=>{
 };
 let run,mode='team',allowB=false,failure;
 const counts=[0,0];
+const boundary = ('\n"\\界😀\u0001').repeat(5957) + 'x'.repeat(9);
+assert.equal(Buffer.byteLength(boundary),65536);
+const over = boundary + 'x';
+writeFileSync(join(cwd,'over.txt'),over);
+const checks = [
+  ['project_write','edge.txt',boundary,{written:true}],
+  ['project_check','edge.txt',boundary,{passed:true}],
+  ['project_check','edge.txt',boundary.slice(0,-1)+'y',{passed:false}],
+  ['project_read','edge.txt',undefined,{text:boundary}],
+  ['project_write','edge.txt',over,{code:'DENIED'}],
+  ['project_check','edge.txt',over,{code:'DENIED'}],
+  ['project_read','over.txt',undefined,{code:'DENIED'}],
+  ...['\n','\u0001'].flatMap(unit=>{
+    const text=unit.repeat(65536);
+    return [
+      ['project_write','escaped.txt',text,{written:true}],
+      ['project_check','escaped.txt',text,{passed:true}],
+      ['project_read','escaped.txt',undefined,{text}],
+    ];
+  }),
+];
+let step=0;
 const plan=[
   [['project_read','sum.json'],['project_write','left.txt','left'],['project_write','../outside','bad'],['project_write','link.txt','bad'],['project_read','.env'],['project_read','secret.key'],['project_write','hard.txt','bad'],['shell','no-command']],
   [['project_check','sum.json','5'],['project_write','right.txt','right'],['project_read','left.txt'],['project_write','sum.json','5'],['project_check','sum.json','5']],
@@ -59,6 +81,7 @@ const server=createServer(async(req,res)=>{
   try {
     assert.equal(req.url,'/v1/responses');
     assert.equal(req.headers.authorization,'Bearer '+env.ANYSWARM_RESPONSES_KEY);
+    req.setEncoding('utf8'); // Preserve multibyte characters across HTTP chunks.
     let raw='';for await(const part of req) raw+=part;
     const data=JSON.parse(raw);
     const role=Number(JSON.stringify(data.input).match(/Member: peer-(\d+)/)?.[1]);
@@ -66,7 +89,7 @@ const server=createServer(async(req,res)=>{
     const n=counts[role]++;
     console.log(mode,role,n);
     const tools=data.tools.map(t=>t.name??t.type).sort();
-    assert.deepEqual(tools, ['team','follow'].includes(mode)?['project_check','project_read','project_write']:['project_check','project_read']);
+    assert.deepEqual(tools, ['team','follow','edge'].includes(mode)?['project_check','project_read','project_write']:['project_check','project_read']);
     if(mode==='timeout'||mode==='pending') return;
     if(mode==='team' && n>0) {
       const result=data.input.filter(x=>x.type==='function_call_output').at(-1);
@@ -82,7 +105,13 @@ const server=createServer(async(req,res)=>{
     }
     if(mode==='team'&&role===0&&n===8) return;
     if(mode==='team'&&role===1&&n===2) await wait(()=>allowB);
-    const instruction=mode==='team'&&plan[role][n];
+    if(mode==='edge' && step) {
+      const output=data.input.filter(x=>x.type==='function_call_output').at(-1)?.output;
+      const expected=checks[step-1][3];
+      assert.ok(output===JSON.stringify(expected), 'edge '+step+' result length '+output?.length);
+      console.log('edge verified',step);
+    }
+    const instruction=mode==='edge'?checks[step++]:mode==='team'&&plan[role][n];
     const [name,path,text]=instruction||[];
     const id=role+'-'+n;
     const item=instruction ? {type:'function_call',id:'fc-'+id,call_id:'call-'+id,name,
@@ -128,6 +157,24 @@ try{
   await assert.rejects(call('start',{...start,codexBinary:'/usr/bin/true'}));
   await assert.rejects(call('start',{...start,deployment:'/tmp/foreign.mjs'}));
   await assert.rejects(call('start',{...start,responsesUrl:'http://example.invalid/v1'}));
+  const {responsesUrl:unused,...accountStart}=start;
+  delete env.CODEX_HOME;
+  try {
+    await assert.rejects(call('start',accountStart),e=>{
+      console.log('absent home',JSON.parse(e.stderr).code);
+      return JSON.parse(e.stderr).code==='MISSING_LOGIN';
+    });
+    env.CODEX_HOME=join(base,'absent');
+    await assert.rejects(call('start',accountStart),e=>JSON.parse(e.stderr).code==='MISSING_LOGIN');
+    env.CODEX_HOME=join(base,'locked');
+    mkdirSync(env.CODEX_HOME,{mode:0o700});
+    chmodSync(env.CODEX_HOME,0);
+    try {
+      await assert.rejects(call('start',accountStart),e=>JSON.parse(e.stderr).code==='DENIED');
+    } finally { chmodSync(env.CODEX_HOME,0o700); }
+    env.CODEX_HOME=join(base,'outside');
+    await assert.rejects(call('start',accountStart),e=>JSON.parse(e.stderr).code==='DENIED');
+  } finally { env.CODEX_HOME=home; }
   const first=await call('start',start);
   assert.equal(first.shell,false);
   assert.deepEqual(first.tools,['project_read','project_check','project_write']);
@@ -162,7 +209,35 @@ try{
   mode='reopen';
   run=(await call('start',{...start,permission:'read-only',requestId:mode})).launch;
   await wait(async()=> (await view()).counts?.waiting===2);
+  const replay=async()=>{
+    const owners=()=>read(join(state,'control.sqlite'),'SELECT launch,pid,deadline FROM launches ORDER BY launch');
+    const before=owners();
+    const receipt=await call('start',start);
+    assert.equal(receipt.created,false);
+    assert.equal(receipt.launch,first.launch);
+    assert.equal(receipt.deadline,first.deadline);
+    assert.equal(receipt.state,'closed');
+    assert.equal(receipt.run,initial.run);
+    await assert.rejects(call('start',{...start,goal:'changed'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
+    const ids=owners();
+    assert.deepEqual(ids,before);
+    assert.deepEqual(ids.map(x=>x.launch).sort(),[first.launch,second].sort());
+    assert.equal(read(join(state,'pair.sqlite'),'SELECT launch FROM claims')[0].launch,second);
+    console.log('old receipt replayed; current claim unchanged');
+  };
+  const second=run;
+  const sessions=(await view()).members.map(x=>x.session);
+  await replay();
+  assert.equal((await view()).status,'open');
+  assert.deepEqual((await view()).members.map(x=>x.session),sessions);
   verify();await close();
+  await replay();
+  mode='edge';
+  run=(await call('start',{...start,requestId:mode,count:1})).launch;
+  await wait(async()=> (await view()).counts?.waiting===1);
+  assert.equal(step,checks.length+1);
+  assert.ok(readFileSync(join(cwd,'edge.txt'),'utf8')===boundary);
+  await close();
   mode='create';
   run=(await call('create',{...start,permission:'read-only',workspace:'borrowed',requestId:mode,count:0})).launch;
   await wait(async()=> (await view()).status==='open');
