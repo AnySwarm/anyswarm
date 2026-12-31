@@ -13,6 +13,10 @@ export async function deployment(
   observe: (e: SessionEvent) => void,
   signal?: AbortSignal,
 ) {
+  const checkAbort = () => {
+    if (signal?.aborted) throw Object.assign(Error("CANCELLED"), { code: "CANCELLED" });
+  };
+  checkAbort();
   const options = { root: join(root, "leases") };
   const darwin = process.platform === "darwin" ? await import("./darwin-pair.js") : undefined;
   darwin?.checkDarwin(command);
@@ -43,6 +47,7 @@ export async function deployment(
           },
         })
       : await prepareWorkspace({ kind: "borrowed", directory: row.directory });
+  checkAbort();
   if (darwin) {
     const profile = darwin.pairProfile(root, project, command, observe);
     return { profile, review: undefined, directory: project.directory,
@@ -55,6 +60,7 @@ export async function deployment(
       profile?: (context: unknown) => Promise<Profile> | Profile;
       review?: import("./verification.js").Reviewer;
     };
+    checkAbort();
     requireValue(typeof factory.profile === "function");
     const profile = await factory.profile({
       environment,

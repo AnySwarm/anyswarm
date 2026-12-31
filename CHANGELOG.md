@@ -9,6 +9,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 - Serialize only the bounded SQLite schema/WAL initialization retry when concurrent clients first open a fresh swarm control root. A transient `database is locked` during journal setup no longer turns an identical `start` into a generic `UNAVAILABLE`, while non-lock errors and a five-second contention limit still fail closed.
 
+- Preserve every accepted `close` request identity across owner startup races. Each request receives its own terminal receipt, same-key CLI/MCP retries return the matching result, and changed arguments conflict without relabelling unresolved resources as released.
+
 - Add explicit trusted local Codex Gateway auth mode. ChatGPT login remains the default, Gateway selection requires a configured provider name and matching native configuration, and authentication failures do not fall back between modes. Sandbox, project and sensitive-account boundaries remain unchanged.
 
 - Add the offline AutoResearch migration example with Program, Medium and Record receipts, an independent verifier, and bilingual usage guidance. The example preserves historical boundaries, leaves C52's final unknown, and does not run models or checkers.
