@@ -79,7 +79,8 @@ interface Turn extends Work {
   required?: boolean;
   interrupting?: Promise<boolean>;
   interruptRequested?: boolean;
-  interruptedFailure?: boolean;
+  stopPending?: boolean;
+  pendingTerminal?: 'settled' | 'failed';
   earlyFinish?: 'settled' | 'failed';
 }
 
@@ -507,10 +508,11 @@ export class Scheduler {
         abort.signal,
         status => {
           if (status !== 'settled' && status !== 'failed') return;
-          // Preserve an explicit interrupt when an abort makes an executor
-          // report failure before the interrupt receipt is confirmed.
-          if (status === 'failed' && t.interruptRequested) {
-            t.interruptedFailure = true;
+          // Hold terminal callbacks while an explicit interrupt is pending.
+          // The stop result decides whether this was cancellation or a normal
+          // terminal outcome observed during the stop attempt.
+          if (t.stopPending) {
+            t.pendingTerminal = status;
             return;
           }
           // A fast executor can settle inline before its admission promise resolves.
@@ -551,12 +553,18 @@ export class Scheduler {
     if (!this.live(t) || this.phase !== 'open') return;
     try {
       const status = await t.executor.status(t.ref);
-      if (status === 'settled' || status === 'failed') return this.finish(t, status);
+      if (status === 'settled' || status === 'failed') {
+        if (t.stopPending) {
+          t.pendingTerminal = status;
+          return;
+        }
+        return this.finish(t, status);
+      }
       if (status !== 'busy') this.unknown(t);
     } catch {
       this.unknown(t);
     }
-    if (this.live(t) && this.phase === 'open')
+    if (this.live(t) && this.phase === 'open' && !t.stopPending)
       t.poll = setTimeout(() => {
         void this.poll(t);
       }, 10);
@@ -581,21 +589,29 @@ export class Scheduler {
     // Fence synchronously, even if another Run occupies the Host's stop capacity.
     // Mark the intent before aborting because abort handlers may report failure inline.
     t.interruptRequested = true;
+    t.stopPending = true;
     t.abort.abort();
     if (t.interrupting) return t.interrupting;
     const attempt = async () => {
       if (!this.live(t)) return true; // Settled while waiting for a permit.
       try {
-        if ((await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + randomUUID() })) === 'stopped') {
+        const result = await t.executor.interrupt(t.ref, { requestId: 'interrupt-' + randomUUID() });
+        t.stopPending = false;
+        if (result === 'stopped') {
           this.finish(t, 'cancelled');
           return true;
         }
-        if (t.interruptedFailure) {
-          this.finish(t, 'failed');
-          return false;
+        if (t.pendingTerminal) {
+          this.finish(t, t.pendingTerminal);
+          return true;
         }
       } catch {
         /* an interrupt request alone cannot release a permit */
+        t.stopPending = false;
+        if (t.pendingTerminal) {
+          this.finish(t, t.pendingTerminal);
+          return true;
+        }
       }
       this.unknown(t);
       return !this.live(t);

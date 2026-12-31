@@ -74,6 +74,8 @@ test('operator checks profile, Run, member and exact live turn before interrupti
   assert.deepEqual(interrupts, [first.id]);
   assert.ok(active.get(first.id)?.aborted);
   assert.deepEqual(await turn(worker), next);
+  settled.get(first.id)?.('failed');
+  assert.deepEqual(await turn(worker), next);
   await assert.rejects(handle.interrupt(worker, first, id('late')), { code: 'CONFLICT' });
   await assert.rejects(handle.interrupt(worker, next, id('first-interrupt')), { code: 'CONFLICT' });
   assert.deepEqual(await stopFirst(), receipt);
@@ -94,6 +96,63 @@ test('operator checks profile, Run, member and exact live turn before interrupti
   assert.equal(record.verify().verdict, 'consistent');
   assert.equal([...record.history({ kind: 'operator.interrupt' })].length, 1);
   assert.equal([...record.history({ kind: 'operator.stopAgent' })].length, 1);
+});
+
+
+test('interrupt defers callback and polled terminal states until stop evidence', async t => {
+  const cases = [
+    { stop: 'stopped' as const, observed: 'failed' as const, outcome: 'cancelled' as const },
+    { stop: 'unknown' as const, observed: 'failed' as const, outcome: 'failed' as const },
+    { stop: 'stopped' as const, observed: 'settled' as const, outcome: 'cancelled' as const },
+    { stop: 'unknown' as const, observed: 'settled' as const, outcome: 'settled' as const },
+  ];
+  for (const scenario of cases) {
+    const started = Promise.withResolvers<void>();
+    const ready = Promise.withResolvers<void>();
+    let callback!: (status: 'settled' | 'failed') => void;
+    let interrupting = false;
+    const executor: Executor = {
+      async open(agent) { return { instance: agent.id, capabilities: [] }; },
+      async dispatch(turn, _a, _cause, _port, _signal, onSettled) {
+        callback = onSettled!;
+        ready.resolve();
+        return 'accepted';
+      },
+      async status() { return interrupting ? scenario.observed : 'busy'; },
+      async interrupt() {
+        interrupting = true;
+        callback(scenario.observed === 'failed' ? 'failed' : 'settled');
+        started.resolve();
+        await new Promise(resolve => setTimeout(resolve, 30));
+        return scenario.stop;
+      },
+      async stop() { return 'stopped'; },
+    };
+    const host = createHost({ profiles: { worker: {
+      provider: localProvider(), executor, externalControl: true, externalInput: true,
+    } } });
+    let agent!: Agent, activation!: Activation;
+    const handle = await host.start(defineSwarm({
+      name: 'interrupt-race',
+      async setup(env) {
+        agent = await env.spawn({ name: 'worker', profile: 'worker' }, id('worker'));
+        activation = await env.activate(agent, null, id('activation'));
+      },
+    }), null, { ...limits, deadlineMs: 1000, turnMs: 500 }, id('run'));
+    try {
+      await ready.promise;
+      const receipt = await handle.interrupt(agent, activation, id('interrupt'));
+      await started.promise;
+      assert.equal(receipt.status, 'confirmed');
+      const state = (await handle.snapshot(agent)).state as { activation: Activation | null };
+      assert.equal(state.activation, null);
+      const record = openRecord(await handle.exportRecord());
+      assert.equal([...record.history({ kind: 'activation.' + scenario.outcome })].length, 1);
+      assert.equal([...record.history({ kind: 'activation.failed' })].length, scenario.outcome === 'failed' ? 1 : 0);
+    } finally {
+      await handle.stop(id('cleanup'));
+    }
+  }
 });
 
 test('unknown termination holds the permit and a pending resource release can be retried', async t => {

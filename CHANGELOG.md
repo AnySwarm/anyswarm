@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Hold executor callback and status-poll terminal states while an explicit interrupt is awaiting stop evidence. Confirmed stops remain cancelled, unconfirmed stops preserve settled or failed outcomes when known, and late callbacks cannot affect a successor activation.
+
 - Preserve explicit interruption classification when an executor reports failure while handling the abort. A confirmed stop remains a cancelled activation, while failures that occur before an interruption request stay visible as failures.
 
 - Serialize only the bounded SQLite schema/WAL initialization retry when concurrent clients first open a fresh swarm control root. A transient `database is locked` during journal setup no longer turns an identical `start` into a generic `UNAVAILABLE`, while non-lock errors and a five-second contention limit still fail closed.
