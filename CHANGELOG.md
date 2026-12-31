@@ -5,7 +5,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Hold executor callback and status-poll terminal states while an explicit interrupt is awaiting stop evidence. Confirmed stops remain cancelled, unconfirmed stops preserve settled or failed outcomes when known, and late callbacks cannot affect a successor activation.
+- Hold executor callback and status-poll terminal states while an explicit interrupt is awaiting stop evidence. Confirmed stops remain cancelled, unconfirmed stops preserve settled or failed outcomes when known while keeping the operator receipt pending, and late callbacks cannot affect a successor activation.
 
 - Preserve explicit interruption classification when an executor reports failure while handling the abort. A confirmed stop remains a cancelled activation, while failures that occur before an interruption request stay visible as failures.
 

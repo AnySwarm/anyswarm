@@ -101,10 +101,10 @@ test('operator checks profile, Run, member and exact live turn before interrupti
 
 test('interrupt defers callback and polled terminal states until stop evidence', async t => {
   const cases = [
-    { stop: 'stopped' as const, observed: 'failed' as const, outcome: 'cancelled' as const },
-    { stop: 'unknown' as const, observed: 'failed' as const, outcome: 'failed' as const },
-    { stop: 'stopped' as const, observed: 'settled' as const, outcome: 'cancelled' as const },
-    { stop: 'unknown' as const, observed: 'settled' as const, outcome: 'settled' as const },
+    { stop: 'stopped' as const, first: 'failed' as const, later: ['settled', 'failed'] as const, observed: 'settled' as const, outcome: 'cancelled' as const },
+    { stop: 'unknown' as const, first: 'failed' as const, later: ['settled', 'failed'] as const, observed: 'settled' as const, outcome: 'failed' as const },
+    { stop: 'stopped' as const, first: 'settled' as const, later: ['failed', 'settled'] as const, observed: 'failed' as const, outcome: 'cancelled' as const },
+    { stop: 'unknown' as const, first: 'settled' as const, later: ['failed', 'settled'] as const, observed: 'failed' as const, outcome: 'settled' as const },
   ];
   for (const scenario of cases) {
     const started = Promise.withResolvers<void>();
@@ -113,7 +113,7 @@ test('interrupt defers callback and polled terminal states until stop evidence',
     let interrupting = false;
     const executor: Executor = {
       async open(agent) { return { instance: agent.id, capabilities: [] }; },
-      async dispatch(turn, _a, _cause, _port, _signal, onSettled) {
+      async dispatch(_turn, _a, _cause, _port, _signal, onSettled) {
         callback = onSettled!;
         ready.resolve();
         return 'accepted';
@@ -121,7 +121,8 @@ test('interrupt defers callback and polled terminal states until stop evidence',
       async status() { return interrupting ? scenario.observed : 'busy'; },
       async interrupt() {
         interrupting = true;
-        callback(scenario.observed === 'failed' ? 'failed' : 'settled');
+        callback(scenario.first);
+        scenario.later.forEach((status, index) => setTimeout(() => callback(status), (index + 1) * 8));
         started.resolve();
         await new Promise(resolve => setTimeout(resolve, 30));
         return scenario.stop;
@@ -143,12 +144,15 @@ test('interrupt defers callback and polled terminal states until stop evidence',
       await ready.promise;
       const receipt = await handle.interrupt(agent, activation, id('interrupt'));
       await started.promise;
-      assert.equal(receipt.status, 'confirmed');
-      const state = (await handle.snapshot(agent)).state as { activation: Activation | null };
-      assert.equal(state.activation, null);
+      assert.equal(receipt.status, scenario.stop === 'stopped' ? 'confirmed' : 'pending');
+      assert.equal(receipt.execution, scenario.stop === 'stopped' ? 'stopped' : 'unknown');
+      const memberSnapshot = (await handle.snapshot(agent)).state as { activation: Activation | null };
+      assert.equal(memberSnapshot.activation, null);
       const record = openRecord(await handle.exportRecord());
-      assert.equal([...record.history({ kind: 'activation.' + scenario.outcome })].length, 1);
-      assert.equal([...record.history({ kind: 'activation.failed' })].length, scenario.outcome === 'failed' ? 1 : 0);
+      const terminal = [...record.history({})].filter((x: any) =>
+        x.subject?.id === activation.id && /^activation\.(settled|failed|cancelled)$/.test(x.kind));
+      assert.equal(terminal.length, 1);
+      assert.equal(terminal[0].kind, 'activation.' + scenario.outcome);
     } finally {
       await handle.stop(id('cleanup'));
     }

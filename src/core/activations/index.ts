@@ -512,7 +512,7 @@ export class Scheduler {
           // The stop result decides whether this was cancellation or a normal
           // terminal outcome observed during the stop attempt.
           if (t.stopPending) {
-            t.pendingTerminal = status;
+            t.pendingTerminal ??= status;
             return;
           }
           // A fast executor can settle inline before its admission promise resolves.
@@ -555,7 +555,7 @@ export class Scheduler {
       const status = await t.executor.status(t.ref);
       if (status === 'settled' || status === 'failed') {
         if (t.stopPending) {
-          t.pendingTerminal = status;
+          t.pendingTerminal ??= status;
           return;
         }
         return this.finish(t, status);
@@ -603,14 +603,14 @@ export class Scheduler {
         }
         if (t.pendingTerminal) {
           this.finish(t, t.pendingTerminal);
-          return true;
+          return false;
         }
       } catch {
         /* an interrupt request alone cannot release a permit */
         t.stopPending = false;
         if (t.pendingTerminal) {
           this.finish(t, t.pendingTerminal);
-          return true;
+          return false;
         }
       }
       this.unknown(t);
