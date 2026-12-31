@@ -134,10 +134,38 @@ test(
       member: old.id,
       expectedTurnId: old.activation,
     });
-    assert.equal(retry.result.error, "CONFLICT");
+    assert.equal(retry.status, "confirmed");
     assert.equal(interrupted.status, "pending");
   },
 );
+
+
+test(
+  "confirmed interrupt keeps an abort-induced executor failure cancelled",
+  { timeout: 15000 },
+  async (t) => {
+    const h = setup(t);
+    await h.start({ goal: "BLOCK" });
+    const busy = await h.wait((v) => v.counts?.active === 1 && v.members[0].activation);
+    const member = busy.members[0];
+    const receipt = await h.call("interrupt", {
+      requestId: "interrupt-block",
+      member: member.id,
+      expectedTurnId: member.activation,
+    });
+    assert.equal(receipt.status, "pending");
+    const stopped = await h.wait((v) => v.members[0].outcome === "cancelled");
+    assert.equal(stopped.members[0].status, "idle");
+    assert.notEqual(stopped.reason, "MEMBER_FAILED");
+    const retry = await h.call("interrupt", {
+      requestId: "interrupt-block",
+      member: member.id,
+      expectedTurnId: member.activation,
+    });
+    assert.equal(retry.status, "confirmed");
+  },
+);
+
 
 test(
   "dirty files, concurrent user edits, zero members and a new join preserve one borrowed tree",
