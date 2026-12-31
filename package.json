@@ -65,6 +65,8 @@
     "dist/scripts/swarm-*.js",
     "dist/examples/swarm-program/",
     "examples/swarm-program/**/*.ts",
+    "examples/swarm-program/autoresearch-migration/README.md",
+    "examples/swarm-program/autoresearch-migration/offline-verify.mjs",
     "GLOSSARY.md",
     "CHANGELOG.md",
     "npm-shrinkwrap.json",
