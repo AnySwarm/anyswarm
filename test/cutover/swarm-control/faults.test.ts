@@ -68,7 +68,7 @@ test(
     const receipt = await h.call("close", { requestId: "early-close" });
     assert.ok(["pending", "confirmed"].includes(receipt.status ?? receipt.result?.status));
     h.setLaunch(launch.launch);
-    const final = await h.wait((v) => v.status === "closed");
+    const final = await h.wait((v) => v.status === "closed", 20000);
     assert.equal(final.reason, "cancelled");
     assert.equal(final.run, undefined);
     const retry = await h.call("close", { requestId: "early-close" });

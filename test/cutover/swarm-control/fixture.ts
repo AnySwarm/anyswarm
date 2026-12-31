@@ -81,9 +81,9 @@ process.exit(97);
         )
       ).stdout,
     );
-  const wait = async (predicate: (v: any) => boolean) => {
+  const wait = async (predicate: (v: any) => boolean, timeoutMs = 8000) => {
     let last;
-    const end = Date.now() + 8000;
+    const end = Date.now() + timeoutMs;
     while (Date.now() < end) {
       last = await call("inspect", { run: launch });
       if (Array.isArray(last?.members) && predicate(last)) return last;
