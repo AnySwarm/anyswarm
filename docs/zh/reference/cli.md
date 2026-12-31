@@ -23,6 +23,8 @@ anyswarm verify <record.json>
 
 | 旧入口或环境 | 候选包兼容与迁移 |
 | --- | --- |
+macOS 拒绝指定可执行文件、账户目录或自定义部署。默认只读、写入授权和 CLI 专用的独立认证回环路径见[受控 Codex](../live-swarm.md)。
+
 | 0.7 的九个 swarm MCP 工具 | 工具名保留；协议、launch回执、项目身份和revision规则更新。重装0.2.0插件；不接管0.7私有live状态。 |
 | serve、host、旧 worker/control aliases | 不提供旧别名；使用 swarm mcp 和九个明确动作。用旧二进制先结束旧Run。 |
 | inspect record / verify record | 继续是离线分析，不重连live owner。后台查询使用 swarm inspect。 |
@@ -33,7 +35,7 @@ anyswarm verify <record.json>
 | Pi、DSH worker | 通过现有Profile与显式受信任deployment使用；无Codex steer时排下一turn。 |
 | Claude Code、Orca caller | 宿主支持监督时可通过CLI/MCP调用；不声称新增专属集成。 |
 | OpenSandbox与远程worker | 维持已配置部署合同；不转交本地账户、不跨机器接管owner、不降级隔离。 |
-| Linux / macOS | 本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker，暂不支持 macOS。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。 |
+| Linux / macOS | 本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker。macOS 仅提供受控 Codex 和项目根目录文本工具，不提供 Shell。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。 |
 
 --codex-binary、--account-directory、--deployment 仅受信任CLI可配置，不对模型MCP参数开放。deployment导出 profile({environment,project,observe,command,row,signal})，必须遵守批准的环境和取消边界。不要加载不受信任模块。owner在准备返回后再次核查取消/到期。
 

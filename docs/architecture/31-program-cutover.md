@@ -6,6 +6,8 @@
 
 This is a breaking replacement. Library and CLI both start through `createHost`. There is one supervisor per Run. A Host can own many Runs, a Run can own many Agents. The Gateway can span multiple Hosts in one process. None of the remote resources, recovery databases, inboxes, viewer routes, old project manifests or CLI switches are automatically converted.
 
+The normal build includes the [Darwin controlled supervisor](38-live-control.md#controlled-codex-on-macos). The previous experimental selector and staged package are retired. Finish existing Runs with their original binary.
+
 **Upgrade procedure.** Before retiring a previous installation, use that revision to stop every old session, check its external resource inventory, resolve outstanding operations, save the required files and retain its matching private state and reader. Install the Program package in a separate project. Start with a fresh private directory and a new version identifier. Recreate desired inputs and permissions explicitly. Check one complete stop and cleanup with your own providers before moving traffic. If you roll back, drain new Runs with this version first. Never give either implementation the other's directory. No package was published as part of this cutover.
 
 ## Capability decisions

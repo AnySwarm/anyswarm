@@ -9,7 +9,24 @@ order: 2
 
 需要 Node.js 22.19+ 和已安装、已登录的 Codex。Core 和控制服务没有运行时 npm 依赖。
 
-本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker，暂不支持 macOS。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。
+本候选包支持 Linux 本地 Codex（需要 procfs、pidfd 和 Python 3）及受支持 Linux 主机上的托管 Docker。macOS 仅提供受控 Codex 和项目根目录文本工具，不提供 Shell。真实登录模型验收（R10）受阻。成员忙碌时，请中断观察到的 activation，确认停止后再发送下一轮指令。真实模型执行中的即时转向尚未验证。
+
+## macOS 受控 Codex
+
+使用非 root 账户、系统 Python 3 和 Git，在 PATH 中提供由 OpenAI 签名的独立 Codex 可执行文件。默认只读，CLI 和 MCP 默认都使用已有的 ChatGPT 登录。同一工作树和控制目录下，可从任一客户端启动并由另一端查询。
+
+```sh
+anyswarm swarm start --backend codex --count 2 --time-ms 120000 \
+  --permission workspace-write --goal '检查 notes.txt，将修订版写入 reviewed.txt'
+```
+
+`project_read` 读取文本，`project_check` 比较文件全文与预期字符串，不执行代码。只有显式指定 `--permission workspace-write` 才开放 `project_write`。仅接受项目根目录下当前用户拥有的非隐藏、非可执行 UTF-8 普通文件，文件名限单段 ASCII，最大 64 KiB。拒绝链接及常见凭据文件名，替换后的权限为 0600。敏感资料应留在项目外，避免同时修改同一文件。不能运行 Shell 或测试脚本，不能指定自定义部署、启动程序或账户目录参数。
+
+如需使用经过认证的本机 Responses 服务，CLI 可显式指定 `--responses-url http://127.0.0.1:端口/v1 --model 模型`，并在环境中提供专用的 `ANYSWARM_RESPONSES_KEY`。该服务会收到模型输入和工具结果，请只使用可信端点。这条路径不使用 ChatGPT 账号，不会自动回退。当前验证使用回环协议夹具，真实登录推理尚未验收。
+
+统一使用同一个控制目录。资源处于 pending 时保留项目及注册表。退出证据缺失时，即使 PID 已消失也拒绝重占。
+
+## Linux 与通用客户端配置
 
 ```sh
 npm install -g /path/to/verified-anyswarm-candidate.tgz
@@ -32,9 +49,9 @@ anyswarm swarm inspect --run LAUNCH --client my-review
 
 默认 borrowed 使用当前 Git worktree，包括未提交和未跟踪文件；所有成员直接共享这一个目录。用户可以同时编辑，报告只描述观察到的变化，不把所有变化归给成员。没有自动 commit、reset、merge 或删除工作区。`--workspace managed` 一次导入 Git 选择的跟踪文件和未忽略文件到保留存储；拒绝符号链接、私密文件名和超限输入。Docker 需要显式受信任 `--deployment /absolute/deployment.mjs` 选择 #423 的 managed 环境；本地登录不会转交 Docker 或远程环境。
 
-本地成员引用已存在的 ChatGPT 登录目录，不复制凭据。provider/model 来自所选账户配置，也可显式传 `--provider`、`--model`、`--effort`。非默认登录目录或 PATH 包装脚本需要明确 `--codex-binary /absolute/codex`、`--account-directory /absolute/account`。只有 API 路由的配置不算本地 ChatGPT 登录验收。鉴权失败不偷偷换模型或认证方式。
+本地成员引用已存在的 ChatGPT 登录目录，不复制凭据。provider/model 来自所选账户配置，也可显式传 `--provider`、`--model`、`--effort`。Linux 上的非默认登录目录或 PATH 包装脚本需要明确 `--codex-binary /absolute/codex`、`--account-directory /absolute/account`。只有 API 路由的配置不算本地 ChatGPT 登录验收。鉴权失败不偷偷换模型或认证方式。
 
-默认请求 workspace-write，关闭网络写权限并排除 `/tmp` 和 TMPDIR。`--permission read-only` 也禁止控制服务在项目中创建目标文件。真实 sandbox 返回值在推理前核验；所有审批请求均拒绝。成员 HOME、临时目录、sqlite、日志和会话绑定独立；账户目录中的登录和原生 rollout 状态仍共享。相同 UID 的受信任进程之间不是敌对隔离边界。目标里“不要改某目录”的限制在已批准工作区内仍是提示性约束。
+Linux 默认请求 workspace-write，关闭网络写权限并排除 `/tmp` 和 TMPDIR。`--permission read-only` 也禁止控制服务在项目中创建目标文件。真实 sandbox 返回值在推理前核验；所有审批请求均拒绝。成员 HOME、临时目录、sqlite、日志和会话绑定独立；账户目录中的登录和原生 rollout 状态仍共享。相同 UID 的受信任进程之间不是敌对隔离边界。目标里“不要改某目录”的限制在已批准工作区内仍是提示性约束。
 
 Codex 的受限 shell 可能在命令退出时回收 detached 子进程。使用已加载的 MCP 插件，或沙箱生命周期之外的独立受监督终端。十秒内无人接管的启动预留会显示 `BACKGROUND_UNAVAILABLE`，不会自动重放。受限父进程与受信任父进程必须分别验证。查询和重接不触发模型调用。
 

@@ -23,6 +23,7 @@ const strings = [
   "backend",
   "model",
   "provider",
+  "responses-url",
   "effort",
   "permission",
   "deployment",
@@ -39,7 +40,7 @@ export async function swarmCli(args: string[]) {
   if (args[0] === "--help" || !args.length)
     return {
       usage:
-        "anyswarm swarm <start|create|list|inspect|spawn|send|interrupt|stop|close> --json <JSON> [--cwd <project>]\nanyswarm swarm mcp\nStart requires --goal and --time-ms. Local Codex uses the existing sign-in. Use --request-id to retry a mutation.",
+        "anyswarm swarm <start|create|list|inspect|spawn|send|interrupt|stop|close> --json <JSON> [--cwd <project>]\nanyswarm swarm mcp\nStart requires --goal and --time-ms. Local Codex uses the existing sign-in. Use --request-id to retry a mutation. On macOS Codex is tools-only, read-only by default. --permission workspace-write permits bounded project text writes. No shell or scripts. Optional --responses-url http://127.0.0.1:PORT/v1 requires --model and ANYSWARM_RESPONSES_KEY.",
     };
   if (args[0] === "mcp") {
     const { serveMcp } = await import("./mcp.js");

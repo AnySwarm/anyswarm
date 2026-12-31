@@ -51,7 +51,7 @@ export function projectIdentity(cwd: string): Project {
   let directory = launchDirectory;
   try {
     directory = realpathSync(
-      execFileSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
+      execFileSync(process.platform === "darwin" ? "/usr/bin/git" : "git", ["-C", directory, "rev-parse", "--show-toplevel"], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }).trim(),

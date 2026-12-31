@@ -16,7 +16,6 @@ CREATE TABLE IF NOT EXISTS leases (
 );
 `;
 
-const provider = 'linux-directory-v1';
 type Row = {
   owner: string;
   allocation: string;
@@ -38,6 +37,16 @@ function stamp(path: string): string | undefined {
   if (!stat) return;
   check(stat.isDirectory() && stat.uid === BigInt(process.getuid!()) && !(stat.mode & 0o077n), 'DENIED');
   return [stat.dev, stat.ino, stat.birthtimeNs].join('/');
+}
+
+/** @internal The supervisor requires Linux child adoption and identity-bound signals. */
+export function requireDirectoryHost() {
+  check(process.platform === 'linux' && !!process.getuid, 'UNSUPPORTED');
+}
+
+/** @internal */
+export function isLeafHost() {
+  return process.platform === 'darwin' && !!process.getuid?.() && process.getuid() === process.geteuid?.();
 }
 
 export interface DirectoryOptions {
@@ -62,14 +71,18 @@ export class DirectoryStore {
   readonly deployment: string;
   private readonly identity: string;
 
-  constructor({ root }: DirectoryOptions) {
-    check(process.platform === 'linux' && !!process.getuid, 'UNSUPPORTED');
+  private readonly provider: string;
+
+  constructor({ root }: DirectoryOptions, leaf = false) {
+    if (leaf) check(isLeafHost(), 'UNSUPPORTED');
+    else requireDirectoryHost();
+    this.provider = leaf ? 'darwin-leaf-v1' : 'linux-directory-v1';
     check(typeof root === 'string' && root.length > 0, 'INVALID');
     this.root = resolve(root);
     mkdirSync(this.root, { mode: 0o700, recursive: true });
     check(realpathSync(this.root) === this.root, 'DENIED');
     this.identity = stamp(this.root)!;
-    this.path = join(this.root, 'leases.sqlite');
+    this.path = join(this.root, leaf ? 'leaf.sqlite' : 'leases.sqlite');
     this.deployment = this.withStore(db => {
       db.exec(DIRECTORY_SCHEMA_SQL);
       db.prepare('INSERT OR IGNORE INTO deployment VALUES(1, ?)').run(randomUUID());
@@ -94,7 +107,7 @@ export class DirectoryStore {
   }
 
   private key(lease: Lease, db: DatabaseSync): Row {
-    check(lease.provider === provider && lease.deployment === this.deployment, 'CONFLICT');
+    check(lease.provider === this.provider && lease.deployment === this.deployment, 'CONFLICT');
     const row = db.prepare('SELECT * FROM leases WHERE resource=?').get(lease.resourceKey) as Row | undefined;
     check(row && row.generation === lease.generation, 'CONFLICT');
     return row;
@@ -106,7 +119,7 @@ export class DirectoryStore {
   }
 
   private lease(row: Row): Lease {
-    return { provider, deployment: this.deployment, resourceKey: row.resource, generation: row.generation };
+    return { provider: this.provider, deployment: this.deployment, resourceKey: row.resource, generation: row.generation };
   }
 
   private live(row: Row) {
@@ -236,7 +249,11 @@ export class DirectoryStore {
 }
 
 export function directoryProvider(options: DirectoryOptions): DirectoryProvider {
-  const store = new DirectoryStore(options);
+  return providerFor(new DirectoryStore(options));
+}
+
+/** @internal */
+export function providerFor(store: DirectoryStore): DirectoryProvider {
   return {
     deployment: store.deployment,
     capabilities: [],

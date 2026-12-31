@@ -1426,7 +1426,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "82753f22272ea4ffc0760247932d24427adf1314386b8fea59ccb77941e1c60d"
+    "sha256": "b980099ff7e6cdada74f5ab7baa0284980b64d1700fe13be53668fe7890b2887"
   },
   {
     "path": "src/native-sessions/common.ts",
@@ -1435,7 +1435,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "d9ecbe618a8ce0d1b5572fca34e6988f1e45dedf79c830302966fbd849718262"
+    "sha256": "a457ce50915c6a68e40af5010d2989d2534ed5e90e50b0b9e2ac356a0bb76496"
   },
   {
     "path": "src/native-sessions/local-codex.ts",
@@ -1444,7 +1444,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "d80ebcdcc46b5fe0da87febb0dde88984d7c69eaf9508c793ed43a724d1d97b1"
+    "sha256": "b7330ee458caad86bdc847327fef15d6a0494ebef850976519be85a9ae3a7bb8"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -1501,6 +1501,15 @@
     "sha256": "7d50e5f86f763f17a92ef945209cdaaae2d4cd0d37ff2f8f35ea30c5155b47e2"
   },
   {
+    "path": "src/process/darwin-pair.py",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md",
+      "08-prompts.md"
+    ],
+    "sha256": "14ac78794f668ced317564e81ed5bcee2d3eb3506012787ff12af573d9750d9b"
+  },
+  {
     "path": "src/process/index.ts",
     "chapters": [
       "30-swarm-program.md",
@@ -1525,7 +1534,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "ca8b3814d0d74f0e2d89e9d6f979bbf22ffe03fb44afad95f05f94248b2a8261"
+    "sha256": "6892ca8ca1d0a7059b61e3efb5a3ae6a51ca57e4a90f97a613a9f4bff46ffb60"
   },
   {
     "path": "src/process/supervisor.py",

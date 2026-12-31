@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, realpathSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ControlStore, projectIdentity } from "../../../src/cli/swarm/store.js";
 
 test("launch receipts reserve one original deadline before a process exists", (t) => {
-  const base = mkdtempSync(join(tmpdir(), "control-store-"));
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "control-store-")));
   t.after(() => rmSync(base, { recursive: true, force: true }));
   const project = join(base, "project");
   mkdirSync(project);

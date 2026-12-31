@@ -190,7 +190,7 @@ export class InteractiveRun {
     requireValue(!this.closing && Date.now() < this.row.deadline, "EXPIRED");
     this.view.projectId = projectId;
     this.view.resultDirectory = directory;
-    if (this.command.permission !== "read-only")
+    if (process.platform !== "darwin" && this.command.permission !== "read-only")
       this.goalFile = join(
         directory,
         ".anyswarm-goal-" + this.row.launch + ".md",
@@ -264,7 +264,7 @@ export class InteractiveRun {
                         : "idle";
                 if (["failed", "refused", "unknown"].includes(event.kind)) {
                   this.paused = true;
-                  this.view.reason =
+                  if (this.view.reason !== "MISSING_LOGIN") this.view.reason =
                     event.kind === "refused"
                       ? "INPUT_REFUSED"
                       : event.kind === "failed"
@@ -440,7 +440,9 @@ export class InteractiveRun {
     return member.id;
   }
   private async input(s: Pick<Swarm, "input">, entry: Entry, note?: string) {
-    const turn = await s.input(entry.member, this.prompt(note));
+    const turn = await s.input(entry.member, process.platform === "darwin"
+      ? `Member: ${entry.state.name}\nOnly use the listed project tools. No shell or project scripts.\n${this.prompt(note)}`
+      : this.prompt(note));
     entry.state.revision = this.view.revision;
     entry.turn = turn;
     entry.state.activation = turn.id;

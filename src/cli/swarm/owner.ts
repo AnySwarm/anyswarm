@@ -123,7 +123,7 @@ async function main() {
       config.projectId,
       config.review,
     );
-    while (run.view.status === "closing") await pause(250);
+    while (process.platform !== "darwin" && run.view.status === "closing") await pause(250);
   } catch (error) {
     run.view.status = "closed";
     run.view.reason = run.preparation.signal.aborted

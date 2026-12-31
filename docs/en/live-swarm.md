@@ -9,7 +9,24 @@ This guide describes the **development candidate for #426**, not the public 0.7 
 
 Install the reviewed archive using Node.js 22.19+ and an already installed Codex. The SDK and control service have no runtime npm dependencies.
 
-This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
+This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS offers controlled Codex with project-root text tools and no shell. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
+
+## Controlled Codex on macOS
+
+Use a non-root account, Apple's system Python 3 and Git, and the signed OpenAI standalone Codex executable on PATH. Read the tool list before starting. The default is read-only. Both CLI and MCP use the existing ChatGPT sign-in by default. You can start from either client and inspect the same launch from the other when they share a worktree and control root.
+
+```sh
+anyswarm swarm start --backend codex --count 2 --time-ms 120000 \
+  --permission workspace-write --goal 'Review notes.txt and write a corrected copy to reviewed.txt'
+```
+
+`project_read` reads text. `project_check` compares the entire text to an expected string without running any code. Only `--permission workspace-write` enables `project_write`. Files must be single-component, nonhidden ASCII names at the project root, owned by the user, UTF-8, non-executable and at most 64 KiB. Links and common credential names are rejected. Replacements use mode 0600. Keep sensitive material outside the project and avoid simultaneous edits of the same file. No shell, test script, custom deployment, executable override or account-directory flag is available on macOS.
+
+For an explicit authenticated local Responses service, the CLI also accepts `--responses-url http://127.0.0.1:PORT/v1 --model MODEL` with a dedicated `ANYSWARM_RESPONSES_KEY` supplied through the environment. Use only a trusted local service. This route sends model input and tool results to it and does not use the ChatGPT account. It is never chosen as a fallback. The candidate was exercised with a loopback protocol fixture. Real signed-in inference remains unverified.
+
+Keep one control root and the project intact while any lease is pending. A missing exit proof prevents a replacement even if no PID is visible.
+
+## Linux and general client setup
 
 ```sh
 npm install -g /path/to/verified-anyswarm-candidate.tgz
@@ -28,11 +45,11 @@ anyswarm swarm start --request-id upgrade-regressions \
 
 Save the returned `launch`, request ID and deadline. This acknowledgement is queryable preparation, not completed work. The real Run ID appears after allocation. Repeat **the same request ID and arguments** if a response is lost. Changing arguments under that key conflicts. A retry never extends the original deadline. A new request is a new Run; do not use it to bypass unresolved writers.
 
-The default is the current Git worktree, including your dirty and untracked files. Peers share that one tree. You may edit concurrently; reports show observed changes and never attribute all edits to peers. No automatic commit, reset, branch merge or project deletion occurs. `--workspace managed` imports the Git-selected tracked and unignored files once into retained managed storage. Imports reject symlinks, private names and excessive input. Choose an explicit trusted `--deployment /absolute/deployment.mjs` for a reviewed Docker/managed deployment. Local login is rejected for remote environments.
+The default is the current Git worktree, including your dirty and untracked files. Peers share that one tree. You may edit concurrently; reports show observed changes and never attribute all edits to peers. No automatic commit, reset, branch merge or project deletion occurs. `--workspace managed` imports the Git-selected tracked and unignored files once into retained managed storage. Imports reject symlinks, private names and excessive input. On Linux choose an explicit trusted `--deployment /absolute/deployment.mjs` for a reviewed Docker/managed deployment. Local login is rejected for remote environments.
 
-Sign in with Codex first. The local profile references your account directory in place and starts a new thread for each member. It never copies credentials. Provider and model come from that account configuration; `--model`, `--provider` and `--effort` explicitly override selection. For a custom account or a PATH wrapper, specify the real installed executable with `--codex-binary /absolute/codex` and `--account-directory /absolute/account`. An API-route-only account is not a successful local ChatGPT login. `MISSING_LOGIN` requires fixing sign-in; no hidden fallback runs another model.
+Sign in with Codex first. The local profile references your account directory in place and starts a new thread for each member. It never copies credentials. Provider and model come from that account configuration; `--model`, `--provider` and `--effort` explicitly override selection. On Linux, for a custom account or a PATH wrapper, specify the real installed executable with `--codex-binary /absolute/codex` and `--account-directory /absolute/account`. An API-route-only account is not a successful local ChatGPT login. `MISSING_LOGIN` requires fixing sign-in; no hidden fallback runs another model.
 
-Members request `workspace-write` by default, with network access disabled and no `/tmp` or TMPDIR write grant. `--permission read-only` also prevents the service from creating a goal file. Every actual policy is checked before model dispatch; approvals are declined. These are trusted, same-UID local sessions: native login/rollout state is shared in the selected account, while member HOME, temp, sqlite, logs and session bindings are private. A shared login is not a security boundary against a hostile process with your UID. A path restriction in your goal remains advisory inside the approved project.
+Linux members request `workspace-write` by default, with network access disabled and no `/tmp` or TMPDIR write grant. `--permission read-only` also prevents the service from creating a goal file. Every actual policy is checked before model dispatch; approvals are declined. These are trusted, same-UID local sessions: native login/rollout state is shared in the selected account, while member HOME, temp, sqlite, logs and session bindings are private. A shared login is not a security boundary against a hostile process with your UID. A path restriction in your goal remains advisory inside the approved project.
 
 A sandboxed Codex shell can reap detached descendants when its command ends. Use loaded plugin MCP, or a terminal/service outside that sandbox with permitted supervision. A launch never claimed within ten seconds becomes `BACKGROUND_UNAVAILABLE`; it is not replayed. A trusted Linux parent and a restrictive parent must be tested independently. Inspection never starts replacement work.
 

@@ -71,12 +71,12 @@ export function validate(input: NativeInput) {
 export class StateStore {
   readonly directory: string;
   readonly owner: string;
-  readonly cwd = realpathSync(process.cwd());
+  readonly cwd: string;
   readonly file: string;
   readonly previous: NativeState | undefined;
 
-  constructor(readonly input: NativeInput) {
-    const home = process.env.HOME;
+  constructor(readonly input: NativeInput, home = process.env.HOME, cwd = process.cwd()) {
+    this.cwd = realpathSync(cwd);
     if (!home || !isAbsolute(home)) throw Error('INVALID');
     this.owner = digest([input.self.run, input.self.id, input.self.generation]);
     this.directory = join(home, '.anyswarm-native', this.owner);

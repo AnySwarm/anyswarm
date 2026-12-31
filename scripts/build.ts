@@ -19,8 +19,8 @@ for (const file of await readdir(resolve(root, evaluation))) {
   if (file.endsWith('.py')) await copyFile(resolve(root, evaluation, file), resolve(dist, evaluation, file));
 }
 
-// Only these two non-TS files are required by the supervised process adapter.
-for (const name of ['supervisor.py', 'intent.schema.json']) {
+// These non-TS files are required by the supervised process adapter.
+for (const name of ['supervisor.py', 'darwin-pair.py', 'intent.schema.json']) {
   await copyFile(resolve(root, 'src/process', name), resolve(dist, 'src/process', name));
 }
 await chmod(resolve(dist, 'scripts/anyswarm.js'), 0o755);

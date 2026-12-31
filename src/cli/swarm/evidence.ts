@@ -28,6 +28,9 @@ export function treeEvidence(directory: string): TreeEvidence {
       .split("\0")
       .filter(Boolean);
   try {
+    // A repository-controlled Git filter can execute during status or diff.
+    // Darwin controlled sessions never run those commands.
+    if (process.platform === "darwin") throw Error("FILES_ONLY");
     if (
       realpathSync(git(["rev-parse", "--show-toplevel"])[0].trimEnd()) !==
       directory
@@ -60,7 +63,7 @@ export function treeEvidence(directory: string): TreeEvidence {
   } catch {
     // Never downgrade a failed Git inventory to a complete managed snapshot.
     try {
-      if (lstatSync(join(directory, ".git"), { throwIfNoEntry: false }))
+      if (process.platform !== "darwin" && lstatSync(join(directory, ".git"), { throwIfNoEntry: false }))
         return { scope, files: [], complete: false };
     } catch {
       return { scope, files: [], complete: false };
