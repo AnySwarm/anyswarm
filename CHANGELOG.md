@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Preserve the original `close` request receipt across owner startup races. A close admitted before the endpoint exists now records its request identity, returns the matching terminal receipt after cancellation, and rejects changed same-key retries while keeping unresolved resources visible.
+
 - Add the offline AutoResearch migration example with Program, Medium and Record receipts, an independent verifier, and bilingual usage guidance. The example preserves historical boundaries, leaves C52's final unknown, and does not run models or checkers.
 
 - Enable built-in controlled Codex on macOS through live CLI and MCP. Default to read-only project text tools, require explicit permission for writes and block takeover without writer exit evidence. The CLI also accepts a separately authenticated loopback Responses endpoint. Shell commands and custom launchers remain unavailable. Enforce the 64 KiB limit on raw UTF-8 text, replay historical launch receipts after takeover and distinguish missing local sign-in from denied account access. Allow a new request after the Owner records a managed preparation failure before Run startup, including a timeout with an initialized empty registry. Stop forwarding when the project helper exits unexpectedly.

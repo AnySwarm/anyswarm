@@ -143,8 +143,8 @@ export async function control(
         };
       if (command.action === "close" && !row.port) {
         store.command(row.launch, command);
-        if (!row.pid) store.closeReserved(row.launch);
-        else store.requestClose(row.launch);
+        if (!row.pid) store.closeReserved(row.launch, command.requestId!);
+        else store.requestClose(row.launch, command.requestId);
         return {
           requestId: command.requestId,
           status: "pending",

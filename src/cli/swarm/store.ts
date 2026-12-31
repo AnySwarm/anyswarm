@@ -91,7 +91,7 @@ export class ControlStore {
     this.root = privateRoot(resolve(root));
     this.db = new DatabaseSync(join(this.root, "control.sqlite"));
     this.db.exec(
-      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
+      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS close_requests(launch TEXT PRIMARY KEY,request TEXT); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
     );
     this.db
       .prepare(
@@ -174,14 +174,25 @@ export class ControlStore {
       ) === 1
     );
   }
-  requestClose(id: string) {
+  requestClose(id: string, request?: string) {
+    if (request)
+      this.db
+        .prepare("INSERT INTO close_requests VALUES(?,?) ON CONFLICT(launch) DO UPDATE SET request=excluded.request")
+        .run(id, request);
     this.db
       .prepare(
         "UPDATE launches SET state='closing' WHERE launch=? AND state <> 'closed'",
       )
       .run(id);
   }
-  closeReserved(id: string) {
+  closeRequest(id: string) {
+    return (this.db.prepare("SELECT request FROM close_requests WHERE launch=?").get(id) as { request: string } | undefined)?.request;
+  }
+  finishClose(id: string, result: unknown) {
+    const request = this.closeRequest(id);
+    if (request) this.finish(id, request, result);
+  }
+  closeReserved(id: string, request: string) {
     const row = this.row(id);
     const command = JSON.parse(row.config) as Command;
     const view = {
@@ -205,7 +216,9 @@ export class ControlStore {
     const closed = this.db
       .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
       .run(JSON.stringify(view), id);
-    if (Number(closed.changes) === 0) this.requestClose(id);
+    if (Number(closed.changes) === 0) this.requestClose(id, request);
+    else this.requestClose(id, request);
+    this.finish(id, request, { status: "confirmed", result: view });
   }
   isClosing(id: string) {
     return !!this.db

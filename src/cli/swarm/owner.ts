@@ -109,9 +109,10 @@ async function main() {
   let enteredStart = false;
   let closeIssued = false;
   const closePoll = setInterval(() => {
-    if (!closeIssued && store.isClosing(id)) {
+    const request = store.closeRequest(id);
+    if (!closeIssued && request && store.isClosing(id)) {
       closeIssued = true;
-      void run.action({ action: "close", requestId: "startup-close" }).catch(() => {});
+      void run.action({ action: "close", requestId: request }).catch(() => {});
     }
   }, 20);
   try {
@@ -125,9 +126,10 @@ async function main() {
     let preparationDone = false;
     const closeWatcher = (async () => {
       while (!preparationDone && !run.preparation.signal.aborted) {
-        if (requestedClose || store.isClosing(id)) {
+        const request = store.closeRequest(id);
+        if (request && (requestedClose || store.isClosing(id))) {
           closeIssued = true;
-          await run.action({ action: "close", requestId: "startup-close" });
+          await run.action({ action: "close", requestId: request });
           return;
         }
         await pause(20);
@@ -137,7 +139,7 @@ async function main() {
       preparationDone = true;
     });
     await closeWatcher;
-    if (requestedClose || store.isClosing(id)) {
+    if (store.closeRequest(id) && (requestedClose || store.isClosing(id))) {
       run.preparation.abort();
       requireValue(false, "CANCELLED");
     }
@@ -163,10 +165,15 @@ async function main() {
       : ((error as { code?: string }).code ?? "UNAVAILABLE");
     if (process.platform === "darwin" && command.workspace === "managed" && !enteredStart)
       run.recordPreparationFailure();
-    else store.update(id, run.view);
+    else {
+      store.update(id, run.view);
+      store.finishClose(id, { status: "confirmed", result: run.view });
+    }
   } finally {
     finishing = true;
     clearInterval(closePoll);
+    if (run.view.status === "closed")
+      store.finishClose(id, { status: "confirmed", result: run.view });
     clearTimeout(deadline);
     // Allow a fresh client to obtain the final receipt before the owner exits.
     setTimeout(() => {

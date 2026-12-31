@@ -71,6 +71,12 @@ test(
     const final = await h.wait((v) => v.status === "closed");
     assert.equal(final.reason, "cancelled");
     assert.equal(final.run, undefined);
+    const retry = await h.call("close", { requestId: "early-close" });
+    assert.equal(retry.status, "confirmed");
+    assert.equal(retry.result.status, "confirmed");
+    await assert.rejects(
+      h.call("close", { requestId: "early-close", message: "changed" }),
+    );
   },
 );
 
