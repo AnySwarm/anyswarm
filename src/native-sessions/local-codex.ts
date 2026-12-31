@@ -1,3 +1,5 @@
+import { projectPermissions } from "./project-permissions.js";
+import { sharedResponsesRoute } from "./responses-route.js";
 import type { Json } from "../contracts/sdk.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
@@ -19,8 +21,16 @@ export async function localCodexTurn(
   if (!["read-only", "workspace-write"].includes(auth.permission))
     throw Error("UNSUPPORTED");
   const directory = realpathSync(auth.directory);
+  const scope = process.env.ANYSWARM_CODEX_PROJECT === undefined
+    ? undefined : await projectPermissions(store, directory);
+  if (scope && controlled) throw Error("UNSUPPORTED");
+  let admitted: { model: string; target: string } | undefined;
+  const route = scope ? await sharedResponsesRoute(input.settings, store,
+    { account: directory, admitted: () => admitted }) : undefined;
   const args = [
     "app-server",
+    ...(scope && route ? [...scope.args, "-c",
+      "model_providers." + scope.provider + ".base_url=" + JSON.stringify(route.baseUrl)] : []),
     ...(auth.provider && auth.mode !== "gateway"
       ? ["-c", "model_provider=" + JSON.stringify(auth.provider)]
       : []),
@@ -38,7 +48,7 @@ export async function localCodexTurn(
   const rpc = controlled ? controlled.connect(args, directory) : new RpcProcess(
     input.settings.binary!,
     args,
-    { HOME: process.env.HOME!, CODEX_HOME: directory, ANYSWARM_MEMBER: "1" },
+    { HOME: process.env.HOME!, CODEX_HOME: directory, ANYSWARM_MEMBER: "1", ...(scope ? { PATH: "/usr/bin:/bin" } : {}) },
     store.directory,
   );
   const request = async (method: string, params: unknown) => {
@@ -225,16 +235,19 @@ export async function localCodexTurn(
       (!account.account || object(account.account).type !== "chatgpt")
     )
       throw Error("MISSING_LOGIN");
-    const config = object(
-      object(await request("config/read", { includeLayers: false })).config,
-    );
+    const readConfig = async () => object(await request("config/read",
+      scope ? { cwd: store.cwd, includeLayers: true } : { includeLayers: false }));
+    const initial = await readConfig();
+    const config = object(initial.config);
     const provider = auth.provider ?? text(config.model_provider ?? "openai");
     if (auth.mode === "gateway" && config.model_provider !== provider)
       throw Object.assign(Error("GATEWAY_PROVIDER_MISMATCH"), {
         code: "GATEWAY_PROVIDER_MISMATCH",
       });
+    const target = scope?.verifyConfig(initial, route!.baseUrl);
     let selectedModel = config.model;
     if (auth.configuredModel && typeof selectedModel !== "string") {
+      if (scope) throw Error("UNSUPPORTED");
       const models = object(await request("model/list", {}));
       selectedModel = (
         models.data as { model: string; isDefault: boolean }[]
@@ -243,14 +256,22 @@ export async function localCodexTurn(
     const model = auth.configuredModel
       ? text(selectedModel)
       : input.settings.model;
+    if (scope && target) {
+      const data = object(await request("skills/list", { cwds: [store.cwd], forceReload: true })).data;
+      if (!Array.isArray(data) || data.length !== 1 || data[0].cwd !== store.cwd ||
+          data[0].errors?.length || !data[0].skills.every((s: { enabled: boolean }) => s.enabled === false))
+        throw Error("UNSUPPORTED");
+    }
     const options = {
       cwd: controlled ? store.directory : store.cwd,
       model,
       modelProvider: provider,
       approvalPolicy: "never",
       approvalsReviewer: "user",
-      sandbox: auth.permission,
-      config: {
+      ...(scope ? { permissions: scope.id } : { sandbox: auth.permission }),
+      config: scope && route ? {
+        [`model_providers.${scope.provider}.http_headers`]: { "X-AnySwarm-Route": route.apiKey },
+      } : {
         "features.multi_agent": false,
         "features.multi_agent_v2": false,
         "features.plugins": false,
@@ -305,6 +326,13 @@ export async function localCodexTurn(
         sandbox.writableRoots.some((p) => p !== store.cwd))
     )
       throw Error("UNSUPPORTED");
+    if (scope) {
+      scope.verifySession(session);
+      const current = await readConfig();
+      if (session.model !== model || scope.verifyConfig(current, route!.baseUrl) !== target ||
+          object(current.config).model_provider !== provider)
+        throw Error("UNSUPPORTED");
+    }
     store.save(threadId);
     emit({
       type: "session",
@@ -315,7 +343,7 @@ export async function localCodexTurn(
     emit({
       type: "event",
       name: "native.permissions",
-      data: { sandbox: kind, network: false, localLogin: true },
+      data: { sandbox: kind, network: false, localLogin: true, ...(scope ? { projectOnly: true } : {}) },
     });
     if (server) {
       server.listen(0, "127.0.0.1");
@@ -328,12 +356,13 @@ export async function localCodexTurn(
         { mode: 0o600 },
       );
     }
+    if (target) admitted = { model, target };
     const reply = object(
       await request("turn/start", {
         threadId,
         effort: input.settings.effort,
         approvalPolicy: "never",
-        sandboxPolicy:
+        ...(scope ? { permissions: scope.id } : { sandboxPolicy:
           kind === "readOnly"
             ? { type: "readOnly" }
             : {
@@ -342,7 +371,7 @@ export async function localCodexTurn(
                 networkAccess: false,
                 excludeTmpdirEnvVar: true,
                 excludeSlashTmp: true,
-              },
+              } }),
         input: [{ type: "text", text: input.prompt, text_elements: [] }],
       }),
     );
@@ -351,6 +380,8 @@ export async function localCodexTurn(
     turnId = id;
     return await done.promise;
   } finally {
+    admitted = undefined;
+    route?.close();
     server?.closeAllConnections();
     server?.close();
     if (auth.control) rmSync(auth.control.path, { force: true });

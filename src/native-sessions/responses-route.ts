@@ -4,18 +4,27 @@ import { createServer } from 'node:http';
 import { pipeline } from 'node:stream/promises';
 import type { NativeSettings } from '../contracts/session.js';
 import type { StateStore } from './common.js';
+import { checkShellTools } from './project-permissions.js';
 import { providerProjection } from './projection.js';
 
 /** One activation, one fixed explicit Responses endpoint. Never proxy arbitrary paths. */
-export async function sharedResponsesRoute(settings: NativeSettings, store: StateStore) {
+export async function sharedResponsesRoute(settings: NativeSettings, store: StateStore,
+  local?: { account: string; admitted(): { model: string; target: string } | undefined }) {
   const apiKey = randomUUID();
-  const project = providerProjection(store, [[apiKey, '[credential]']]);
+  const project = providerProjection(store, [
+    [apiKey, '[credential]'],
+    ...(local ? [
+      [local.account, '[account]'], [settings.binary!, '[codex]'], [process.execPath, '[node]'],
+    ] as [string, string][] : []),
+  ]);
   const target = settings.baseUrl.replace(/\/$/, '') + '/responses';
   const server = createServer(async (req, res) => {
+    const destination = local?.admitted();
     if (
       req.method !== 'POST' ||
       req.url !== '/responses' ||
-      req.headers.authorization !== 'Bearer ' + apiKey ||
+      (local ? req.headers['x-anyswarm-route'] !== apiKey || !destination
+        : req.headers.authorization !== 'Bearer ' + apiKey) ||
       req.headers['content-encoding']
     ) {
       res.writeHead(403).end();
@@ -32,13 +41,15 @@ export async function sharedResponsesRoute(settings: NativeSettings, store: Stat
         chunks.push(chunk);
       }
       const payload = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
-      if (payload.model !== settings.model) throw Error('CONFLICT');
-      const upstream = await fetch(target, {
+      if (payload.model !== (destination?.model ?? settings.model)) throw Error('CONFLICT');
+      if (local) checkShellTools(payload);
+      const upstream = await fetch(destination ? destination.target + '/responses' : target, {
         method: 'POST',
         redirect: 'error',
         signal: controller.signal,
         headers: {
-          authorization: 'Bearer ' + settings.apiKey,
+          ...(local ? (req.headers.authorization ? { authorization: req.headers.authorization } : {})
+            : { authorization: 'Bearer ' + settings.apiKey }),
           'content-type': 'application/json',
           accept: 'text/event-stream',
         },

@@ -237,3 +237,7 @@ The reference Teams workspace consumes its reserved prefix on the exact successf
 ## Selecting a project
 
 The deployment passes prepared handles in `sessionProfile({environment, settings, workspaces})`. Selection changes the allocation call on that same environment. It leaves session receipts, tools, the grant ceiling and the native `settings.workspace` policy unchanged. The native input contains neither the handle nor its path. Each activation rechecks the directory identity before launching the command. StateStore independently compares the real cwd and thread identity on resume in the member's private HOME. The Host does not redact file contents or shell output that a trusted native tool intentionally reads.
+
+### Trusted Linux project selection
+
+With ANYSWARM_CODEX_PROJECT set to an exact canonical root, localCodexProfile requires a trusted Linux environment, explicit account directory or CODEX_HOME, Gateway mode and a prepared matching workspace. It binds the selection into the private worker command environment. The worker checks the actual leased cwd again on every activation. See [native session enforcement](34-native-sessions.md#linux-project-only-local-gateway). Unset leaves existing profile selection unchanged.
