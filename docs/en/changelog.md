@@ -9,6 +9,16 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 
 ## Unreleased
 
+## v0.8.0
+
+- **Breaking**. Port Runtime and Harness applications to the single Program Host. Build policies and media, bound activations, reconcile uncertain operations and verify offline records. See [installation and migration](latest.md).
+- Share a borrowed or managed project, including supported same-host Linux Docker deployments. Reconnect through CLI and MCP, revise goals and check writer exit before replacement.
+- Use signed standalone Codex on macOS with restricted root text tools, explicit write permission and a 64 KiB UTF-8 limit. Content checks compare full text. Shell commands are unavailable.
+
+- Run the offline [AutoResearch migration](../../examples/swarm-program/autoresearch-migration/README.md) and verify four calls plus the final append against the Record. C52's final score remains unknown. No model or official checker runs.
+- Select a configured Linux Codex Gateway provider explicitly. Optionally restrict shell access to a Host-selected project with a dedicated account, pinned client and loopback Responses service.
+- Bound retries during concurrent database initialization and preserve individual close receipts during startup. A confirmed explicit interruption stays cancelled even if the executor fails during abort. An unconfirmed stop keeps its control receipt pending and preserves known outcomes.
+
 ## v0.7.0
 
 - Keep cleanup ownership after failed starts, cancel pending sandbox preparation, and surface unavailable controllers, interrupted turns and Orca session replacements.

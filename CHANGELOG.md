@@ -5,6 +5,10 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+## [0.8.0]
+
+**Breaking upgrade from npm 0.7.0.** Drain old Runs with the original binary and use separate storage. See the [compatibility matrix](docs/en/latest.md) or [中文迁移指南](docs/zh/latest.md).
+
 - Add opt-in Linux project isolation for a pinned native Codex client and a dedicated local Responses Gateway. Host-selected projects keep existing read-only and workspace-write modes. Scoped Git sessions use a temporary untrusted setting to prevent Codex from saving project trust during thread creation.
 
 - Hold executor callback and status-poll terminal states while an explicit interrupt is awaiting stop evidence. Confirmed stops remain cancelled, unconfirmed stops preserve settled or failed outcomes when known while keeping the operator receipt pending, and late callbacks cannot affect a successor activation.
@@ -19,7 +23,7 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 - Add the offline AutoResearch migration example with Program, Medium and Record receipts, an independent verifier, and bilingual usage guidance. The example preserves historical boundaries, leaves C52's final unknown, and does not run models or checkers.
 
-- Enable built-in controlled Codex on macOS through live CLI and MCP. Default to read-only project text tools, require explicit permission for writes and block takeover without writer exit evidence. The CLI also accepts a separately authenticated loopback Responses endpoint. Shell commands and custom launchers remain unavailable. Enforce the 64 KiB limit on raw UTF-8 text, replay historical launch receipts after takeover and distinguish missing local sign-in from denied account access. Allow a new request after the Owner records a managed preparation failure before Run startup, including a timeout with an initialized empty registry. Stop forwarding when the project helper exits unexpectedly.
+- Enable built-in controlled Codex on macOS through live CLI and MCP with the signed OpenAI standalone client. Content checks compare the entire text. Default to read-only project text tools, require explicit permission for writes and block takeover without writer exit evidence. The CLI also accepts a separately authenticated loopback Responses endpoint. Shell commands and custom launchers remain unavailable. Enforce the 64 KiB limit on raw UTF-8 text, replay historical launch receipts after takeover and distinguish missing local sign-in from denied account access. Allow a new request after the Owner records a managed preparation failure before Run startup, including a timeout with an initialized empty registry. Stop forwarding when the project helper exits unexpectedly.
 
 - Reject live `start` and `create` on unsupported hosts before issuing a launch receipt. Existing offline views and pending command receipts remain accessible.
 

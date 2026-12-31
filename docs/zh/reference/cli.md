@@ -30,7 +30,7 @@ macOS 拒绝指定可执行文件、账户目录或自定义部署。默认只�
 | inspect record / verify record | 继续是离线分析，不重连live owner。后台查询使用 swarm inspect。 |
 | run / recover module | 保留前台Program合同；动态交互Run不支持透明Host恢复。 |
 | 插件升级/卸载 | codex plugin remove anyswarm@anyswarm-local；需要时另行删除marketplace。重新安装候选包，在后续会话激活；当前会话在宿主允许时用CLI。 |
-| 本地登录 | 引用已有ChatGPT账户，不需要额外API key；可指定 provider 和 model。仅 Linux 允许指定账户目录和可执行文件。API-only配置不算登录验收。 |
+| 本地 Codex 登录 | 默认使用 ChatGPT。Linux 也可显式选择已配置的 Gateway。仅 Linux CLI 允许指定客户端与账户目录。Gateway 结果不能证明登录路径通过。 |
 | Worktree与managed | 同一Git worktree子目录共享发现，兄弟worktree分开。managed只导入一次，成员退出仍保留，删除前核查writer和资源。 |
 | Pi、DSH worker | 通过现有Profile与显式受信任deployment使用；无Codex steer时排下一turn。 |
 | Claude Code、Orca caller | 宿主支持监督时可通过CLI/MCP调用；不声称新增专属集成。 |

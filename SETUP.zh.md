@@ -2,7 +2,7 @@
 
 [English](SETUP.md)
 
-请使用可信的目标版本源码。已发布的 CLI 可能使用不同的 SDK。升级前请用原部署结束已有的 Run，具体步骤见[迁移指南](docs/architecture/31-program-cutover.md)。
+安装已审查的 0.8.0 归档请参阅[安装与迁移](docs/zh/latest.md)。主线的 Program 构建曾与 npm 旧版 Runtime 同为 0.7.0。核对提交和包摘要，用原部署结束旧 Run，并分开存储。
 
 如果由编程 Agent 执行安装，请说明系统改动和模型费用。同一范围内已获授权的操作可直接执行，额外的系统改动或模型支出需要先获得授权。以下检查无需模型、凭据、容器或全局安装。
 
@@ -37,3 +37,5 @@ node dist/scripts/anyswarm.js verify "$work/review.json"
 参阅 [Program 编写指南](docs/zh/swarm-program.md)。CLI 会导入可信的 ESM 模块。该模块默认导出 Program，并具名导出 `options` 和 `limits`。用 `--input` 传入 JSON，标准输出留给 CLI 报告。切勿在命令行参数中传递凭据，请妥善保管记录文件。
 
 受监管的进程适配器和 Codex 适配器还需要 Linux、procfs、pidfd 支持以及兼容的 `/usr/bin/python3`。它们执行的可信命令拥有宿主机访问权限。启用前请阅读[信任模型](SECURITY.md)。调用真实模型前，请确认服务提供方、任务和预算已获授权。
+
+macOS 的[受控 Codex](docs/zh/live-swarm.md) 仅支持签名的独立客户端和受限文本工具，不能执行 Shell。

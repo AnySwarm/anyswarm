@@ -37,7 +37,8 @@ For a fresh npm prefix, install the package first and run the same exported exam
 
 ```sh
 PREFIX=$(mktemp -d)
-npm install --prefix "$PREFIX" @anyswarm/core
+archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
+npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
 RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
 node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
 node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
@@ -67,7 +68,8 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
 
 ```sh
 PREFIX=$(mktemp -d)
-npm install --prefix "$PREFIX" @anyswarm/core
+archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
+npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
 RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
 node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
 node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
