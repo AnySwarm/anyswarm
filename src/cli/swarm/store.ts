@@ -18,6 +18,28 @@ import {
   type Receipt,
   type View,
 } from "./contracts.js";
+
+function openControlDatabase(path: string, deadline: number) {
+  let last: unknown = Error("database is locked");
+  while (Date.now() < deadline) {
+    const db = new DatabaseSync(path);
+    try {
+      // Keep each initialization attempt short so the overall retry is bounded.
+      db.exec("PRAGMA busy_timeout=100;");
+      db.exec(
+        `PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
+      );
+      db.exec("PRAGMA busy_timeout=5000;");
+      return db;
+    } catch (error) {
+      db.close();
+      last = error;
+      if (!String((error as Error)?.message ?? error).includes("database is locked")) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+    }
+  }
+  throw last;
+}
 export function stable(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stable).join(",") + "]";
   if (value && typeof value === "object")
@@ -89,10 +111,7 @@ export class ControlStore {
       join(homedir(), ".anyswarm", "control-v1"),
   ) {
     this.root = privateRoot(resolve(root));
-    this.db = new DatabaseSync(join(this.root, "control.sqlite"));
-    this.db.exec(
-      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
-    );
+    this.db = openControlDatabase(join(this.root, "control.sqlite"), Date.now() + 5000);
     this.db
       .prepare(
         "UPDATE launches SET state='unreachable' WHERE state='reserved' AND pid IS NULL AND created<?",
