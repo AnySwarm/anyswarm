@@ -139,7 +139,7 @@ async function main() {
     const closeWatcher = (async () => {
       while (!preparationDone && !run.preparation.signal.aborted) {
         const request = store.closeRequest(id)[0];
-        if (request && (requestedClose || store.isClosing(id))) {
+        if (!closeIssued && request && (requestedClose || store.isClosing(id))) {
           closeIssued = true;
           await executeClose(request);
           return;
