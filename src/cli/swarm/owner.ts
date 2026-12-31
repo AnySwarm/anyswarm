@@ -12,6 +12,7 @@ async function main() {
   const [root, id] = process.argv.slice(2);
   const store = new ControlStore(root);
   const row = store.row(id);
+  const requestedClose = row.state === "closing";
   if (!store.claim(id, process.pid)) {
     store.close();
     return;
@@ -23,6 +24,18 @@ async function main() {
   const command = JSON.parse(row.config) as Command;
   const run = new InteractiveRun(row, store, command);
   let finishing = false;
+  let closeExecution: Promise<unknown> | undefined;
+  const executeClose = (requestId: string) => {
+    closeExecution ??= (async () => {
+      const result = await run.action({ action: "close", requestId });
+      if ((result as { status?: string }).status === "closing" && !run.view.run)
+        while (!finishing && run.view.status !== "closed") await pause(20);
+      return run.view.status === "closed"
+        ? { status: "confirmed", result: run.view }
+        : result;
+    })();
+    return closeExecution;
+  };
   const server = createServer(async (req, res) => {
     const json = (body: unknown) =>
       res
@@ -65,7 +78,7 @@ async function main() {
           status: previous.state,
           result: previous.result,
         });
-      const pending = run.action(c).then(
+      const pending = (c.action === "close" ? executeClose(c.requestId!) : run.action(c)).then(
         (result) => store.finish(id, c.requestId!, result),
         (error) =>
           store.finish(id, c.requestId!, {
@@ -106,14 +119,44 @@ async function main() {
     Math.max(0, row.deadline - Date.now()),
   );
   let enteredStart = false;
+  let closeIssued = false;
+  let preparationStarted = false;
+  const closePoll = setInterval(() => {
+    const request = store.closeRequest(id)[0];
+    if (!closeIssued && preparationStarted && request && store.isClosing(id)) {
+      closeIssued = true;
+      void executeClose(request).catch(() => {});
+    }
+  }, 20);
   try {
-    const config = await deployment(
+    preparationStarted = true;
+    const preparing = deployment(
       row,
       command,
       store.files(id).root,
       (event) => run.observe(event as never),
       run.preparation.signal,
     );
+    let preparationDone = false;
+    const closeWatcher = (async () => {
+      while (!preparationDone && !run.preparation.signal.aborted) {
+        const request = store.closeRequest(id)[0];
+        if (!closeIssued && request && (requestedClose || store.isClosing(id))) {
+          closeIssued = true;
+          await executeClose(request);
+          return;
+        }
+        await pause(20);
+      }
+    })();
+    const config = await preparing.finally(() => {
+      preparationDone = true;
+    });
+    await closeWatcher;
+    if (store.closeRequest(id).length && (requestedClose || store.isClosing(id))) {
+      run.preparation.abort();
+      requireValue(false, "CANCELLED");
+    }
     requireValue(
       !run.preparation.signal.aborted && Date.now() < row.deadline,
       "EXPIRED",
@@ -136,9 +179,15 @@ async function main() {
       : ((error as { code?: string }).code ?? "UNAVAILABLE");
     if (process.platform === "darwin" && command.workspace === "managed" && !enteredStart)
       run.recordPreparationFailure();
-    else store.update(id, run.view);
+    else {
+      store.update(id, run.view);
+      store.finishClose(id, { status: "confirmed", result: run.view });
+    }
   } finally {
     finishing = true;
+    clearInterval(closePoll);
+    if (run.view.status === "closed")
+      store.finishClose(id, { status: "confirmed", result: run.view });
     clearTimeout(deadline);
     // Allow a fresh client to obtain the final receipt before the owner exits.
     setTimeout(() => {

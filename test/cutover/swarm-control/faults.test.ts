@@ -60,6 +60,39 @@ test(
 );
 
 test(
+  "close admitted before deployment registers its abort listener still cancels preparation",
+  { timeout: 10000 },
+  async (t) => {
+    const h = setup(t);
+    const launch = await h.start({ goal: "STARTUP_DELAY" });
+    const receipt = await h.call("close", { requestId: "early-close" });
+    assert.ok(["pending", "confirmed"].includes(receipt.status ?? receipt.result?.status));
+    const second = await h.call("close", { requestId: "second-close" });
+    assert.ok(["pending", "confirmed"].includes(second.status ?? second.result?.status));
+    h.setLaunch(launch.launch);
+    const final = await h.wait((v) => v.status === "closed", 20000);
+    assert.equal(final.reason, "cancelled");
+    assert.equal(final.run, undefined);
+    const retry = await h.call("close", { requestId: "early-close" });
+    assert.equal(retry.status, "confirmed");
+    assert.equal(retry.result.status, "confirmed");
+    const secondRetry = await h.call("close", { requestId: "second-close" });
+    assert.equal(secondRetry.status, "confirmed");
+    assert.equal(secondRetry.result.status, "confirmed");
+    const { rpc, tool } = h.mcp();
+    await rpc.request("initialize", {});
+    const mcpRetry = await tool("close", {
+      requestId: "early-close",
+    });
+    assert.equal(mcpRetry.status, "confirmed");
+    assert.equal(mcpRetry.result.status, "confirmed");
+    await assert.rejects(
+      h.call("close", { requestId: "early-close", message: "changed" }),
+    );
+  },
+);
+
+test(
   "scope redirect fences busy and queued work, retires writer, then replaces it",
   { timeout: 15000 },
   async (t) => {
