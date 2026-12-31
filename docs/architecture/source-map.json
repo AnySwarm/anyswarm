@@ -1513,6 +1513,22 @@
     "sha256": "497fe40990704328fb21487b80d096c265a9034837da67d4f345462760a31208"
   },
   {
+    "path": "examples/swarm-program/autoresearch-migration/index.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "e921b93ba8afac1b790109be6cb3ed9073c4c1bc5d5ff426da36c7b44e4d3f1a"
+  },
+  {
+    "path": "examples/swarm-program/autoresearch-migration/offline-verify.mjs",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "9df4d76650b5d4c34f8ff3249b9a4d36b1d828fb9d47b5c33c2018e7632b3fd8"
+  },
+  {
     "path": "examples/swarm-program/claims.ts",
     "chapters": [
       "30-swarm-program.md",
@@ -2061,7 +2077,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "bffe10ba55b462c547c1bfece403f81e354947bfb3fdb3c9691b73b00e396ce2"
+    "sha256": "6c249f130d010c230b6c9c829bbaec8d6dbab8c88158238639b470a386705fea"
   },
   {
     "path": "plugins/anyswarm/.claude-plugin/plugin.json",
