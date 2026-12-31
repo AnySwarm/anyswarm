@@ -36,6 +36,7 @@ test('offline verifier rejects missing, mismatched, and substituted receipts', a
     runId: result.report.runId,
     resultChangeId: resultData.changeId ?? null,
     calls: result.calls,
+    resultCall: result.resultCall,
     candidates: result.historical.candidates,
     counterexample: result.historical.inputs[0],
     rule: 'select candidate with greatest stored train; counterexample is warning; final null remains unknown',
@@ -50,8 +51,19 @@ test('offline verifier rejects missing, mismatched, and substituted receipts', a
   assert.equal(run(base).status, 0);
   assert.notEqual(run({ ...base, runId: '' }).status, 0);
   assert.notEqual(run({ ...base, runId: 'run-from-another-record' }).status, 0);
+  assert.notEqual(run({ ...base, calls: base.calls.slice(1) }).status, 0);
+  assert.notEqual(run({ ...base, calls: [...base.calls, base.calls[0]] }).status, 0);
   const substituted = structuredClone(base);
   substituted.calls[0] = { ...substituted.calls[0], operationId: substituted.calls[1].operationId };
   assert.notEqual(run(substituted).status, 0);
+  const missingVersion = structuredClone(base);
+  delete missingVersion.calls[0].version;
+  assert.notEqual(run(missingVersion).status, 0);
+  const wrongResult = structuredClone(base);
+  wrongResult.resultChangeId = 'change-from-another-run';
+  assert.notEqual(run(wrongResult).status, 0);
+  const wrongAppend = structuredClone(base);
+  wrongAppend.resultCall = { ...wrongAppend.resultCall, changeId: 'change-from-another-run' };
+  assert.notEqual(run(wrongAppend).status, 0);
   assert.ok(readFileSync(recordPath).length > 0);
 });

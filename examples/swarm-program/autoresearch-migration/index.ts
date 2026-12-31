@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
@@ -87,6 +87,7 @@ export const migrationProgram = defineSwarm({
 
 export async function runMigration() {
   const calls: BusinessCall[] = [];
+  let resultCall: BusinessCall | undefined;
   const executor = (profile: string) => scriptExecutor(async (port: AgentPort) => {
     if (port.cause.kind !== 'start') return;
     const m = await bound(port);
@@ -108,7 +109,11 @@ export async function runMigration() {
       // Selection happens before any final evaluation. The post-selection historical final
       // is deliberately excluded from this decision payload.
       await invoke('select', { selection: { candidate: selected.id, reason: 'highest stored train score; cancellation/not-run is not zero', officialFinal: null } }, 'select', selected.id);
-      await port.invoke((await port.bindings()).find(item => item.name === 'result')!.medium, 'append', { topic: 'done', data: { selected: selected.id } }, request('done'));
+      const result = await port.invoke((await port.bindings()).find(item => item.name === 'result')!.medium, 'append', { topic: 'done', data: { selected: selected.id } }, request('done'));
+      const value = result.value as { change?: { changeId?: string } };
+      const changeId = value.change?.changeId ?? (result.value as { changeId?: string }).changeId;
+      resultCall = { role: profile, op: 'append', operationId: result.operationId, version: result.version,
+        changeId, candidate: selected.id };
     }
   });
   const provider = localProvider();
@@ -117,19 +122,23 @@ export async function runMigration() {
   const report = await handle.result();
   const recordBytes = await handle.exportRecord();
   const record = openRecord(recordBytes);
-  return { report, recordBytes, record, verdict: record.verify(), history: [...record.history()], historical, calls };
+  return { report, recordBytes, record, verdict: record.verify(), history: [...record.history()], historical, calls, resultCall };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await runMigration();
-  const outputDir = mkdtempSync(join(tmpdir(), 'anyswarm-autoresearch-migration-'));
+  const requestedDir = process.argv[2];
+  const outputDir = requestedDir
+    ? (existsSync(requestedDir) ? requestedDir : (mkdirSync(requestedDir, { recursive: true }), requestedDir))
+    : mkdtempSync(join(tmpdir(), 'anyswarm-autoresearch-migration-'));
+  if (readdirSync(outputDir).length > 0) throw new Error(`output directory is not empty: ${outputDir}`);
   const recordPath = join(outputDir, 'record.json');
   writeFileSync(recordPath, result.recordBytes, { mode: 0o600 });
   const evidencePath = join(outputDir, 'evidence.json');
   const resultData = result.report.result && typeof result.report.result === 'object' && !Array.isArray(result.report.result)
     ? result.report.result as { readonly changeId?: string } : undefined;
   const evidence = { schema: 1, runId: result.report.runId, resultChangeId: resultData?.changeId ?? null,
-    calls: result.calls, candidates: result.historical.candidates, counterexample: result.historical.inputs[0],
+    calls: result.calls, resultCall: result.resultCall, candidates: result.historical.candidates, counterexample: result.historical.inputs[0],
     rule: 'select candidate with greatest stored train; counterexample is warning; final null remains unknown',
     recordPath, recordSha256: (await import('node:crypto')).createHash('sha256').update(result.recordBytes).digest('hex') };
   writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n', { mode: 0o600 });
