@@ -112,6 +112,13 @@ export class ControlStore {
   ) {
     this.root = privateRoot(resolve(root));
     this.db = openControlDatabase(join(this.root, "control.sqlite"), Date.now() + 5000);
+    this.db.exec(
+      "CREATE TABLE IF NOT EXISTS close_requests(launch TEXT,request TEXT,PRIMARY KEY(launch,request));",
+    );
+    const closeColumns = this.db.prepare("PRAGMA table_info(close_requests)").all() as Array<{ name: string; pk: number }>;
+    if (closeColumns.some((column) => column.name === "launch" && column.pk === 1)) {
+      this.db.exec("BEGIN IMMEDIATE; CREATE TABLE close_requests_v2(launch TEXT,request TEXT,PRIMARY KEY(launch,request)); INSERT OR IGNORE INTO close_requests_v2 SELECT launch,request FROM close_requests; DROP TABLE close_requests; ALTER TABLE close_requests_v2 RENAME TO close_requests; COMMIT;");
+    }
     this.db
       .prepare(
         "UPDATE launches SET state='unreachable' WHERE state='reserved' AND pid IS NULL AND created<?",
@@ -187,11 +194,61 @@ export class ControlStore {
       Number(
         this.db
           .prepare(
-            "UPDATE launches SET pid=?,state='starting' WHERE launch=? AND state='reserved' AND pid IS NULL",
+            "UPDATE launches SET pid=?,state='starting' WHERE launch=? AND state IN ('reserved','closing') AND pid IS NULL",
           )
           .run(pid, id).changes,
       ) === 1
     );
+  }
+  requestClose(id: string, request?: string) {
+    if (request)
+      this.db
+        .prepare("INSERT OR IGNORE INTO close_requests VALUES(?,?)")
+        .run(id, request);
+    this.db
+      .prepare(
+        "UPDATE launches SET state='closing' WHERE launch=? AND state <> 'closed'",
+      )
+      .run(id);
+  }
+  closeRequest(id: string) {
+    return (this.db.prepare("SELECT request FROM close_requests WHERE launch=? ORDER BY rowid").all(id) as Array<{ request: string }>).map((row) => row.request);
+  }
+  finishClose(id: string, result: unknown) {
+    for (const request of this.closeRequest(id)) this.finish(id, request, result);
+  }
+  closeReserved(id: string, request: string) {
+    const row = this.row(id);
+    const command = JSON.parse(row.config) as Command;
+    const view = {
+      protocol: 1,
+      launch: row.launch,
+      projectMode: command.workspace ?? "borrowed",
+      status: "closed",
+      createdAt: row.created,
+      deadline: row.deadline,
+      revision: 0,
+      goal: command.goal,
+      members: [],
+      counts: { starting: 0, active: 0, waiting: 0, blocked: 0, stopped: 0 },
+      remainingMs: Math.max(0, row.deadline - Date.now()),
+      sequence: 1,
+      changes: [{ sequence: 1, kind: "close.requested", at: Date.now() }],
+      progress: "closed",
+      usage: { inputTokens: null, outputTokens: null, cost: null },
+      reason: "cancelled",
+    };
+    const closed = this.db
+      .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
+      .run(JSON.stringify(view), id);
+    this.requestClose(id, request);
+    if (Number(closed.changes) === 1)
+      this.finish(id, request, { status: "confirmed", result: view });
+  }
+  isClosing(id: string) {
+    return !!this.db
+      .prepare("SELECT 1 FROM launches WHERE launch=? AND state='closing'")
+      .get(id);
   }
   endpoint(id: string, port: number) {
     this.db
@@ -201,11 +258,12 @@ export class ControlStore {
   update(id: string, view: View) {
     this.db
       .prepare(
-        "UPDATE launches SET view=?,run=?,state=? WHERE launch=? AND pid=?",
+        "UPDATE launches SET view=?,run=?,state=CASE WHEN state='closing' AND ? NOT IN ('closed','unreachable') THEN 'closing' ELSE ? END WHERE launch=? AND pid=?",
       )
       .run(
         JSON.stringify(view),
         view.run ?? null,
+        view.status,
         view.status,
         id,
         process.pid,
