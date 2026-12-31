@@ -216,8 +216,7 @@ export class ControlStore {
     const closed = this.db
       .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
       .run(JSON.stringify(view), id);
-    if (Number(closed.changes) === 0) this.requestClose(id, request);
-    else this.requestClose(id, request);
+    this.requestClose(id, request);
     this.finish(id, request, { status: "confirmed", result: view });
   }
   isClosing(id: string) {

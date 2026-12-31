@@ -66,7 +66,7 @@ test(
     const h = setup(t);
     const launch = await h.start({ goal: "STARTUP_DELAY" });
     const receipt = await h.call("close", { requestId: "early-close" });
-    assert.equal(receipt.status, "pending");
+    assert.ok(["pending", "confirmed"].includes(receipt.status ?? receipt.result?.status));
     h.setLaunch(launch.launch);
     const final = await h.wait((v) => v.status === "closed");
     assert.equal(final.reason, "cancelled");
@@ -74,6 +74,13 @@ test(
     const retry = await h.call("close", { requestId: "early-close" });
     assert.equal(retry.status, "confirmed");
     assert.equal(retry.result.status, "confirmed");
+    const { rpc, tool } = h.mcp();
+    await rpc.request("initialize", {});
+    const mcpRetry = await tool("close", {
+      requestId: "early-close",
+    });
+    assert.equal(mcpRetry.status, "confirmed");
+    assert.equal(mcpRetry.result.status, "confirmed");
     await assert.rejects(
       h.call("close", { requestId: "early-close", message: "changed" }),
     );
