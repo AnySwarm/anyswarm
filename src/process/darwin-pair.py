@@ -266,7 +266,7 @@ def supervise():
         os.set_blocking(server.stdin.fileno(), False)
         buf = bytearray()
         deadline = time.monotonic() + 86400
-        while time.monotonic() < deadline and not exited(server) and observer.poll() is None:
+        while time.monotonic() < deadline and not any(exited(c) for c in children) and observer.poll() is None:
             readable, writable, _ = select.select([0], [server.stdin] if buf else [], [], 0.02)
             if readable:
                 data = os.read(0, 65536)

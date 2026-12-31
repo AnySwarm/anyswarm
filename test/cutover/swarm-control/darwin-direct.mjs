@@ -63,7 +63,7 @@ const checks = [
     ];
   }),
 ];
-let step=0;
+let step=0, lossCalls=0, lostReply;
 const plan=[
   [['project_read','sum.json'],['project_write','left.txt','left'],['project_write','../outside','bad'],['project_write','link.txt','bad'],['project_read','.env'],['project_read','secret.key'],['project_write','hard.txt','bad'],['shell','no-command']],
   [['project_check','sum.json','5'],['project_write','right.txt','right'],['project_read','left.txt'],['project_write','sum.json','5'],['project_check','sum.json','5']],
@@ -111,7 +111,18 @@ const server=createServer(async(req,res)=>{
       assert.ok(output===JSON.stringify(expected), 'edge '+step+' result length '+output?.length);
       console.log('edge verified',step);
     }
-    const instruction=mode==='edge'?checks[step++]:mode==='team'&&plan[role][n];
+    if(mode==='helper-loss'){
+      assert.equal(lossCalls++,0,'no later model request after helper loss');
+      // Force only this helper's first reply publication to fail. No PID signalling.
+      await wait(()=>run!==undefined);
+      const root=join(state,run,'leases');
+      const [lease]=read(join(root,'leaf.sqlite'),'SELECT resource,writer FROM leases');
+      const dir=join(root,lease.resource,'home','.anyswarm-native');
+      lostReply=join(dir,readdirSync(dir)[0],lease.writer+'.1');
+      mkdirSync(lostReply+'.reply');
+    }
+    const instruction=mode==='helper-loss'?['project_read','sum.json']:
+      mode==='edge'?checks[step++]:mode==='team'&&plan[role][n];
     const [name,path,text]=instruction||[];
     const id=role+'-'+n;
     const item=instruction ? {type:'function_call',id:'fc-'+id,call_id:'call-'+id,name,
@@ -281,6 +292,38 @@ try{
   await close();
   assert.equal(readFileSync(join(copy,'sum.json'),'utf8'),'5');
   console.log('managed retry preserved failed receipt and released replacement');
+  mode='deadline';
+  const expired={...managed,requestId:mode,timeMs:1};
+  const early=await call('start',expired);
+  run=early.launch;
+  await wait(async()=> (await view()).status==='closed');
+  const terminal=await view();
+  assert.match(terminal.reason,/^expired$/i);
+  assert.equal(terminal.run,undefined);
+  assert.equal(terminal.changes.at(-1).kind,'managed.preparation-failed-before-start');
+  const empty=join(state,run,'leases','leaf.sqlite');
+  assert.equal(read(empty,'SELECT name FROM deployment').length,1);
+  assert.equal(read(empty,'SELECT * FROM leases').length,0);
+  run=(await call('start',{...managed,requestId:'after-deadline'})).launch;
+  assert.notEqual(run,early.launch);
+  await wait(async()=> (await view()).counts?.waiting===1);
+  const original=await call('start',expired);
+  assert.equal(original.created,false);
+  assert.equal(original.launch,early.launch);
+  assert.equal(original.deadline,early.deadline);
+  await assert.rejects(call('start',{...expired,timeMs:5000}),e=>JSON.parse(e.stderr).code==='CONFLICT');
+  await close();
+  console.log('expired before start, empty registry, recovered with original receipt intact');
+  mode='helper-loss';
+  run=(await call('start',{...start,permission:'read-only',requestId:mode,count:1})).launch;
+  await wait(()=>lostReply && existsSync(lostReply+'.reply'));
+  // The supervisor must notice helper exit before the three-second tool timeout.
+  await wait(async()=> (await view()).members[0]?.outcome==='failed',2400);
+  assert.equal((await view()).reason,'MEMBER_FAILED');
+  assert.equal(existsSync(lostReply+'.result'),false);
+  assert.equal(lossCalls,1);
+  verify();await close();
+  console.log('helper exit failed the member without a result; writer release witnessed');
   mode='timeout';
   const before=counts[0];
   run=(await call('start',{...start,permission:'read-only',requestId:mode,count:1,timeMs:4000,turnMs:2000})).launch;
@@ -296,8 +339,9 @@ try{
   await close();
   mode='pending';
   const pendingBefore=counts[0];
-  run=(await call('start',{...start,permission:'read-only',requestId:mode,count:1})).launch;
+  run=(await call('start',{...managed,requestId:mode})).launch;
   await wait(()=>counts[0]>pendingBefore);
+  await assert.rejects(call('start',{...managed,requestId:'active-managed'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
   const path=join(state,run,'leases','leaf.sqlite');
   const db=new DatabaseSync(path);
   // Lock contention prevents the observer from committing an exit proof.

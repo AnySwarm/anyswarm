@@ -2317,7 +2317,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "e66efd57a32f24abae45d78b3a68b26cf1ee21ee2ac1d99294d1d31e742dc5e5"
+    "sha256": "979247e5cfdbdfcee312b0b4777dd760ca935694d8dda3d566349f73d6b22e03"
   },
   {
     "path": "src/cli/swarm/deployment.ts",
@@ -2812,7 +2812,7 @@
       "31-program-cutover.md",
       "08-prompts.md"
     ],
-    "sha256": "14ac78794f668ced317564e81ed5bcee2d3eb3506012787ff12af573d9750d9b"
+    "sha256": "ae1a265aaffc67d5c58cfb3fff060f5dfcc5a200cf0af12a20d887052905b439"
   },
   {
     "path": "src/process/index.ts",

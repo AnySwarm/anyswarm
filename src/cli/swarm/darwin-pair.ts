@@ -108,6 +108,7 @@ export function pairProfile(root: string, project: Workspace, command: Command, 
           const end = Date.now() + 3000;
           while (!existsSync(stem + '.result')) {
             signal.throwIfAborted();
+            if (rpc?.child.exitCode != null || rpc?.child.signalCode != null) throw Error('UNAVAILABLE');
             if (Date.now() >= end) { abort.abort(); throw Error('UNAVAILABLE'); }
             await pause(15);
           }
@@ -209,20 +210,32 @@ export async function reservePair(store: ControlStore, project: Project, command
     const row = previous && store.row(String(previous.launch));
     const view = row?.view && JSON.parse(row.view);
     // Only the claimed Owner can persist this terminal transition before run.start.
-    // A lease directory contradicts a pre-allocation failure. Use normal fencing then.
-    const unstarted = row && row.project === project.identity && row.launch === previous?.launch &&
-      row.state === 'closed' && row.run === null && view?.launch === row.launch &&
-      view.status === 'closed' && view.projectMode === 'managed' && !view.run &&
-      view.changes?.at(-1)?.kind === 'managed.preparation-failed-before-start' &&
-      !lstatSync(join(store.root, row.launch, 'leases'), { throwIfNoEntry: false });
-    if (row && !unstarted) {
+    const unstarted = view?.changes?.at(-1)?.kind === 'managed.preparation-failed-before-start';
+    if (unstarted) {
+      requireValue(row && row.project === project.identity && row.launch === previous?.launch &&
+        row.state === 'closed' && row.run === null && view.launch === row.launch &&
+        view.status === 'closed' && view.projectMode === 'managed' && !view.run &&
+        view.members?.length === 0 && !view.report && JSON.parse(row.config).workspace === 'managed', 'CONFLICT');
+    }
+    if (row && (!unstarted || lstatSync(join(store.root, row.launch, 'leases'), { throwIfNoEntry: false }))) {
       const root = join(store.root, row.launch, 'leases');
-      requireValue(existsSync(join(root, 'leaf.sqlite')), 'CONFLICT');
-      const registry = new DatabaseSync(join(root, 'leaf.sqlite'), { readOnly: true });
+      const path = join(root, 'leaf.sqlite');
+      const directory = lstatSync(root, { throwIfNoEntry: false });
+      requireValue(directory?.isDirectory() && directory.uid === process.getuid?.() &&
+        !(directory.mode & 0o077) && realpathSync(root) === root, 'CONFLICT');
+      const file = lstatSync(path, { throwIfNoEntry: false });
+      requireValue(file?.isFile() && file.nlink === 1 && file.uid === process.getuid?.(), 'CONFLICT');
+      const registry = new DatabaseSync(path, { readOnly: true });
       try {
         const rows = registry.prepare('SELECT * FROM leases').all();
         requireValue(rows.every(r => r.writer === null), 'CONFLICT');
-        if (row.state === 'closed' && view?.report?.resources === 'released') {
+        if (unstarted) {
+          // Profile construction initializes the registry before the deadline check.
+          // Even a retired allocation contradicts this terminal pre-start transition.
+          requireValue(rows.length === 0 &&
+            registry.prepare("SELECT 1 FROM deployment WHERE id=1 AND length(name)>0").get() &&
+            !registry.prepare("SELECT 1 FROM sqlite_master WHERE name='pair_exit'").get(), 'CONFLICT');
+        } else if (row.state === 'closed' && view?.report?.resources === 'released') {
           requireValue(rows.every(r => r.state === 'released' && r.session === null), 'CONFLICT');
         } else {
           // Only an independently observed owner death and sealed final tree

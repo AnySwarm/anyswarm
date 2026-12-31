@@ -26,7 +26,7 @@ For an explicit authenticated local Responses service, the CLI also accepts `--r
 
 A missing local account directory returns `MISSING_LOGIN` before launch. An inaccessible account directory returns `DENIED`. Replaying an earlier request ID with the original arguments returns that launch receipt even after a new team takes over. It leaves the new team untouched.
 
-If a managed import fails and the final change is `managed.preparation-failed-before-start`, correct the seed selection and start with a new request ID in the same project. Reusing the failed ID returns the original receipt. Older failures without this evidence can remain blocked.
+If a managed import fails or preparation exceeds its deadline and the final change is `managed.preparation-failed-before-start`, correct the seed selection or increase the deadline and start with a new request ID in the same project. Reusing the failed ID returns the original receipt. Older failures without this evidence can remain blocked.
 
 Keep one control root and the project intact while any lease is pending. A missing exit proof prevents a replacement even if no PID is visible.
 
