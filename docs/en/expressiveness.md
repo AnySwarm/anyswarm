@@ -19,13 +19,16 @@ npm run test:focus -- 'test/cutover/expressiveness/*.test.ts'
 **Check an installed candidate.** From that built checkout, pack once, record the archive digest and run the same examples in an empty consumer. These commands do not publish a package. Use the archive for the revision you are reviewing. A historical stable package may expose a different interface.
 
 ```sh
-archive_dir="$(mktemp -d)"
-npm run pack:release -- "$archive_dir" --skip-build
-sha256sum "$archive_dir"/*.tgz
-consumer="$(mktemp -d)"
-npm install --prefix "$consumer" --offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive_dir"/*.tgz
-cd "$consumer"
-node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/index.js
+(
+  set -e
+  archive_dir="$(mktemp -d)"
+  npm run pack:release -- "$archive_dir" --skip-build
+  sha256sum "$archive_dir"/*.tgz
+  consumer="$(mktemp -d)"
+  cd "$consumer"
+  npm install --prefix "$PWD" --offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive_dir"/*.tgz
+  node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/index.js
+)
 ```
 
 Each summary reports execution, resource release, Run outcome and record verification. Board deliberately uses an operator stop after its business checks, so its outcome is `cancelled`. A consistent record checks recorded invariants. It does not establish code correctness or useful collaboration by itself.

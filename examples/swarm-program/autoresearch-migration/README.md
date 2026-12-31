@@ -36,13 +36,16 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
 For a fresh npm prefix, install the package first and run the same exported example and verifier without a checkout.
 
 ```sh
-PREFIX=$(mktemp -d)
-archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
-npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
-RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
-node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
-node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
-  "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+(
+  set -e
+  PREFIX=$(mktemp -d)
+  archive='/absolute/path/to/anyswarm-core-0.8.0.tgz'
+  npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
+  RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
+  node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
+  node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
+    "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+)
 ```
 
 The npm package includes this README, the TypeScript source, the compiled Program, and this verifier only for this example. It does not add a repository-wide Markdown or source allowlist.
@@ -67,13 +70,16 @@ node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
 全新 npm 前缀也可以直接执行已安装的 Program 和核验器，不需要仓库 checkout。
 
 ```sh
-PREFIX=$(mktemp -d)
-archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
-npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
-RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
-node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
-node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
-  "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+(
+  set -e
+  PREFIX=$(mktemp -d)
+  archive='/absolute/path/to/anyswarm-core-0.8.0.tgz'
+  npm install --prefix "$PREFIX" --offline --ignore-scripts --no-audit --no-fund "$archive"
+  RUN_DIR=$(mktemp -d /tmp/anyswarm-autoresearch-migration-installed.XXXXXX)
+  node "$PREFIX/node_modules/@anyswarm/core/dist/examples/swarm-program/autoresearch-migration/index.js" "$RUN_DIR"
+  node "$PREFIX/node_modules/@anyswarm/core/examples/swarm-program/autoresearch-migration/offline-verify.mjs" \
+    "$RUN_DIR/evidence.json" "$RUN_DIR/record.json"
+)
 ```
 
 npm 包仅为这个示例收录 README、TypeScript 源码、编译后的 Program 和核验器，不会扩大整个仓库的 Markdown 或源码白名单。

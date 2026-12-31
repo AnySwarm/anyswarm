@@ -10,14 +10,15 @@ order: 14
 使用 Node.js 22.19+ 和已审查的归档。将下方路径换成绝对路径，安装前先核对提供的 SHA-256。示例无需凭据或模型。源码用户可[从源码构建](quickstart.md)。
 
 ```sh
-archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
-mkdir program-check && cd program-check
-npm install --offline --ignore-scripts --no-audit --no-fund "$archive"
-cli=./node_modules/.bin/anyswarm
-"$cli" --version
-cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts program.mts
-"$cli" run ./program.mts --input '"draft"' --record review.json
-"$cli" inspect review.json
+archive='/absolute/path/to/anyswarm-core-0.8.0.tgz'
+consumer="$(mktemp -d)" &&
+cd "$consumer" &&
+npm install --prefix "$PWD" --offline --ignore-scripts --no-audit --no-fund "$archive" &&
+cli="$PWD/node_modules/.bin/anyswarm" &&
+"$cli" --version &&
+cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts program.mts &&
+"$cli" run ./program.mts --input '"draft"' --record review.json &&
+"$cli" inspect review.json &&
 "$cli" verify review.json
 ```
 

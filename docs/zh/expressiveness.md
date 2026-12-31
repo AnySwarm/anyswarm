@@ -19,13 +19,16 @@ npm run test:focus -- 'test/cutover/expressiveness/*.test.ts'
 **核对安装后的候选包。** 在已经构建的仓库中打包一次，保存归档摘要，再到空白消费目录运行相同示例。这些命令不会发布包。使用与待评审修订对应的归档，历史稳定包的接口可能不同。
 
 ```sh
-archive_dir="$(mktemp -d)"
-npm run pack:release -- "$archive_dir" --skip-build
-sha256sum "$archive_dir"/*.tgz
-consumer="$(mktemp -d)"
-npm install --prefix "$consumer" --offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive_dir"/*.tgz
-cd "$consumer"
-node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/index.js
+(
+  set -e
+  archive_dir="$(mktemp -d)"
+  npm run pack:release -- "$archive_dir" --skip-build
+  sha256sum "$archive_dir"/*.tgz
+  consumer="$(mktemp -d)"
+  cd "$consumer"
+  npm install --prefix "$PWD" --offline --omit=dev --ignore-scripts --no-audit --no-fund "$archive_dir"/*.tgz
+  node node_modules/@anyswarm/core/dist/examples/swarm-program/expressiveness/index.js
+)
 ```
 
 每份摘要分别给出执行状态、资源释放、Run 结果和记录核验。Board 在检查业务结果后主动停止，所以结果是 `cancelled`。记录一致只核对记录中的约束，代码正确性和有效协作还需要各自的证据。

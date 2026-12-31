@@ -9,14 +9,15 @@ Build a team of agents that can react to shared state after setup returns. A Run
 Use Node.js 22.19+ and the absolute path to a verified archive. For a source build see [SETUP](SETUP.md).
 
 ```sh
-archive=/absolute/path/to/anyswarm-core-0.8.0.tgz
-mkdir program-check && cd program-check
-npm install --offline --ignore-scripts --no-audit --no-fund "$archive"
-cli="$PWD/node_modules/.bin/anyswarm"
-"$cli" --version
-cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts program.mts
-"$cli" run ./program.mts --input '"draft"' --record review.json
-"$cli" inspect review.json
+archive='/absolute/path/to/anyswarm-core-0.8.0.tgz'
+consumer="$(mktemp -d)" &&
+cd "$consumer" &&
+npm install --prefix "$PWD" --offline --ignore-scripts --no-audit --no-fund "$archive" &&
+cli="$PWD/node_modules/.bin/anyswarm" &&
+"$cli" --version &&
+cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts program.mts &&
+"$cli" run ./program.mts --input '"draft"' --record review.json &&
+"$cli" inspect review.json &&
 "$cli" verify review.json
 ```
 

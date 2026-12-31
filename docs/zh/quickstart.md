@@ -25,17 +25,18 @@ node dist/scripts/anyswarm.js verify review.json
 构建完成后，可以在空目录里用相同归档验收安装。把 TypeScript 示例复制到 `node_modules` 外部，使用 ESM 扩展名。
 
 ```sh
-root="$PWD"
-candidate="$(mktemp -d)"
-npm run pack:release -- "$candidate" --skip-build
-consumer="$(mktemp -d)"
-cd "$consumer"
-npm init -y
-npm install --offline --ignore-scripts "$candidate"/*.tgz
-cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts ./team.mts
-./node_modules/.bin/anyswarm run ./team.mts --record record.json
-./node_modules/.bin/anyswarm verify record.json
-cd "$root"
+(
+  set -e
+  candidate="$(mktemp -d)"
+  npm run pack:release -- "$candidate" --skip-build
+  consumer="$(mktemp -d)"
+  cd "$consumer"
+  npm install --prefix "$PWD" --offline --ignore-scripts --no-audit --no-fund "$candidate"/*.tgz
+  cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts ./team.mts
+  ./node_modules/.bin/anyswarm run ./team.mts --record record.json
+  ./node_modules/.bin/anyswarm inspect record.json
+  ./node_modules/.bin/anyswarm verify record.json
+)
 ```
 
 接下来可以[调整团队](first-harness.md)。
