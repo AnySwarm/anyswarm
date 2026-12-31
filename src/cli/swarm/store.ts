@@ -91,8 +91,12 @@ export class ControlStore {
     this.root = privateRoot(resolve(root));
     this.db = new DatabaseSync(join(this.root, "control.sqlite"));
     this.db.exec(
-      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS close_requests(launch TEXT PRIMARY KEY,request TEXT); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
+      `PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS launches(launch TEXT PRIMARY KEY,project TEXT,directory TEXT,request TEXT,hash TEXT,config TEXT,created INTEGER,deadline INTEGER,state TEXT,pid INTEGER,port INTEGER,token TEXT,run TEXT,view TEXT,UNIQUE(project,request)); CREATE TABLE IF NOT EXISTS commands(launch TEXT,request TEXT,hash TEXT,state TEXT,result TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS close_requests(launch TEXT,request TEXT,PRIMARY KEY(launch,request)); CREATE TABLE IF NOT EXISTS cursors(launch TEXT,client TEXT,sequence INTEGER,PRIMARY KEY(launch,client));`,
     );
+    const closeColumns = this.db.prepare("PRAGMA table_info(close_requests)").all() as Array<{ name: string; pk: number }>;
+    if (closeColumns.some((column) => column.name === "launch" && column.pk === 1)) {
+      this.db.exec("BEGIN IMMEDIATE; CREATE TABLE close_requests_v2(launch TEXT,request TEXT,PRIMARY KEY(launch,request)); INSERT OR IGNORE INTO close_requests_v2 SELECT launch,request FROM close_requests; DROP TABLE close_requests; ALTER TABLE close_requests_v2 RENAME TO close_requests; COMMIT;");
+    }
     this.db
       .prepare(
         "UPDATE launches SET state='unreachable' WHERE state='reserved' AND pid IS NULL AND created<?",
@@ -177,7 +181,7 @@ export class ControlStore {
   requestClose(id: string, request?: string) {
     if (request)
       this.db
-        .prepare("INSERT INTO close_requests VALUES(?,?) ON CONFLICT(launch) DO UPDATE SET request=excluded.request")
+        .prepare("INSERT OR IGNORE INTO close_requests VALUES(?,?)")
         .run(id, request);
     this.db
       .prepare(
@@ -186,11 +190,10 @@ export class ControlStore {
       .run(id);
   }
   closeRequest(id: string) {
-    return (this.db.prepare("SELECT request FROM close_requests WHERE launch=?").get(id) as { request: string } | undefined)?.request;
+    return (this.db.prepare("SELECT request FROM close_requests WHERE launch=? ORDER BY rowid").all(id) as Array<{ request: string }>).map((row) => row.request);
   }
   finishClose(id: string, result: unknown) {
-    const request = this.closeRequest(id);
-    if (request) this.finish(id, request, result);
+    for (const request of this.closeRequest(id)) this.finish(id, request, result);
   }
   closeReserved(id: string, request: string) {
     const row = this.row(id);
@@ -213,7 +216,7 @@ export class ControlStore {
       usage: { inputTokens: null, outputTokens: null, cost: null },
       reason: "cancelled",
     };
-    const closed = this.db
+    this.db
       .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
       .run(JSON.stringify(view), id);
     this.requestClose(id, request);

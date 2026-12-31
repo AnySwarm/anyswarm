@@ -2375,7 +2375,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "5eeb447f08ccdaef166d3d316d90d2dd6eb18100ad00f7426a93c4a01c44035f"
+    "sha256": "4a76a70f114f47474b828bbac79c98bc28c454b31ef47d4b3ed8021b1893e395"
   },
   {
     "path": "src/cli/swarm/program.ts",
@@ -2397,7 +2397,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "624fde1ff341a7dff4a68d5b21814364d01b4d2cc0b361db842007cc42eb0c0a"
+    "sha256": "7b89f4d00d337817ce834ce81ec7b68713a674dede40b60677c01d5811ebcb13"
   },
   {
     "path": "src/cli/swarm/validate.ts",
