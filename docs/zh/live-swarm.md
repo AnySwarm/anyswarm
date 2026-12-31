@@ -87,3 +87,13 @@ SDK 编写者仍可从[零模型快速开始](quickstart.md)和 [Program 指南]
 受信任本地账户选择顺序为显式 account-directory、继承的 CODEX_HOME、最后 ~/.codex。只向本地 owner 传递账户路径，不复制凭据，不加入 Docker 成员环境。包装脚本覆盖配置时仍应明确真实 executable 和账户目录。
 
 交接时，验证器对比检查前后的 Git 已提交文件树、未提交改动和未跟踪文件。输入改变或任一次清点不完整时，检查会标为过期，请在输入稳定后重测。两次观察之间已还原的改动和被忽略的依赖需要另行核验。
+
+### 可选的 Linux 项目访问限制
+
+在受信 Host 环境中把 `ANYSWARM_CODEX_PROJECT` 设为借用项目的规范绝对根目录。用 `CODEX_HOME` 指向独立的 0700 私有目录。把原生二进制本身放到 PATH，CLI 也可用 `--codex-binary`。仅支持 Linux x64 Codex 0.180.0，SHA-256 为 `046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b`。账户、控制根和项目分别放在 /tmp 或 /home/用户名 下的不同目录中。项目中不要放 .codex、.agents 或不应由成员读取的资料。
+
+限定模式只在当前客户端进程中将 Git 项目标记为不受信，避免自动保存项目信任。Shell 写入仍按所选权限执行。专用账户配置中不得包含 `projects` 项，即使已有条目只涉及当前项目也会拒绝执行。
+
+专用 config.toml 只设置 model、model_provider 和唯一匹配的 model_providers 项。该项包含 name、base_url（`http://127.0.0.1:端口/v1`）、wire_api（`responses`），可选原生 experimental_bearer_token。不要复用日常账户。假设提供方名为 local，可执行 `anyswarm swarm start --auth-mode gateway --provider local --permission read-only --goal "运行 node --test" --time-ms 60000`。需要编辑时使用 workspace-write。相同环境设置适用于 swarm mcp 和绑定该工作区的 SDK localCodexProfile。后续客户端也要保留设置。配置不支持时会拒绝执行，收到启动回执后还要通过 inspect 查看成员状态。
+
+Shell 可读取客户端的最小 Linux 运行时及指定的 Node、Codex 二进制。受信 Host 和 app-server 仍可访问账户。模型请求会替换已知路径前缀，项目内容或编码后的工具输出仍可能包含私密信息。取消环境变量会恢复原有较宽的本地权限。
