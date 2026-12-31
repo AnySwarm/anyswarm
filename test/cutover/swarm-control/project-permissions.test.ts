@@ -29,7 +29,7 @@ test("a project route requires confirmed scope and exactly the shell tools on ev
   }, { directory: "/state", cwd: "/project" } as StateStore,
   { account: "/account", admitted: () => allowed ? { model: "model", target } : undefined });
   t.after(() => route.close());
-  const call = async (names: string[], token = route.apiKey) => (await fetch(route.baseUrl + "/responses", {
+  const call = async (names: string[], token: string = route.apiKey) => (await fetch(route.baseUrl + "/responses", {
     method: "POST", headers: { "x-anyswarm-route": token },
     body: JSON.stringify({ model: "model", tools: names.map(name => ({ name, type: "function" })) }),
   })).ok;
