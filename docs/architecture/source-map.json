@@ -1513,6 +1513,22 @@
     "sha256": "497fe40990704328fb21487b80d096c265a9034837da67d4f345462760a31208"
   },
   {
+    "path": "examples/swarm-program/autoresearch-migration/index.ts",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "654f287255093d71deb8542f8d43ce70e97f5b3f6888631a79fd4bcc4505e46d"
+  },
+  {
+    "path": "examples/swarm-program/autoresearch-migration/offline-verify.mjs",
+    "chapters": [
+      "30-swarm-program.md",
+      "31-program-cutover.md"
+    ],
+    "sha256": "1e5c417a26567125b258d69f4afa04df48cd8041db860f02a21fc0f6ec53e0a0"
+  },
+  {
     "path": "examples/swarm-program/claims.ts",
     "chapters": [
       "30-swarm-program.md",
