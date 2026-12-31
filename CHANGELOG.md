@@ -5,7 +5,9 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
-- Preserve the original `close` request receipt across owner startup races. A close admitted before the endpoint exists records its request identity, returns the matching terminal receipt after cancellation, and rejects changed same-key retries while keeping unresolved resources visible.
+- Serialize only the bounded SQLite schema/WAL initialization retry when concurrent clients first open a fresh swarm control root. A transient `database is locked` during journal setup no longer turns an identical `start` into a generic `UNAVAILABLE`, while non-lock errors and a five-second contention limit still fail closed.
+
+- Preserve every accepted `close` request identity across owner startup races. Each request receives its own terminal receipt, same-key CLI/MCP retries return the matching result, and changed arguments conflict without relabelling unresolved resources as released.
 
 - Add explicit trusted local Codex Gateway auth mode. ChatGPT login remains the default, Gateway selection requires a configured provider name and matching native configuration, and authentication failures do not fall back between modes. Sandbox, project and sensitive-account boundaries remain unchanged.
 
