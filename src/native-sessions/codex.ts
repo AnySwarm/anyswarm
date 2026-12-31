@@ -14,10 +14,11 @@ export async function codexTurn(input: NativeInput, store: StateStore, invoke: I
   } finally { route?.close(); }
 }
 
-async function explicitTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit,
-  route: { baseUrl: string; apiKey: string }): Promise<string> {
+export async function explicitTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit,
+  route: { baseUrl: string; apiKey: string }, connect?: () => RpcProcess): Promise<string> {
   const settings = input.settings;
   writeFileSync(join(store.directory, 'config.toml'), [
+    ...(connect ? ['cli_auth_credentials_store="file"', 'check_for_update_on_startup=false', 'feedback.enabled=false'] : []),
     'project_doc_max_bytes=0', 'agents.enabled=false', 'model_provider="anyswarm"',
     'model=' + JSON.stringify(settings.model), 'model_reasoning_effort=' + JSON.stringify(settings.effort),
     'web_search="disabled"', 'analytics.enabled=false',
@@ -26,7 +27,7 @@ async function explicitTurn(input: NativeInput, store: StateStore, invoke: Invok
     'base_url=' + JSON.stringify(route.baseUrl), 'wire_api="responses"',
     'env_key="ANYSWARM_SESSION_API_KEY"', 'request_max_retries=0', 'stream_max_retries=0',
   ].join('\n') + '\n', { mode: 0o600 });
-  const rpc = new RpcProcess(settings.binary ?? '/opt/anyswarm-backends/node_modules/.bin/codex', ['app-server'], {
+  const rpc = connect ? connect() : new RpcProcess(settings.binary ?? '/opt/anyswarm-backends/node_modules/.bin/codex', ['app-server'], {
     HOME: store.directory, CODEX_HOME: store.directory, ANYSWARM_SESSION_API_KEY: route.apiKey,
   });
   let threadId: string | undefined;
@@ -97,7 +98,7 @@ async function explicitTurn(input: NativeInput, store: StateStore, invoke: Invok
       ...(resumed ? { threadId: store.previous!.id, excludeTurns: true } : {
         ephemeral: false, allowProviderModelFallback: false, dynamicTools: input.tools.map(tool => ({ type: 'function', ...tool, deferLoading: false })),
       }),
-      cwd: store.cwd, model: settings.model, modelProvider: 'anyswarm',
+      cwd: connect ? store.directory : store.cwd, model: settings.model, modelProvider: 'anyswarm',
       developerInstructions: settings.instructions,
       sandbox: settings.workspace === 'writable' ? 'danger-full-access' : 'read-only', approvalPolicy: 'never',
       config: {

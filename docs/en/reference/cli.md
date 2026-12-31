@@ -24,6 +24,8 @@ Start/create require `goal` and finite `timeMs` (at most 24 hours). Defaults: fo
 
 `--codex-binary`, `--account-directory` and `--deployment` are trusted CLI/deployment settings, never MCP model-tool arguments. Deployment modules export `profile({environment, project, observe, command, row, signal})` and must honor cancellation and the approved account/isolation boundary. Do not execute untrusted deployment modules. A Docker factory uses a #423 managed Workspace and `sessionProfile` with an explicit worker route; it cannot use `localCodexProfile` or local credentials. The owner validates expiry/cancellation again after an uncooperative preparation callback returns.
 
+On macOS the binary, account directory and deployment overrides are rejected. See [controlled Codex](../live-swarm.md) for the read-only default, explicit write grant and separately authenticated CLI-only loopback Responses route.
+
 | 0.7 interface / environment | Candidate behavior and upgrade |
 | --- | --- |
 | Plugin `swarm_start` / `swarm_create` / seven control tools | Same names; new protocol, launch receipts, project identity and revision rules. Reinstall plugin 0.2.0. No adoption of 0.7 private live state. |
@@ -37,6 +39,6 @@ Start/create require `goal` and finite `timeMs` (at most 24 hours). Defaults: fo
 | Pi / DSH workers | Available through existing session Profiles and an explicit trusted deployment. Their lack of local Codex steering is reported as queued input. |
 | Claude Code / Orca callers | May use the CLI or MCP when their host supports supervision. No new caller-specific integration is claimed. |
 | OpenSandbox / remote workers | Existing configured environment contract. No local-account forwarding, cross-machine owner or automatic isolation downgrade. |
-| Linux / macOS | This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS is currently unsupported. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified. |
+| Linux / macOS | This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS offers controlled Codex with project-root text tools and no shell. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified. |
 
 Errors include `CONFLICT`, `AMBIGUOUS`, `DENIED`, `FULL`, `WRITERS_UNCERTAIN`, `MISSING_LOGIN`, `UNSUPPORTED`, `BACKGROUND_UNAVAILABLE` and `OWNER_UNREACHABLE`. Unsupported protocol or endpoint identity fails before task data is sent. A killed owner provides read-only cached state; unresolved ownership must be inspected/reconciled separately before a new launch. A mutation with uncertain effects is not automatically replayed. Do not interpret `pending`, a native session-open frame, an activation settlement or a successful query as task verification.

@@ -7,6 +7,7 @@ import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { directoryProvider, processExecutor } from '../process/index.js';
+import { DirectoryStore, providerFor } from '../process/store.js';
 import type { Lease } from '../contracts/ports.js';
 import type { Activation, Agent, AgentPort, Json } from '../contracts/sdk.js';
 import type { ExecutionEnvironment, SessionCommand, SessionIO } from '../contracts/session.js';
@@ -43,6 +44,15 @@ export interface LocalWorktreeOptions {
 
 /** A trusted Linux worktree. This adapter does not provide filesystem or network isolation. */
 export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironment {
+  return worktree(options);
+}
+
+/** @internal Directory and release plumbing for the controlled Darwin adapter. */
+export function darwinWorktree(options: { root: string }): ExecutionEnvironment {
+  return worktree({ root: options.root }, new DirectoryStore(options, true));
+}
+
+function worktree(options: LocalWorktreeOptions, leaf?: DirectoryStore): ExecutionEnvironment {
   requireValue(options && isAbsolute(options.root));
   requireValue(!options.repository || isAbsolute(options.repository));
   requireValue(!options.projectsRoot || isAbsolute(options.projectsRoot));
@@ -50,7 +60,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
   requireValue(options.stopMs === undefined || Number.isSafeInteger(options.stopMs) && options.stopMs > 0 && options.stopMs <= 60000);
   requireValue(!options.revision || typeof options.revision === 'string' && !options.revision.startsWith('-') && !options.revision.includes('\0'));
   requireValue(!options.user || [options.user.uid, options.user.gid].every(n => Number.isSafeInteger(n) && n > 0));
-  const base = directoryProvider({ root: options.root });
+  const base = leaf ? providerFor(leaf) : directoryProvider({ root: options.root });
   const entries = new Map<string, Entry>();
   const stopping = new Map<string, Promise<'stopped' | 'unknown'>>();
   const register = (lease: Lease, agent: Agent, binding?: Workspace) => {
@@ -68,6 +78,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
     // Do not publish a running writer until that setup has succeeded.
     let executor: ReturnType<typeof processExecutor>;
     try {
+      if (leaf) return 'failed'; // The Darwin adapter must provide its own supervised transport.
       executor = processExecutor({
         root: options.root, command: process.execPath, args: [translator],
         env: { PATH: process.env.PATH ?? '/usr/bin:/bin' },
@@ -205,7 +216,7 @@ export function localWorktree(options: LocalWorktreeOptions): ExecutionEnvironme
     return lease;
   }
   return {
-    trustedLocal: true,
+    ...(leaf ? {} : { trustedLocal: true as const }),
     provider: {
       ...base,
       allocate: allocateProject,

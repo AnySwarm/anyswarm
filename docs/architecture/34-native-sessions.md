@@ -1,5 +1,7 @@
 # 34. Native Agent sessions
 
+The [Darwin deployment](38-live-control.md#controlled-codex-on-macos) replaces the nested Node worker with a supervised stdio client. The Host supplies the project association to StateStore, while the actual Codex cwd and HOME are private. The authenticated account path is referenced in place for signed-in calls. The separate loopback API route uses a private proxy token. Both disable Shell and native patch tools, restrict dynamic calls to declared names and bind thread, activation and turn identities. The local route still checks account type and declines approvals. Member state survives activations until release.
+
 The native session Worker accepts one activation over a private JSON line
 protocol. Deployment chooses Codex, Pi, DSH or FreeHand. The surrounding
 ExecutionEnvironment owns the lease, working directory, process tree, isolation

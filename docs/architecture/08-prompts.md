@@ -4,6 +4,14 @@
 
 The [process adapter](../../src/process/index.ts) receives the current activation and its scoped port. A trusted command reads one JSON line containing `self`, `activation`, `cause` and the current binding projection. Its tool requests and the replies use the same line protocol. The application owns any additional model instructions inside that command.
 
+On Darwin the live Program prepends `Member: ${entry.state.name}` and `Only use the listed project tools. No shell or project scripts.` on separate lines before the ordinary activation prompt. The name is assigned by the owner. The Host sends the resulting text through the controlled Codex turn. On thread creation it supplies the following dynamic functions. Each takes an object with no additional properties. All have a required string path. Check and write also require string text.
+
+- `project_read` — “Read a UTF-8 file at the project root. No links or hidden files.”
+- `project_check` — “Test exact file contents against expected text. Never executes code.”
+- `project_write` — “Create or replace a project-root text file. No links or hidden files.” Only for explicit workspace-write.
+
+The tool result is the serialized text, comparison outcome, write confirmation or denial. Resume reuses the thread and each invocation still checks the current allowlist.
+
 For `codexExecutor` the host selects the configured Medium and topic from current grants for managed, receipted appends. Only a nonempty string on `start` or `input` reaches the CLI. The complete prompt is that string, unchanged, sent by `child.stdin.end(input)`. No roster, grant, proof, wrapper or repository system text is added. Invalid input or a missing grant ends the turn before the command starts. The CLI can construct its own additional context. AnySwarm cannot recover that context from the activation.
 
 The command is `codex exec --skip-git-repo-check --ephemeral --sandbox read-only --color never --output-schema <schema> -`. The [complete schema](../../src/process/intent.schema.json) requires a single string property `value` and forbids additional properties. Only after successful exit and writer clearance does the host parse the output and attempt a scoped append under `result-<activation ID>`. The model cannot select an operation or destination. The [opt-in probe](../../test/m2a/codex-probe.ts) supplies exactly `Do not use any tools. Return exactly {"value":"SWARM_OK"}.` as its input. Neither this probe text nor the loopback server's fixed reply is a production default.

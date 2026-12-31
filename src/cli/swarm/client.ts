@@ -3,6 +3,7 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { ControlStore, projectIdentity, type Row } from "./store.js";
+import { isLeafHost, requireDirectoryHost } from "../../process/store.js";
 import { validate } from "./validate.js";
 import { requireValue, type Command, type View } from "./contracts.js";
 export const proof = (token: string, challenge: string) =>
@@ -47,12 +48,22 @@ export async function control(
   trusted = false,
 ): Promise<unknown> {
   requireValue(!process.env.ANYSWARM_MEMBER, "DENIED");
-  const command = validate(input, trusted),
-    project = projectIdentity(cwd),
+  const command = validate(input, trusted);
+  const darwin = isLeafHost();
+  if (command.action === "start" || command.action === "create") {
+    if (darwin) {
+      const { checkDarwin } = await import("./darwin-pair.js");
+      checkDarwin(command);
+      command.permission ??= "read-only";
+    } else requireDirectoryHost();
+  }
+  const project = projectIdentity(cwd),
     store = new ControlStore();
   try {
     if (command.action === "start" || command.action === "create") {
-      const receipt = store.reserve(project, command);
+      const receipt = darwin
+        ? await (await import("./darwin-pair.js")).reservePair(store, project, command)
+        : store.reserve(project, command);
       if (receipt.created) {
         const owner = fileURLToPath(new URL("./owner.js", import.meta.url));
         const child = spawn(
@@ -65,6 +76,8 @@ export async function control(
             env: {
               PATH: process.env.PATH ?? "/usr/bin:/bin",
               HOME: process.env.HOME,
+              ...(darwin ? { GIT_CONFIG_NOSYSTEM: "1" } : {}),
+              ...(command.responsesUrl ? { ANYSWARM_RESPONSES_KEY: process.env.ANYSWARM_RESPONSES_KEY } : {}),
               CODEX_HOME: process.env.CODEX_HOME,
               ANYSWARM_CONTROL_ROOT: store.root,
             },
@@ -82,6 +95,8 @@ export async function control(
       }
       return {
         ...receipt,
+        ...(darwin ? { permission: command.permission, shell: false,
+          tools: ["project_read", "project_check", ...(command.permission === "workspace-write" ? ["project_write"] : [])] } : {}),
         protocol: 1,
         projectMode: command.workspace ?? "borrowed",
         maxAgents: command.maxAgents ?? 6,

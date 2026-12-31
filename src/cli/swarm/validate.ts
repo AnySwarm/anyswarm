@@ -22,6 +22,7 @@ const keys = new Set([
   "backend",
   "model",
   "provider",
+  "responsesUrl",
   "effort",
   "permission",
   "deployment",
@@ -33,6 +34,11 @@ const keys = new Set([
 export function validate(input: unknown, trusted = false): Command {
   requireValue(input && typeof input === "object" && !Array.isArray(input));
   const x = input as Command;
+  if (x.responsesUrl !== undefined) {
+    requireValue(trusted && process.platform === "darwin" && ["start", "create"].includes(x.action), "DENIED");
+    requireValue(typeof x.responsesUrl === "string" && /^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/v1$/.test(x.responsesUrl) &&
+      URL.canParse(x.responsesUrl) && !!x.model && !x.provider && !!process.env.ANYSWARM_RESPONSES_KEY?.trim());
+  }
   requireValue(Object.keys(x).every((k) => keys.has(k)));
   requireValue(actions.includes(x.action));
   for (const key of [

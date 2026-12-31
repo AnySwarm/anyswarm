@@ -51,7 +51,7 @@ export function projectIdentity(cwd: string): Project {
   let directory = launchDirectory;
   try {
     directory = realpathSync(
-      execFileSync("git", ["-C", directory, "rev-parse", "--show-toplevel"], {
+      execFileSync(process.platform === "darwin" ? "/usr/bin/git" : "git", ["-C", directory, "rev-parse", "--show-toplevel"], {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }).trim(),
@@ -154,6 +154,9 @@ export class ControlStore {
       .get(id, id) as Row | undefined;
     requireValue(row, "NOT_FOUND");
     return row;
+  }
+  hasLaunch(project: string, request: string) {
+    return !!this.db.prepare("SELECT 1 FROM launches WHERE project=? AND request=?").get(project, request);
   }
   rows(project: string) {
     return this.db

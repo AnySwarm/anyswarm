@@ -5,6 +5,10 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Enable built-in controlled Codex on macOS through live CLI and MCP. Default to read-only project text tools, require explicit permission for writes and block takeover without writer exit evidence. The CLI also accepts a separately authenticated loopback Responses endpoint. Shell commands and custom launchers remain unavailable. Enforce the 64 KiB limit on raw UTF-8 text, replay historical launch receipts after takeover and distinguish missing local sign-in from denied account access. Allow a new request after the Owner records a managed preparation failure before Run startup, including a timeout with an initialized empty registry. Stop forwarding when the project helper exits unexpectedly.
+
+- Reject live `start` and `create` on unsupported hosts before issuing a launch receipt. Existing offline views and pending command receipts remain accessible.
+
 - Bind live verification to the committed Git tree and observed edits. A changed tree or incomplete inventory blocks a passing handoff until it can be checked again.
 
 - Restore the live Codex journey with a background owner, retryable CLI/MCP and bundled plugin. Share one current or managed project, reconnect, revise goals and fence writers before replacement. Add explicit local ChatGPT sign-in with bounded workspace permissions, evidence-driven continuation and truthful unreachable/pending cleanup. Scripted, installed-plugin and real-environment acceptance remain separately recorded in #426.

@@ -13,7 +13,10 @@ export async function deployment(
   observe: (e: SessionEvent) => void,
   signal?: AbortSignal,
 ) {
-  const environment = localWorktree({ root: join(root, "leases") });
+  const options = { root: join(root, "leases") };
+  const darwin = process.platform === "darwin" ? await import("./darwin-pair.js") : undefined;
+  darwin?.checkDarwin(command);
+  const linux = darwin ? undefined : localWorktree(options);
   const project =
     command.workspace === "managed"
       ? await prepareWorkspace({
@@ -22,8 +25,9 @@ export async function deployment(
           seed: {
             directory: row.directory,
             files: execFileSync(
-              "git",
+              darwin ? "/usr/bin/git" : "git",
               [
+                ...(darwin ? ["-c", "core.fsmonitor=false"] : []),
                 "-C",
                 row.directory,
                 "ls-files",
@@ -39,6 +43,12 @@ export async function deployment(
           },
         })
       : await prepareWorkspace({ kind: "borrowed", directory: row.directory });
+  if (darwin) {
+    const profile = darwin.pairProfile(root, project, command, observe);
+    return { profile, review: undefined, directory: project.directory,
+      projectId: project.kind === "managed" ? project.id : undefined };
+  }
+  const environment = linux!;
   if (command.deployment) {
     requireValue(isAbsolute(command.deployment));
     const factory = (await import(pathToFileURL(command.deployment).href)) as {

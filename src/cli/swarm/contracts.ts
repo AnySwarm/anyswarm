@@ -34,6 +34,7 @@ export interface Command {
   backend?: "codex" | "script";
   model?: string;
   provider?: string;
+  responsesUrl?: string;
   effort?: string;
   permission?: "read-only" | "workspace-write";
   /** Trusted deployment fixture, never supplied by a model tool. */

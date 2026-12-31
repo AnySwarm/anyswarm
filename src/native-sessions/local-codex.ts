@@ -1,16 +1,18 @@
+import type { Json } from "../contracts/sdk.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { writeFileSync, rmSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { timingSafeEqual } from "node:crypto";
 import type { NativeInput } from "../contracts/session.js";
-import { object, RpcProcess, StateStore, text, type Emit } from "./common.js";
+import { object, RpcProcess, StateStore, text, type Emit, type Invoke, digest, serialCalls } from "./common.js";
 
 /** Explicit local sign-in. The account directory is referenced in place, never copied. */
 export async function localCodexTurn(
   input: NativeInput,
   store: StateStore,
   emit: Emit,
+  controlled?: { connect(args: string[], account: string): RpcProcess; invoke: Invoke },
 ): Promise<string> {
   const auth = input.settings.localAuth;
   if (!auth) throw Error("INVALID");
@@ -33,7 +35,7 @@ export async function localCodexTurn(
     "-c",
     'web_search="disabled"',
   ];
-  const rpc = new RpcProcess(
+  const rpc = controlled ? controlled.connect(args, directory) : new RpcProcess(
     input.settings.binary!,
     args,
     { HOME: process.env.HOME!, CODEX_HOME: directory, ANYSWARM_MEMBER: "1" },
@@ -63,7 +65,19 @@ export async function localCodexTurn(
     answer: string | undefined;
   const done = Promise.withResolvers<string>();
   void done.promise.catch(() => {});
-  rpc.onRequest = async () => ({ decision: "decline" });
+  const serial = serialCalls();
+  rpc.onRequest = async frame => {
+    if (!controlled || frame.method !== "item/tool/call") return { decision: "decline" };
+    const p = object(frame.params);
+    if (!threadId || p.threadId !== threadId || (turnId && p.turnId !== turnId)) throw Error("DENIED");
+    turnId ??= text(p.turnId);
+    const name = text(p.tool);
+    if (!input.tools.some(t => t.name === name)) throw Error("DENIED");
+    return serial(async () => {
+      const reply = await controlled.invoke(digest([input.activation, text(p.callId)]), name, p.arguments as Json);
+      return { success: reply.ok, contentItems: [{ type: "inputText", text: JSON.stringify(reply.ok ? reply.value : { code: reply.code }) }] };
+    });
+  };
   rpc.onNotice = (frame) => {
     try {
       const p = object(frame.params);
@@ -216,7 +230,7 @@ export async function localCodexTurn(
       ? text(selectedModel)
       : input.settings.model;
     const options = {
-      cwd: store.cwd,
+      cwd: controlled ? store.directory : store.cwd,
       model,
       modelProvider: provider,
       approvalPolicy: "never",
@@ -228,9 +242,9 @@ export async function localCodexTurn(
         "features.plugins": false,
         "features.remote_plugin": false,
         "features.goals": false,
-        "features.shell_tool": true,
+        "features.shell_tool": !controlled,
         "features.apply_patch_freeform":
-          input.settings.workspace === "writable",
+          !controlled && input.settings.workspace === "writable",
         "sandbox_workspace_write.writable_roots": [store.cwd],
         "sandbox_workspace_write.network_access": false,
         "sandbox_workspace_write.exclude_tmpdir_env_var": true,
@@ -246,7 +260,7 @@ export async function localCodexTurn(
           : {
               ephemeral: false,
               allowProviderModelFallback: false,
-              dynamicTools: [],
+              dynamicTools: controlled ? input.tools.map(t => ({ type: "function", ...t, deferLoading: false })) : [],
             }),
       }),
     );
