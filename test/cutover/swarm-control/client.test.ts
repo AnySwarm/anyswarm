@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -107,5 +107,106 @@ test(
     await call("close", { run: launch });
     const final = await wait((x) => x.status === "closed");
     assert.equal(final.report.resources, "released");
+  },
+);
+
+test(
+  "concurrent first clients initialize a fresh control database before reserving",
+  { timeout: 20000 },
+  async (t) => {
+    const base = mkdtempSync(join(tmpdir(), "live-control-init-")),
+      cwd = join(base, "project"),
+      state = join(base, "control");
+    mkdirSync(cwd);
+    const env = { ...process.env, ANYSWARM_CONTROL_ROOT: state };
+    const call = async (action: string, value: object) =>
+      JSON.parse(
+        (
+          await exec(
+            process.execPath,
+            [cli, "swarm", action, "--json", JSON.stringify(value), "--cwd", cwd],
+            { env, timeout: 5000 },
+          )
+        ).stdout,
+      );
+    const start = {
+      requestId: "same",
+      goal: "fix",
+      timeMs: 15000,
+      count: 2,
+      maxAgents: 6,
+      maxConcurrent: 2,
+      backend: "script",
+      deployment: fixture,
+    };
+    let launch = "";
+    t.after(async () => {
+      if (launch) await call("close", { requestId: "cleanup", run: launch }).catch(() => {});
+      await pause(500);
+      rmSync(base, { recursive: true, force: true });
+    });
+    const receipts = await Promise.all(
+      Array.from({ length: 12 }, () => call("start", start)),
+    );
+    launch = receipts[0].launch;
+    assert.ok(receipts.every((receipt: any) => receipt.launch === launch));
+    assert.equal(receipts.filter((receipt: any) => receipt.created).length, 1);
+  },
+);
+
+test(
+  "a crashed initializer releases SQLite contention for the next start",
+  { timeout: 20000 },
+  async (t) => {
+    const base = mkdtempSync(join(tmpdir(), "live-control-init-crash-")),
+      cwd = join(base, "project"),
+      state = join(base, "control");
+    mkdirSync(cwd);
+    mkdirSync(state, { mode: 0o700 });
+    const env = { ...process.env, ANYSWARM_CONTROL_ROOT: state };
+    const holder = spawn(
+      process.execPath,
+      [
+        "-e",
+        `const {DatabaseSync}=require("node:sqlite");const db=new DatabaseSync(process.argv[1]);db.exec("PRAGMA journal_mode=WAL;CREATE TABLE hold(x);BEGIN EXCLUSIVE;");setTimeout(()=>{},10000);`,
+        join(state, "control.sqlite"),
+      ],
+      { stdio: "ignore" },
+    );
+    const end = Date.now() + 2000;
+    while (!existsSync(join(state, "control.sqlite")) && Date.now() < end)
+      await pause(10);
+    const call = async (action: string, value: object) =>
+      JSON.parse(
+        (
+          await exec(
+            process.execPath,
+            [cli, "swarm", action, "--json", JSON.stringify(value), "--cwd", cwd],
+            { env, timeout: 5000 },
+          )
+        ).stdout,
+      );
+    const start = {
+      requestId: "same",
+      goal: "fix",
+      timeMs: 15000,
+      count: 2,
+      maxAgents: 6,
+      maxConcurrent: 2,
+      backend: "script",
+      deployment: fixture,
+    };
+    let launch = "";
+    t.after(async () => {
+      holder.kill();
+      if (launch) await call("close", { requestId: "cleanup", run: launch }).catch(() => {});
+      await pause(500);
+      rmSync(base, { recursive: true, force: true });
+    });
+    const pending = call("start", start);
+    await pause(300);
+    holder.kill();
+    launch = (await pending).launch;
+    assert.ok(launch);
   },
 );
