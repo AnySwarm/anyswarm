@@ -23,6 +23,7 @@ const strings = [
   "backend",
   "model",
   "provider",
+  "auth-mode",
   "responses-url",
   "effort",
   "permission",

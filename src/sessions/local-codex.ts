@@ -27,6 +27,7 @@ export type LocalCodexOptions = {
   permission?: "read-only" | "workspace-write";
   binary?: string;
   accountDirectory?: string;
+  authMode?: "chatgpt" | "gateway";
   observe?: (event: SessionEvent) => void;
 };
 export type LocalProfile = Profile & {
@@ -52,6 +53,8 @@ function binaryPath(explicit?: string) {
 }
 export function localCodexProfile(options: LocalCodexOptions): LocalProfile {
   if (!options.environment.trustedLocal) throw failure("UNSUPPORTED");
+  if (options.authMode === "gateway" && !options.provider)
+    throw failure("INVALID");
   const selectedAccount =
     options.accountDirectory ??
     process.env.CODEX_HOME ??
@@ -88,6 +91,7 @@ export function localCodexProfile(options: LocalCodexOptions): LocalProfile {
       localAuth: {
         directory: account,
         provider: options.provider,
+        mode: options.authMode ?? "chatgpt",
         configuredModel: !options.model,
         permission: options.permission ?? "workspace-write",
         control: { path, token },
