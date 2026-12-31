@@ -60,7 +60,7 @@ fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({method:m.method,params:
 if(m.method==='initialize')send({id:m.id,result:{}});
 if(m.method==='config/read')send({id:m.id,result:{config:{model:'configured-test',model_provider:'openai'}}});
 if(m.method==='account/read')send({id:m.id,result:{account:{type:'chatgpt'},requiresOpenaiAuth:true}});
-if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-one';send({id:m.id,result:{thread:{id:thread,modelProvider:'gpt_proxy',ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true,writableRoots:[m.params.cwd]}}});}
+if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-one';send({id:m.id,result:{modelProvider:'gpt_proxy',thread:{id:thread,modelProvider:'gpt_proxy',ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true,writableRoots:[m.params.cwd]}}});}
 if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id}}});send({method:'turn/started',params:{threadId:thread,turn:{id}}});fs.appendFileSync(${JSON.stringify(join(projectDir, "proof"))},'one\\n');send({method:'item/completed',params:{threadId:thread,turnId:id,item:{type:'agentMessage',phase:'final_answer',text:'ok'}}});send({method:'turn/completed',params:{threadId:thread,turn:{id,status:'completed'}}});}
 });`,
       { mode: 0o700 },
@@ -208,7 +208,7 @@ fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({method:m.method,params:
 if(m.method==='initialize')send({id:m.id,result:{}});
 if(m.method==='config/read')send({id:m.id,result:{config:{model:'gateway-test',model_provider:'gpt_proxy'}}});
 if(m.method==='account/read')send({id:m.id,result:{account:null}});
-if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-gateway';send({id:m.id,result:{thread:{id:thread,modelProvider:'gpt_proxy',ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true,writableRoots:[m.params.cwd]}}});}
+if(m.method.startsWith('thread/')){thread=m.params.threadId||'thread-gateway';send({id:m.id,result:{modelProvider:'gpt_proxy',thread:{id:thread,modelProvider:'gpt_proxy',ephemeral:false},sandbox:{type:'workspaceWrite',networkAccess:false,excludeTmpdirEnvVar:true,excludeSlashTmp:true,writableRoots:[m.params.cwd]}}});}
 if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id}}});send({method:'turn/started',params:{threadId:thread,turn:{id}}});send({method:'item/completed',params:{threadId:thread,turnId:id,item:{type:'agentMessage',phase:'final_answer',text:'gateway ok'}}});send({method:'turn/completed',params:{threadId:thread,turn:{id,status:'completed'}}});}
 });`,
       { mode: 0o700 },
@@ -302,5 +302,39 @@ if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id
     assert.equal((await threadMismatchRun.result()).outcome, "failed");
     const afterThreadMismatch = readFileSync(log, "utf8").trim().split("\n").map((x) => JSON.parse(x));
     assert.equal(afterThreadMismatch.filter((r) => r.method === "turn/start").length, turnCount);
+
+    writeFileSync(
+      binary,
+      readFileSync(binary, "utf8")
+        .replace("modelProvider:'other'", "modelProvider:'gpt_proxy'")
+        .replace("thread:{id:thread,modelProvider:'gpt_proxy'", "thread:{id:thread,modelProvider:'other'"),
+      { mode: 0o700 },
+    );
+    const nestedMismatchRun = await startSwarm(
+      { profiles: { peer: threadMismatchProfile }, timeout: "2s", until: "initial-turns" },
+      async (s) => {
+        await s.spawn({ name: "nested-mismatch", profile: "peer", workspace: "project", prompt: "must reject" });
+      },
+    );
+    assert.equal((await nestedMismatchRun.result()).outcome, "failed");
+    const afterNestedMismatch = readFileSync(log, "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    assert.equal(afterNestedMismatch.filter((r) => r.method === "turn/start").length, turnCount);
+
+    writeFileSync(
+      binary,
+      readFileSync(binary, "utf8")
+        .replace("thread:{id:thread,modelProvider:'other'", "thread:{id:thread,modelProvider:'gpt_proxy'")
+        .replace("modelProvider:'gpt_proxy',thread:", "thread:"),
+      { mode: 0o700 },
+    );
+    const missingTopLevelRun = await startSwarm(
+      { profiles: { peer: threadMismatchProfile }, timeout: "2s", until: "initial-turns" },
+      async (s) => {
+        await s.spawn({ name: "missing-top-level", profile: "peer", workspace: "project", prompt: "must reject" });
+      },
+    );
+    assert.equal((await missingTopLevelRun.result()).outcome, "failed");
+    const afterMissingTopLevel = readFileSync(log, "utf8").trim().split("\n").map((x) => JSON.parse(x));
+    assert.equal(afterMissingTopLevel.filter((r) => r.method === "turn/start").length, turnCount);
   },
 );

@@ -282,7 +282,10 @@ export async function localCodexTurn(
       sandbox = object(session.sandbox);
     if (
       auth.mode === "gateway" &&
-      (typeof thread.modelProvider !== "string" || thread.modelProvider !== provider)
+      (typeof session.modelProvider !== "string" ||
+        session.modelProvider !== provider ||
+        typeof thread.modelProvider !== "string" ||
+        thread.modelProvider !== provider)
     )
       throw Object.assign(Error("GATEWAY_PROVIDER_MISMATCH"), {
         code: "GATEWAY_PROVIDER_MISMATCH",

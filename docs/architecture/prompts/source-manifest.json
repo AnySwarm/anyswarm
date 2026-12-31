@@ -1444,7 +1444,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "55923181fb612d470f0c1bb36a9bceb77c8c5b3d0dc2b3f171256924ba72fe69"
+    "sha256": "0e442943cc4f9b1ec82c50373d3e8f402669756b996f5ec48f07f82e7abb2444"
   },
   {
     "path": "src/native-sessions/mcp.ts",
