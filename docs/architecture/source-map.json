@@ -2340,7 +2340,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "70beea0e0e28dee05b7e29bbd80b9d08212fd197bfcc799bdbc4c855e680f118"
+    "sha256": "badf23bd35a246fab5366a63d36c94402a879397b314b05b52975bf7355c2a02"
   },
   {
     "path": "src/cli/swarm/evidence.ts",
@@ -2375,7 +2375,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "27c944431c54b7d270030c058bd3a93950b0c9da501c4d1fd5c7a5c652ff9c6b"
+    "sha256": "d26b5d471da53bdc952c710f832b2eb586af692d3d4a6c599853c2bdabeb3cbb"
   },
   {
     "path": "src/cli/swarm/program.ts",
@@ -2397,7 +2397,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "ad11d2bed6bb468002189d446422fdfdac1c990f25a2bcc5c34d0e9e491093e9"
+    "sha256": "54d6a40a9c57b015dcd92b81a6e08a777b9736b51a989fff3793b33ae97423af"
   },
   {
     "path": "src/cli/swarm/validate.ts",

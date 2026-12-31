@@ -238,11 +238,12 @@ export class ControlStore {
       usage: { inputTokens: null, outputTokens: null, cost: null },
       reason: "cancelled",
     };
-    this.db
+    const closed = this.db
       .prepare("UPDATE launches SET state='closed',view=? WHERE launch=? AND pid IS NULL")
       .run(JSON.stringify(view), id);
     this.requestClose(id, request);
-    this.finish(id, request, { status: "confirmed", result: view });
+    if (Number(closed.changes) === 1)
+      this.finish(id, request, { status: "confirmed", result: view });
   }
   isClosing(id: string) {
     return !!this.db

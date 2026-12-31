@@ -120,14 +120,16 @@ async function main() {
   );
   let enteredStart = false;
   let closeIssued = false;
+  let preparationStarted = false;
   const closePoll = setInterval(() => {
     const request = store.closeRequest(id)[0];
-    if (!closeIssued && request && store.isClosing(id)) {
+    if (!closeIssued && preparationStarted && request && store.isClosing(id)) {
       closeIssued = true;
       void executeClose(request).catch(() => {});
     }
   }, 20);
   try {
+    preparationStarted = true;
     const preparing = deployment(
       row,
       command,

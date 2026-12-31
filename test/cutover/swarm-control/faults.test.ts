@@ -60,7 +60,7 @@ test(
 );
 
 test(
-  "close admitted before the owner endpoint is ready still cancels preparation",
+  "close admitted before deployment registers its abort listener still cancels preparation",
   { timeout: 10000 },
   async (t) => {
     const h = setup(t);
