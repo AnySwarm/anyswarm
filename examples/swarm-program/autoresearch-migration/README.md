@@ -24,13 +24,15 @@ npm run build
 node dist/examples/swarm-program/autoresearch-migration/index.js
 ```
 
-The command writes the exported Record to `/tmp/anyswarm-autoresearch-migration-record.json`. A separate process can inspect it without starting a Host or loading an adapter.
+The command writes the exported Record to `/tmp/anyswarm-autoresearch-migration-record.json` and a separate whitelist decision table to `/tmp/anyswarm-autoresearch-migration-evidence.json`. The table contains the same-run `runId`, actual operation IDs, change IDs, cursor versions, result change ID, candidate scores, and the redacted counterexample summary. The Record payload remains unchanged and is intentionally treated as an integrity source, not a business payload store.
 
 ```sh
-node --input-type=module -e "import { readFileSync } from 'node:fs'; import { openRecord } from './dist/src/analysis/index.js'; const r = openRecord(readFileSync('/tmp/anyswarm-autoresearch-migration-record.json')); console.log(JSON.stringify({verify:r.verify(), facts:[...r.history()].length, report:r.report()}, null, 2))"
+node examples/swarm-program/autoresearch-migration/offline-verify.mjs \
+  /tmp/anyswarm-autoresearch-migration-evidence.json \
+  /tmp/anyswarm-autoresearch-migration-record.json
 ```
 
-The offline Record can prove internal consistency, the retained facts, and the report fields. It cannot prove the original model messages, hidden raw trajectories, or a final score that is stored as `null`.
+This verifier is a new offline process. It imports no fixture or historical file, and runs no model or checker. It recomputes the highest stored train score (`56.900842 > 56.839828`) and reports C47, treats the counterexample as a warning, and keeps C52 final as unknown (`null`). The negative checks reject a missing run association and a mismatched run ID. Record `verify` proves consistency and the report fields only. Business recomputation proves the whitelist rule over this sample. Neither proves omitted raw payloads, model messages, or an official final for C52.
 
 ## Open engineering decisions
 

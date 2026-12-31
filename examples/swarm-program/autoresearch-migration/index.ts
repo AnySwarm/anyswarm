@@ -26,6 +26,7 @@ type Candidate = typeof historical.candidates[number];
 type Review = { candidate: string; reviewer: string; kind: 'counterexample'; summary: string; interpretation: string };
 type Selection = { candidate: string; reason: string; officialFinal: number | null };
 type State = { candidates: Candidate[]; reviews: Review[]; selection?: Selection };
+type BusinessCall = { role: string; op: string; operationId: string; changeId?: string; version?: string; candidate?: string; officialFinalAtSelection?: number | null };
 
 /** Selection is data-driven. The candidate ID is never used as a selection rule. */
 export function selectByStoredTrain(candidates: readonly Candidate[]): Candidate {
@@ -45,9 +46,18 @@ const medium = defineMedium({
     const state = (tx.get('state') ?? { candidates: [], reviews: [] }) as State;
     if (op === 'read') return state;
     const body = input as { candidate?: Candidate; review?: Review; selection?: Selection };
-    if (op === 'publish' && body.candidate) tx.put('state', { ...state, candidates: [...state.candidates, body.candidate] });
-    if (op === 'review' && body.review) tx.put('state', { ...state, reviews: [...state.reviews, { ...body.review, reviewer: subject }] });
-    if (op === 'select' && body.selection) tx.put('state', { ...state, selection: body.selection });
+    if (op === 'publish' && body.candidate) {
+      tx.put('state', { ...state, candidates: [...state.candidates, body.candidate] });
+      return { ...body, change: tx.append('research', { kind: 'candidate', candidate: body.candidate.id }) };
+    }
+    if (op === 'review' && body.review) {
+      tx.put('state', { ...state, reviews: [...state.reviews, { ...body.review, reviewer: subject }] });
+      return { ...body, change: tx.append('research', { kind: 'review', candidate: body.review.candidate }) };
+    }
+    if (op === 'select' && body.selection) {
+      tx.put('state', { ...state, selection: body.selection });
+      return { ...body, change: tx.append('research', { kind: 'selection', candidate: body.selection.candidate }) };
+    }
     return body;
   },
 });
@@ -74,16 +84,28 @@ export const migrationProgram = defineSwarm({
 });
 
 export async function runMigration() {
+  const calls: BusinessCall[] = [];
   const executor = (profile: string) => scriptExecutor(async (port: AgentPort) => {
     if (port.cause.kind !== 'start') return;
     const m = await bound(port);
-    if (profile === 'author-c47') await port.invoke(m, 'publish', { candidate: historical.candidates[0] }, request('publish-c47'));
-    if (profile === 'author-c52') await port.invoke(m, 'publish', { candidate: historical.candidates[1] }, request('publish-c52'));
-    if (profile === 'reviewer') await port.invoke(m, 'review', { review: { candidate: 'C47', kind: 'counterexample', summary: historical.inputs[0].summary, interpretation: '局部反例记录风险，不能等于官方失败' } }, request('review-c47'));
+    const invoke = async (op: string, input: Parameters<AgentPort['invoke']>[2], requestId: string, candidate?: string) => {
+      const result = await port.invoke(m, op, input, request(requestId));
+      const value = result.value as { change?: { changeId?: string } };
+      const selection = input && typeof input === 'object' && !Array.isArray(input) && 'selection' in input
+        ? input.selection as { officialFinal?: number | null } : undefined;
+      calls.push({ role: profile, op, operationId: result.operationId, version: result.version,
+        changeId: value.change?.changeId, candidate, officialFinalAtSelection: selection?.officialFinal });
+      return result;
+    };
+    if (profile === 'author-c47') await invoke('publish', { candidate: historical.candidates[0] }, 'publish-c47', 'C47');
+    if (profile === 'author-c52') await invoke('publish', { candidate: historical.candidates[1] }, 'publish-c52', 'C52');
+    if (profile === 'reviewer') await invoke('review', { review: { candidate: 'C47', kind: 'counterexample', summary: historical.inputs[0].summary, interpretation: '局部反例记录风险，不能等于官方失败' } }, 'review-c47', 'C47');
     if (profile === 'selector') {
       const state = (await port.invoke(m, 'read', {}, request('read'))).value as State;
       const selected = selectByStoredTrain(state.candidates);
-      await port.invoke(m, 'select', { selection: { candidate: selected.id, reason: 'highest stored train score; cancellation/not-run is not zero', officialFinal: selected.final } }, request('select'));
+      // Selection happens before any final evaluation. The post-selection historical final
+      // is deliberately excluded from this decision payload.
+      await invoke('select', { selection: { candidate: selected.id, reason: 'highest stored train score; cancellation/not-run is not zero', officialFinal: null } }, 'select', selected.id);
       await port.invoke((await port.bindings()).find(item => item.name === 'result')!.medium, 'append', { topic: 'done', data: { selected: selected.id } }, request('done'));
     }
   });
@@ -93,14 +115,22 @@ export async function runMigration() {
   const report = await handle.result();
   const recordBytes = await handle.exportRecord();
   const record = openRecord(recordBytes);
-  return { report, recordBytes, record, verdict: record.verify(), history: [...record.history()], historical };
+  return { report, recordBytes, record, verdict: record.verify(), history: [...record.history()], historical, calls };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await runMigration();
   const recordPath = '/tmp/anyswarm-autoresearch-migration-record.json';
   writeFileSync(recordPath, result.recordBytes, { mode: 0o600 });
+  const evidencePath = '/tmp/anyswarm-autoresearch-migration-evidence.json';
+  const resultData = result.report.result && typeof result.report.result === 'object' && !Array.isArray(result.report.result)
+    ? result.report.result as { readonly changeId?: string } : undefined;
+  const evidence = { schema: 1, runId: result.report.runId, resultChangeId: resultData?.changeId ?? null,
+    calls: result.calls, candidates: result.historical.candidates, counterexample: result.historical.inputs[0],
+    rule: 'select candidate with greatest stored train; counterexample is warning; final null remains unknown',
+    recordPath, recordSha256: (await import('node:crypto')).createHash('sha256').update(result.recordBytes).digest('hex') };
+  writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n', { mode: 0o600 });
   console.log(JSON.stringify({ recordPath, report: result.report, verify: result.verdict,
-    historyFacts: result.history.length, selected: result.historical.candidates[0].id,
+    evidencePath, historyFacts: result.history.length, selected: result.historical.candidates[0].id,
     c52Final: result.historical.candidates[1].final }, null, 2));
 }
