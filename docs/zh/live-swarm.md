@@ -26,6 +26,8 @@ anyswarm swarm start --backend codex --count 2 --time-ms 120000 \
 
 本地账号目录不存在时，CLI 在启动前返回 `MISSING_LOGIN`。无权访问目录时返回 `DENIED`。新团队接管后，使用先前请求 ID 和相同参数重试仍会返回原启动回执，不影响新团队。
 
+若托管导入失败且最后一条变更为 `managed.preparation-failed-before-start`，请修正导入文件的选择，在同一项目下使用新请求 ID 启动。重试原 ID 仍返回原回执。缺少该证据的历史失败可能继续阻止接管。
+
 统一使用同一个控制目录。资源处于 pending 时保留项目及注册表。退出证据缺失时，即使 PID 已消失也拒绝重占。
 
 ## Linux 与通用客户端配置

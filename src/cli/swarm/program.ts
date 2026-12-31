@@ -172,6 +172,10 @@ export class InteractiveRun {
     }
     this.refresh();
   }
+  recordPreparationFailure() {
+    requireValue(this.view.status === "closed" && !this.run && !this.view.run);
+    this.note("managed.preparation-failed-before-start");
+  }
   async start(
     profile: Profile,
     directory: string,

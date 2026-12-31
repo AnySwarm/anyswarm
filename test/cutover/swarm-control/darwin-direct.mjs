@@ -181,7 +181,8 @@ try{
   run=first.launch;
   assert.equal((await call('start',start)).created,false);
   await wait(()=>counts[0]===9&&counts[1]===3);
-  await assert.rejects(call('start',{...start,requestId:'other'}));
+  await assert.rejects(call('start',{...start,requestId:'other'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
+  await assert.rejects(call('start',{...start,workspace:'managed',requestId:'active-block'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
   const initial=await view(),a=initial.members[0],b=initial.members[1];
   assert.ok(a.session&&b.session&&a.session!==b.session);
   await call('interrupt',{run,member:a.id,expectedTurnId:a.activation,requestId:'one'});
@@ -244,6 +245,42 @@ try{
   await call('spawn',{run,requestId:'join',count:1});
   await wait(async()=> (await view()).counts?.waiting===1);
   await close();
+  mode='managed';
+  const managed={...start,workspace:'managed',permission:'read-only',requestId:'bad-seed',count:1};
+  // Select only a valid seed and one symlink. Repair the selection, keeping the project and control root.
+  const exclude=join(cwd,'.git','info','exclude');
+  writeFileSync(exclude,'*\n!sum.json\n!link.txt\n');
+  const bad=await call('start',managed);
+  run=bad.launch;
+  await wait(async()=> (await view()).status==='closed');
+  const rejected=await view();
+  assert.equal(rejected.reason,'DENIED');
+  assert.equal(rejected.run,undefined);
+  assert.equal(rejected.changes.at(-1).kind,'managed.preparation-failed-before-start');
+  await wait(async()=> (await view()).readOnly===true);
+  assert.equal(existsSync(join(state,run,'leases','leaf.sqlite')),false);
+  console.log('managed seed rejected before allocation',rejected.reason);
+  const retryBad=async()=>{
+    const retry=await call('start',managed);
+    assert.equal(retry.launch,bad.launch);
+    assert.equal(retry.deadline,bad.deadline);
+    assert.equal(retry.created,false);
+    assert.equal(retry.state,'closed');
+    await assert.rejects(call('start',{...managed,goal:'changed'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
+  };
+  await retryBad();
+  writeFileSync(exclude,'*\n!sum.json\n');
+  run=(await call('start',{...managed,requestId:'fixed-seed'})).launch;
+  assert.notEqual(run,bad.launch);
+  await wait(async()=> (await view()).counts?.waiting===1);
+  const copy=(await view()).resultDirectory;
+  assert.notEqual(copy,cwd);
+  assert.equal(readFileSync(join(copy,'sum.json'),'utf8'),'5');
+  await retryBad();
+  assert.equal((await view()).status,'open');
+  await close();
+  assert.equal(readFileSync(join(copy,'sum.json'),'utf8'),'5');
+  console.log('managed retry preserved failed receipt and released replacement');
   mode='timeout';
   const before=counts[0];
   run=(await call('start',{...start,permission:'read-only',requestId:mode,count:1,timeMs:4000,turnMs:2000})).launch;
@@ -270,7 +307,8 @@ try{
     await pause(6700);
   } finally { db.exec('ROLLBACK'); db.close(); }
   await wait(async()=> (await view()).report?.resources==='pending',20000);
-  await assert.rejects(call('start',{...start,requestId:'must-block'}));
+  await assert.rejects(call('start',{...start,requestId:'must-block'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
+  await assert.rejects(call('start',{...managed,requestId:'managed-block'}),e=>JSON.parse(e.stderr).code==='CONFLICT');
   const row=read(path,'SELECT state,writer,session FROM leases')[0];
   assert.ok(row.writer && row.session && row.state==='active');
   const owner=read(join(state,'control.sqlite'),'SELECT launch,pid FROM launches').find(x=>x.launch===run).pid;

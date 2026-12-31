@@ -206,9 +206,16 @@ export async function reservePair(store: ControlStore, project: Project, command
     if (store.hasLaunch(project.identity, command.requestId!)) return store.reserve(project, command);
     const previous = db.prepare('SELECT launch FROM claims WHERE project=?').get(project.identity);
     if (!previous) requireValue(store.rows(project.identity).length === 0, 'CONFLICT');
-    if (previous) {
-      const row = store.row(String(previous.launch));
-      const view = row.view && JSON.parse(row.view);
+    const row = previous && store.row(String(previous.launch));
+    const view = row?.view && JSON.parse(row.view);
+    // Only the claimed Owner can persist this terminal transition before run.start.
+    // A lease directory contradicts a pre-allocation failure. Use normal fencing then.
+    const unstarted = row && row.project === project.identity && row.launch === previous?.launch &&
+      row.state === 'closed' && row.run === null && view?.launch === row.launch &&
+      view.status === 'closed' && view.projectMode === 'managed' && !view.run &&
+      view.changes?.at(-1)?.kind === 'managed.preparation-failed-before-start' &&
+      !lstatSync(join(store.root, row.launch, 'leases'), { throwIfNoEntry: false });
+    if (row && !unstarted) {
       const root = join(store.root, row.launch, 'leases');
       requireValue(existsSync(join(root, 'leaf.sqlite')), 'CONFLICT');
       const registry = new DatabaseSync(join(root, 'leaf.sqlite'), { readOnly: true });

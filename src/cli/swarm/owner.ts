@@ -105,6 +105,7 @@ async function main() {
     },
     Math.max(0, row.deadline - Date.now()),
   );
+  let enteredStart = false;
   try {
     const config = await deployment(
       row,
@@ -117,6 +118,8 @@ async function main() {
       !run.preparation.signal.aborted && Date.now() < row.deadline,
       "EXPIRED",
     );
+    // Once start is entered even a rejected promise can leave live writers.
+    enteredStart = true;
     await run.start(
       config.profile,
       config.directory,
@@ -131,7 +134,9 @@ async function main() {
         ? "expired"
         : "cancelled"
       : ((error as { code?: string }).code ?? "UNAVAILABLE");
-    store.update(id, run.view);
+    if (process.platform === "darwin" && command.workspace === "managed" && !enteredStart)
+      run.recordPreparationFailure();
+    else store.update(id, run.view);
   } finally {
     finishing = true;
     clearTimeout(deadline);
