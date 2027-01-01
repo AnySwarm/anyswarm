@@ -16,7 +16,7 @@ order: 16
 - macOS 仅支持签名的独立 Codex，限根目录文本工具，写入需显式授权。UTF-8 上限 64 KiB，内容断言比较全文，不提供 Shell。
 
 - 运行离线 [AutoResearch 迁移示例](../../examples/swarm-program/autoresearch-migration/README.md)，按 Record 核对四次调用与最终追加。C52 最终得分仍未知。示例不调用模型或官方评测器。
-- Linux Codex 可显式选择已配置的 Gateway 提供方。使用独立账户、固定客户端与回环 Responses 服务时，可选用 Host 指定的项目边界限制 Shell 访问。
+- Linux Codex 可显式选择已配置的 Gateway 提供方。
 - 并发初始化数据库时限时重试，启动期间分别保留每个关闭请求的回执。显式中断已确认时，即使执行器在中止过程中报错，结果仍为已取消。停止未确认时控制回执保持待定，已知结果予以保留。
 
 ## v0.7.0

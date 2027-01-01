@@ -2319,7 +2319,7 @@
     "chapters": [
       "38-live-control.md"
     ],
-    "sha256": "cbfa5b558c1922b99a7141a9b9d51e461bf3fb34906c2bdb62fe5b5814c24fc7"
+    "sha256": "9ba908e386b7ed70158e528d6d111955a513560fb81be8015b50ef531f00b4e9"
   },
   {
     "path": "src/cli/swarm/contracts.ts",
@@ -2765,7 +2765,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "dfa85fd62157e336d9440a31cf8f9efd51637dafc557e134f9f8386efae93ce4"
+    "sha256": "0e442943cc4f9b1ec82c50373d3e8f402669756b996f5ec48f07f82e7abb2444"
   },
   {
     "path": "src/native-sessions/mcp.ts",
@@ -2786,15 +2786,6 @@
     "sha256": "e17040316868f7b01f34b8c76412e8afec4213da033bdc06be81712e514a504e"
   },
   {
-    "path": "src/native-sessions/project-permissions.ts",
-    "chapters": [
-      "32-sessions.md",
-      "34-native-sessions.md",
-      "08-prompts.md"
-    ],
-    "sha256": "cc211461a0c776a08bfc21c8f23ce642da8da881cdf917efc375b558f56ee4d7"
-  },
-  {
     "path": "src/native-sessions/projection.ts",
     "chapters": [
       "32-sessions.md",
@@ -2810,7 +2801,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "1b1e27b3d225e75239a223681873f6eb6f64169f9b314ee955bc07002bd3f62d"
+    "sha256": "b18c60091d2fad4605bd92094fef868469c3ff88103090d3424d65ad6b32a74a"
   },
   {
     "path": "src/native-sessions/worker.ts",
@@ -2920,7 +2911,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "707a2b3b7344772dcffe3f02e50b06ba871ee33ad06bccb58e09d8dd9c3eaf85"
+    "sha256": "7749571b1e67a34712990e17e7c391f93f0ac40fff5423e21c226f76d4de52b6"
   },
   {
     "path": "src/sessions/tools.ts",

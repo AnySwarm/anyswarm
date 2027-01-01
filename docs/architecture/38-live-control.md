@@ -72,7 +72,3 @@ Every final handoff runs the fixed `git diff --check` command with a three-secon
 
 
 The trusted local account selector prefers an explicit account directory, then inherited `CODEX_HOME`, then `~/.codex`. Only that account path is passed to the local owner; it is never copied or added to Docker member environments. Explicit executable/account options remain useful when a shell wrapper overrides configuration.
-
-### Host-selected Linux project scope
-
-The Host can set ANYSWARM_CODEX_PROJECT to the exact canonical project root for CLI or MCP. The client compares the resolved project before reservation, requires a borrowed local Codex Gateway deployment and records an internal projectOnly bit in the launch hash and config. Callers cannot supply the bit through JSON or MCP. Scoped clients reject prior unscoped rows. The detached owner receives the authorization in its private environment. Existing receipt, thread, steering and cleanup paths apply. The [native worker](34-native-sessions.md#linux-project-only-local-gateway) enforces admission on every activation. A launch receipt alone does not establish tool access.

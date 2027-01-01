@@ -16,7 +16,7 @@ All notable changes to **AnySwarm** (`@anyswarm/core`) are tracked here and in t
 - Use signed standalone Codex on macOS with restricted root text tools, explicit write permission and a 64 KiB UTF-8 limit. Content checks compare full text. Shell commands are unavailable.
 
 - Run the offline [AutoResearch migration](../../examples/swarm-program/autoresearch-migration/README.md) and verify four calls plus the final append against the Record. C52's final score remains unknown. No model or official checker runs.
-- Select a configured Linux Codex Gateway provider explicitly. Optionally restrict shell access to a Host-selected project with a dedicated account, pinned client and loopback Responses service.
+- Select a configured Linux Codex Gateway provider explicitly.
 - Bound retries during concurrent database initialization and preserve individual close receipts during startup. A confirmed explicit interruption stays cancelled even if the executor fails during abort. An unconfirmed stop keeps its control receipt pending and preserves known outcomes.
 
 ## v0.7.0

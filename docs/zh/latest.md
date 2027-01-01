@@ -34,9 +34,8 @@ cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts program.mts &&
 | 顶层 `start`、`send`、`close` 等旧别名 | 改用 `anyswarm swarm <action>`，更新参数、请求 ID 和启动回执。在线状态用 `swarm inspect --run LAUNCH`，独立的 `inspect` 与 `verify` 只读取离线 Program 记录。 |
 | Codex 插件 | 九个 MCP 名称保留，协议已变化。卸载和按需重装 0.2.0 见 [CLI 兼容说明](reference/cli.md)。可独立使用 CLI。 |
 | Git 与存储 | 子目录共享发现范围，兄弟工作树相互独立。借用目录可见未提交与未跟踪文件。托管项目在关闭后保留。写入者退出证据不足时必须保留待处理租约。 |
-| Linux | 本地 Codex 要求 procfs、pidfd、Python 3，默认使用 ChatGPT 登录。Shell 默认为 workspace-write，未启用项目限定时可读取更广范围。托管 Docker 要求受支持的同机 Linux 部署并单独配置成员。 |
+| Linux | 本地 Codex 要求 procfs、pidfd、Python 3，默认使用 ChatGPT 登录。Shell 默认为 workspace-write，可读取项目外的文件。托管 Docker 要求受支持的同机 Linux 部署并单独配置成员。 |
 | Linux Gateway | 使用 `--auth-mode gateway --provider NAME`。启动轮次前须核对本地配置及原生线程内外两处提供方。模型单独选择，认证失败不自动切换。 |
-| Linux 可选项目限定 | Host 将 `ANYSWARM_CODEX_PROJECT` 设为借用项目的规范根目录。使用独立私有 `CODEX_HOME`（0700，无已保存的项目信任）、指定摘要的 Linux x64 原生 Codex 0.180.0 及专用的 `http://127.0.0.1:PORT/v1` Responses 提供方。后续客户端须保留设置。详见[客户端摘要及限制](live-swarm.md)。 |
 | macOS | 仅支持 OpenAI 签名的独立 Codex 客户端。默认只读，显式 workspace-write 才能写入。仅对符合条件的根目录文件提供读、写及全文相等断言，原始 UTF-8 上限 64 KiB。无 Shell 或测试运行器。CLI 可选的本地回环路由独立认证。 |
 | 其他客户端 | Pi、DSH 需要配置会话 Profile。宿主允许监管时 Claude Code、Orca 可通过 CLI 或 MCP 调用。OpenSandbox 需要独立环境。旧版集成不会自动继承。 |
 

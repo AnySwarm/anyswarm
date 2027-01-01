@@ -29,7 +29,7 @@ The installed [AutoResearch migration](examples/swarm-program/autoresearch-migra
 
 This candidate supports local Codex on Linux (procfs, pidfds and Python 3) and managed Docker on supported Linux hosts. macOS requires signed standalone OpenAI Codex. It supports reading and comparing eligible root text files and explicitly authorized writes up to 64 KiB UTF-8, without shell access. Signed-in model acceptance (R10) is blocked. For a busy peer, interrupt the observed activation, confirm it stopped, then send the next turn. Live steering during a real model turn is unverified.
 
-Linux defaults to ChatGPT authentication and workspace-write. Ordinary local mode permits shell commands and broader reads. Gateway authentication requires a configured provider. The optional Linux project boundary additionally requires a Host-selected borrowed root, dedicated account, pinned Linux x64 client and loopback Responses service. See [configuration](docs/en/live-swarm.md#optional-linux-project-boundary). macOS defaults to read-only.
+Linux defaults to ChatGPT authentication and workspace-write. Ordinary local mode permits shell commands and broader reads. Gateway authentication requires a configured provider. See [configuration](docs/en/live-swarm.md#linux-and-general-client-setup). macOS defaults to read-only.
 
 After the local install above, change into a trusted Linux Git worktree in the same shell. Replace LAUNCH with the receipt ID. The following commands require authorized model access. Your conversation remains available while peers work on the shared project.
 

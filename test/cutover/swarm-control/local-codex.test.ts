@@ -17,6 +17,12 @@ import {
 } from "../../../src/sessions/index.js";
 import { validate } from "../../../src/cli/swarm/validate.js";
 
+test("CLI input cannot supply project permission overrides", () => {
+  for (const trusted of [true, false])
+    for (const key of ["projectOnly", "permissions", "runtimeWorkspaceRoots"])
+      assert.throws(() => validate({ action: "inspect", [key]: true }, trusted));
+});
+
 test("gateway validation accepts only an explicit configured provider name", () => {
   assert.throws(
     () => validate({ action: "start", goal: "x", timeMs: 1000, authMode: "gateway" }),
@@ -187,10 +193,16 @@ if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id
 );
 
 test(
-  "gateway mode is explicit, uses the configured provider and never falls back to ChatGPT login",
+  "gateway uses gpt_proxy despite a legacy project selector and never falls back to ChatGPT login",
   { timeout: 15000 },
   async (t) => {
     const base = mkdtempSync(join(tmpdir(), "local-gateway-"));
+    const previous = process.env.ANYSWARM_CODEX_PROJECT;
+    t.after(() => {
+      if (previous === undefined) delete process.env.ANYSWARM_CODEX_PROJECT;
+      else process.env.ANYSWARM_CODEX_PROJECT = previous;
+    });
+    process.env.ANYSWARM_CODEX_PROJECT = join(base, "project");
     t.after(() => rmSync(base, { recursive: true, force: true }));
     const account = join(base, "account"),
       projectDir = join(base, "project"),
@@ -236,7 +248,10 @@ if(m.method==='turn/start'){const id='turn-'+m.id;send({id:m.id,result:{turn:{id
     assert.ok(rpc.some((r) => r.method === "config/read"));
     assert.ok(rpc.some((r) => r.method === "account/read"));
     assert.ok(rpc.some((r) => r.method === "turn/start"));
-    assert.equal(rpc.find((r) => r.method === "thread/start").params.modelProvider, "gpt_proxy");
+    const thread = rpc.find((r) => r.method === "thread/start").params;
+    assert.equal(thread.modelProvider, "gpt_proxy");
+    assert.equal(thread.sandbox, "workspace-write");
+    assert.equal(rpc.find((r) => r.method === "turn/start").params.sandboxPolicy.networkAccess, false);
 
     const turnCount = rpc.filter((r) => r.method === "turn/start").length;
     const defaultProfile = localCodexProfile({
