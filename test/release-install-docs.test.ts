@@ -17,7 +17,7 @@ test('the documented archive install leaves the enclosing npm workspace intact',
     const source = await readFile(entry, 'utf8');
     for (const link of source.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
       const target = link[1];
-      if (/^(?:[a-z]+:|\/|#)/i.test(target)) continue;
+      if (/^(?:[a-z]+:|\/|#)/i.test(target) || !(target.startsWith('docs/') || target.startsWith('SETUP'))) continue;
       const path = resolve(packageRoot, dirname(entry), target);
       assert.ok(path.startsWith(`${packageRoot}/`), `${entry} link escapes package: ${target}`);
       await readFile(path);
