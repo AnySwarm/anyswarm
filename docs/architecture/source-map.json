@@ -60,7 +60,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "4bcc9752b48f107fe0629b90f9cca86e2ddba2fbac026e2d82cba3ab130e0448"
+    "sha256": "b5baf1a905ea5b102daa2ed024f0a7337ced74ef895c08bc73d5ab5bbe47cedf"
   },
   {
     "path": ".github/verify-npm-release.mjs",
@@ -2077,7 +2077,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "5a5cc7ff26c94cc6fc4abe18e6cb5ef46c64dcc785918948cf152ffa49e19d49"
+    "sha256": "6b782559d61ba95cb5340305cb5d5b93e118494a68ed982de10b2fc6341b7642"
   },
   {
     "path": "plugins/anyswarm/.claude-plugin/plugin.json",
