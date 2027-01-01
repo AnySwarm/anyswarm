@@ -24,17 +24,18 @@ Three readers compete for two execution permits. One change reaches each reader.
 To test the exact installed package in an empty consumer after building, copy the TypeScript module outside `node_modules` and use an ESM extension.
 
 ```sh
-root="$PWD"
-candidate="$(mktemp -d)"
-npm run pack:release -- "$candidate" --skip-build
-consumer="$(mktemp -d)"
-cd "$consumer"
-npm init -y
-npm install --offline --ignore-scripts "$candidate"/*.tgz
-cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts ./team.mts
-./node_modules/.bin/anyswarm run ./team.mts --record record.json
-./node_modules/.bin/anyswarm verify record.json
-cd "$root"
+(
+  set -e
+  candidate="$(mktemp -d)"
+  npm run pack:release -- "$candidate" --skip-build
+  consumer="$(mktemp -d)"
+  cd "$consumer"
+  npm install --prefix "$PWD" --offline --ignore-scripts --no-audit --no-fund "$candidate"/*.tgz
+  cp node_modules/@anyswarm/core/examples/swarm-program/cli.ts ./team.mts
+  ./node_modules/.bin/anyswarm run ./team.mts --record record.json
+  ./node_modules/.bin/anyswarm inspect record.json
+  ./node_modules/.bin/anyswarm verify record.json
+)
 ```
 
 Next try [editing the team](first-harness.md).

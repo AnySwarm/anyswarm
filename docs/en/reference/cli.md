@@ -33,7 +33,7 @@ On macOS the binary, account directory and deployment overrides are rejected. Se
 | `anyswarm inspect <record>` / `verify <record>` | Offline record analysis. They never reconnect to a live owner. Live inspection is `anyswarm swarm inspect`. |
 | `run <module>` / `recover <module>` | Existing foreground Program contracts remain. Interactive dynamic Runs do not support transparent crash recovery. |
 | Plugin activation/removal | `codex plugin remove anyswarm@anyswarm-local`; remove the local marketplace separately if desired. Install from the new archive and activate in a subsequent session. Already-open conversations use the CLI when their host permits it. |
-| Local Codex login | Existing ChatGPT account referenced in place. Choose account/binary/provider/model explicitly when needed. No extra API key. API-only configurations do not count as signed-in acceptance. |
+| Local Codex login | ChatGPT by default. Linux also supports an explicit configured Gateway. Binary and account overrides are Linux CLI only. Gateway results do not establish signed-in acceptance. |
 | Git worktrees | Each verified worktree root is a separate project. Subdirectories share discovery. Dirty/untracked data is visible in borrowed mode. |
 | Managed storage | One seeded project per launch; members share it. Retained after all members leave. Result path and project ID appear in inspection. Clean up only after verifying no writers/resources remain. |
 | Pi / DSH workers | Available through existing session Profiles and an explicit trusted deployment. Their lack of local Codex steering is reported as queued input. |

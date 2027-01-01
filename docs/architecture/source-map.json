@@ -2070,14 +2070,14 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "dd5f26018ad376e75dcc1cbf81c8662a38e1d700f0e6dc257b0d63dcf6614cca"
+    "sha256": "f1ae446b69356cae4303cc97d898f224a099d1bfb0b7af2e53527b78d2a9c98b"
   },
   {
     "path": "package.json",
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "6c249f130d010c230b6c9c829bbaec8d6dbab8c88158238639b470a386705fea"
+    "sha256": "5a5cc7ff26c94cc6fc4abe18e6cb5ef46c64dcc785918948cf152ffa49e19d49"
   },
   {
     "path": "plugins/anyswarm/.claude-plugin/plugin.json",

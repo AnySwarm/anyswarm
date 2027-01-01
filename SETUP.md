@@ -2,7 +2,7 @@
 
 [中文](SETUP.zh.md)
 
-Use a trusted checkout of the revision you want to test. The published CLI may use a different SDK. Finish existing Runs with their original deployment before upgrading. See the [migration guide](docs/architecture/31-program-cutover.md).
+For an approved 0.8.0 archive see [installation and migration](docs/en/latest.md). Program builds on main once shared version 0.7.0 with the old npm Runtime. Verify commit and digest, drain old Runs with their original deployment and keep separate state.
 
 For coding agents, explain any system changes and model costs. Reuse authorization for the same action and scope. Obtain approval for additional system changes or model spending. The following check uses no model, credentials, containers or global installs.
 
@@ -37,3 +37,5 @@ Check that all commands exit successfully. In the `inspect` output, expect `usag
 Read the [Program guide](docs/en/swarm-program.md). The CLI imports a trusted ESM module with a default Program and named `options` and `limits` exports. Pass JSON with `--input` and reserve stdout for the CLI report. Keep credentials out of arguments. Store Run records privately.
 
 The supervised process and Codex adapters additionally require Linux with procfs, pidfds and a compatible `/usr/bin/python3`. They run trusted commands with host access. Review the [trust model](SECURITY.md) before enabling them. A live model run requires an authorized provider, task and budget.
+
+The separate [controlled macOS route](docs/en/live-swarm.md) requires the signed standalone Codex client and permits bounded text tools without a shell.
