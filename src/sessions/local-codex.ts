@@ -55,11 +55,6 @@ export function localCodexProfile(options: LocalCodexOptions): LocalProfile {
   if (!options.environment.trustedLocal) throw failure("UNSUPPORTED");
   if (options.authMode === "gateway" && !options.provider)
     throw failure("INVALID");
-  const authorized = process.env.ANYSWARM_CODEX_PROJECT;
-  if (authorized !== undefined && (process.platform !== "linux" ||
-      options.authMode !== "gateway" || !(options.accountDirectory ?? process.env.CODEX_HOME) || !isAbsolute(authorized) ||
-      !Object.values(options.workspaces ?? {}).some(w => w.directory === authorized)))
-    throw failure("UNSUPPORTED");
   const selectedAccount =
     options.accountDirectory ??
     process.env.CODEX_HOME ??
@@ -111,7 +106,7 @@ export function localCodexProfile(options: LocalCodexOptions): LocalProfile {
     command: {
       command: process.execPath,
       args: [new URL("../native-sessions/worker.js", import.meta.url).pathname],
-      env: { ANYSWARM_MEMBER: "1", ...(authorized === undefined ? {} : { ANYSWARM_CODEX_PROJECT: authorized }) },
+      env: { ANYSWARM_MEMBER: "1" },
     },
   });
   const originalStop = profile.executor.stop.bind(profile.executor);

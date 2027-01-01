@@ -57,18 +57,8 @@ export async function control(
       command.permission ??= "read-only";
     } else requireDirectoryHost();
   }
-  const project = projectIdentity(cwd);
-  const authorized = process.env.ANYSWARM_CODEX_PROJECT;
-  if (authorized !== undefined) {
-    requireValue(process.platform === "linux" && authorized === project.directory, "DENIED");
-    if (command.action === "start" || command.action === "create") {
-      requireValue(!command.deployment && command.backend !== "script" &&
-        command.workspace !== "managed" && command.authMode === "gateway", "UNSUPPORTED");
-      // Internal launch identity. Never accepted from JSON or MCP.
-      Object.assign(command, { projectOnly: true });
-    }
-  }
-  const store = new ControlStore();
+  const project = projectIdentity(cwd),
+    store = new ControlStore();
   try {
     if (command.action === "start" || command.action === "create") {
       const receipt = darwin
@@ -88,7 +78,6 @@ export async function control(
               HOME: process.env.HOME,
               ...(darwin ? { GIT_CONFIG_NOSYSTEM: "1" } : {}),
               ...(command.responsesUrl ? { ANYSWARM_RESPONSES_KEY: process.env.ANYSWARM_RESPONSES_KEY } : {}),
-              ANYSWARM_CODEX_PROJECT: authorized,
               CODEX_HOME: process.env.CODEX_HOME,
               ANYSWARM_CONTROL_ROOT: store.root,
             },
@@ -118,8 +107,7 @@ export async function control(
     const all = store.rows(project.identity);
     const rows = command.run ? [store.row(command.run)] : all;
     requireValue(
-      rows.every((r) => r.project === project.identity &&
-        (authorized === undefined || JSON.parse(r.config).projectOnly === true)),
+      rows.every((r) => r.project === project.identity),
       "DENIED",
     );
     if (command.action === "list" && !command.run)

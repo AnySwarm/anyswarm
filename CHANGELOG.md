@@ -5,11 +5,11 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Remove the optional Linux Codex project boundary from the 0.8.0 candidate. Stop scoped Runs before upgrading. `ANYSWARM_CODEX_PROJECT` is ignored and local shell reads can extend beyond the project. Explicit Gateway selection and default ChatGPT sign-in are unchanged.
+
 ## [0.8.0]
 
 **Breaking upgrade from npm 0.7.0.** Drain old Runs with the original binary and use separate storage. See the [compatibility matrix](docs/en/latest.md) or [中文迁移指南](docs/zh/latest.md).
-
-- Add opt-in Linux project isolation for a pinned native Codex client and a dedicated local Responses Gateway. Host-selected projects keep existing read-only and workspace-write modes. Scoped Git sessions use a temporary untrusted setting to prevent Codex from saving project trust during thread creation.
 
 - Hold executor callback and status-poll terminal states while an explicit interrupt is awaiting stop evidence. Confirmed stops remain cancelled, unconfirmed stops preserve settled or failed outcomes when known while keeping the operator receipt pending, and late callbacks cannot affect a successor activation.
 
