@@ -57,7 +57,7 @@ anyswarm swarm inspect --run LAUNCH --client my-review
 
 若使用过早期 Linux 候选版，请在升级前停止启用了项目限定的 Run。Host 会忽略 `ANYSWARM_CODEX_PROJECT`，Shell 可读取项目外的文件。若本地已配置 `gpt_proxy`，请使用 `--auth-mode gateway --provider gpt_proxy`。
 
-在 Linux 上，已配置的本机 API Gateway 可以显式使用 `--auth-mode gateway --provider PROVIDER --model MODEL`。provider 名称必须能在所选本地 Codex 配置中解析。Gateway 模式仍执行受信任账户目录、sandbox、可写根目录、审批和项目边界检查，不接受目标文本、项目文件或模型工具提供的 URL、凭据或认证配置。默认的 `auth-mode chatgpt` 仍要求 `account/read` 返回 ChatGPT 账户。缺少 provider 或 provider 与配置不匹配时，在 `turn/start` 前明确失败，认证方式之间不会静默回退。
+在 Linux 上，已配置的本机 API Gateway 可以显式使用 `--auth-mode gateway --provider PROVIDER --model MODEL`。provider 名称必须能在所选本地 Codex 配置中解析。Gateway 模式仍执行受信任账户目录、sandbox、可写根目录和审批检查。Shell 仍可读取项目外的文件。Gateway 不接受目标文本、项目文件或模型工具提供的 URL、凭据或认证配置。默认的 `auth-mode chatgpt` 仍要求 `account/read` 返回 ChatGPT 账户。缺少 provider 或 provider 与配置不匹配时，在 `turn/start` 前明确失败，认证方式之间不会静默回退。
 
 默认请求 workspace-write，关闭网络写权限并排除 `/tmp` 和 TMPDIR。`--permission read-only` 也禁止控制服务在项目中创建目标文件。真实 sandbox 返回值在推理前核验；所有审批请求均拒绝。成员 HOME、临时目录、sqlite、日志和会话绑定独立；账户目录中的登录和原生 rollout 状态仍共享。相同 UID 的受信任进程之间不是敌对隔离边界。目标里“不要改某目录”的限制在已批准工作区内仍是提示性约束。
 
