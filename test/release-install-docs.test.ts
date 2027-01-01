@@ -14,10 +14,10 @@ test('the documented archive install leaves the enclosing npm workspace intact',
   await execute('tar', ['-xzf', archive, '-C', unpacked]);
   const packageRoot = join(unpacked, 'package');
   for (const entry of ['README.md', 'CHANGELOG.md']) {
-    const source = await readFile(entry, 'utf8');
+    const source = await readFile(join(packageRoot, entry), 'utf8');
     for (const link of source.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
       const target = link[1];
-      if (/^(?:[a-z]+:|\/|#)/i.test(target) || !(target.startsWith('docs/') || target.startsWith('SETUP'))) continue;
+      if (/^(?:[a-z]+:|\/|#)/i.test(target)) continue;
       const path = resolve(packageRoot, dirname(entry), target);
       assert.ok(path.startsWith(`${packageRoot}/`), `${entry} link escapes package: ${target}`);
       await readFile(path);
@@ -26,6 +26,13 @@ test('the documented archive install leaves the enclosing npm workspace intact',
   for (const entry of ['README.md', 'docs/en/latest.md', 'docs/zh/latest.md']) {
     assert.ok((await readFile(join(packageRoot, entry), 'utf8')).trim(), `${entry} is readable in archive`);
   }
+  const migrationDir = join(root, 'migration');
+  const runDir = join(migrationDir, 'run');
+  await mkdir(runDir, { recursive: true });
+  const installedExample = join(packageRoot, 'dist/examples/swarm-program/autoresearch-migration/index.js');
+  const verifier = join(packageRoot, 'examples/swarm-program/autoresearch-migration/offline-verify.mjs');
+  await execute(process.execPath, [installedExample, runDir]);
+  await execute(process.execPath, [verifier, join(runDir, 'evidence.json'), join(runDir, 'record.json')]);
   const cwd = join(root, 'existing project');
   // Even TMPDIR falls inside the workspace glob. Only its fresh subdirectories may change.
   const scratch = join(cwd, 'packages');

@@ -92,7 +92,14 @@
     "docs/architecture/30-swarm-program.md",
     "docs/architecture/31-program-cutover.md",
     "docs/architecture/37-reference-fidelity.md",
-    "docs/designs/swarm-program/M4.md"
+    "docs/designs/swarm-program/M4.md",
+    "examples/swarm-program/autoresearch-migration/offline-verify.mjs",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "examples/README.md",
+    "examples/swarm-program/workspace/README.md",
+    "benchmarks/fidelity/README.md",
+    "benchmarks/expressiveness/README.md"
   ],
   "engines": {
     "node": ">=22.19.0"
