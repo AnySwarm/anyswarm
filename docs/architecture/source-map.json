@@ -2077,7 +2077,7 @@
     "chapters": [
       "31-program-cutover.md"
     ],
-    "sha256": "5a5cc7ff26c94cc6fc4abe18e6cb5ef46c64dcc785918948cf152ffa49e19d49"
+    "sha256": "6fe85606aa220f7b4acafeb054bace8864b66c1855364e5773d9f4982f6af15e"
   },
   {
     "path": "plugins/anyswarm/.claude-plugin/plugin.json",
