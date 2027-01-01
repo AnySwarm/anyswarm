@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { execute, preparePackageArchive } from './fixtures/package-archive.js';
 
@@ -9,6 +9,23 @@ test('the documented archive install leaves the enclosing npm workspace intact',
   const root = await mkdtemp(join(tmpdir(), 'anyswarm install-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const { archive } = await preparePackageArchive(root);
+  const unpacked = join(root, 'unpacked');
+  await mkdir(unpacked);
+  await execute('tar', ['-xzf', archive, '-C', unpacked]);
+  const packageRoot = join(unpacked, 'package');
+  for (const entry of ['README.md', 'CHANGELOG.md']) {
+    const source = await readFile(entry, 'utf8');
+    for (const link of source.matchAll(/\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+      const target = link[1];
+      if (/^(?:[a-z]+:|\/|#)/i.test(target)) continue;
+      const path = resolve(packageRoot, dirname(entry), target);
+      assert.ok(path.startsWith(`${packageRoot}/`), `${entry} link escapes package: ${target}`);
+      await readFile(path);
+    }
+  }
+  for (const entry of ['README.md', 'docs/en/latest.md', 'docs/zh/latest.md']) {
+    assert.ok((await readFile(join(packageRoot, entry), 'utf8')).trim(), `${entry} is readable in archive`);
+  }
   const cwd = join(root, 'existing project');
   // Even TMPDIR falls inside the workspace glob. Only its fresh subdirectories may change.
   const scratch = join(cwd, 'packages');
