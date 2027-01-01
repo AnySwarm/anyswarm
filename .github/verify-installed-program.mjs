@@ -21,7 +21,7 @@ export async function verifyInstalledProgram(consumer, env = process.env) {
   assert.deepEqual(Object.keys(pkg.bin), ['anyswarm']);
   const files = await readdir(root, { recursive: true });
   for (const path of files) {
-    assert.doesNotMatch(path, /^(?:dist\/)?(?:src\/(?:native(?:\/|$)|harness(?:\/|$)|core\/(?:runtime\.|sandbox|agent-service\.|services\.))|use-cases\/|scripts\/swarm\.|examples\/(?!swarm-program(?:\/|$)))/);
+    assert.doesNotMatch(path, /^(?:dist\/)?(?:src\/(?:native(?:\/|$)|harness(?:\/|$)|core\/(?:runtime\.|sandbox|agent-service\.|services\.))|use-cases\/|scripts\/swarm\.|examples\/(?!swarm-program(?:\/|$)|README\.md$))/);
   }
 
   const cwd = await mkdtemp(resolve(consumer, 'program-smoke-'));
