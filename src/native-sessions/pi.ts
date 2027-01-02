@@ -9,7 +9,7 @@ import { serialCalls, digest, object, StateStore, text, type Emit, type Invoke }
 type PiSession = {
   sessionId: string;
   sessionFile: string;
-  model?: { id: string; provider: string };
+  model?: { id: string; provider: string; baseUrl?: string };
   thinkingLevel: string;
   prompt(prompt: string): Promise<void>;
   getLastAssistantText(): string | undefined;
@@ -93,7 +93,8 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
   const profile = settings.piProfile;
   const provider = profile?.provider ?? 'anyswarm';
   const modelsPath = profile ? join(profile.directory, 'models.json') : null;
-  const endpoint = modelsPath ? declaredEndpoint(modelsPath, provider, settings.model) : undefined;
+  // Keep the verified string independent of the mutable SDK model across session creation.
+  const endpoint = modelsPath ? declaredEndpoint(modelsPath, provider, settings.model) : settings.baseUrl;
   const runtime = await sdk.ModelRuntime.create({
     authPath: join(profile?.directory ?? store.directory, 'auth.json'), modelsPath,
     modelsStorePath: join(store.directory, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false,
@@ -151,7 +152,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
   });
   try {
     if (modelFallbackMessage || session.model?.id !== settings.model || session.model.provider !== provider ||
-        session.thinkingLevel !== settings.effort ||
+        session.model.baseUrl !== endpoint || session.thinkingLevel !== settings.effort ||
         (store.previous && session.sessionId !== store.previous.id)) throw Error('CONFLICT');
     store.save(text(session.sessionId), text(session.sessionFile));
     emit({ type: 'session', backend: 'pi', sessionId: session.sessionId, resumed: !!store.previous });

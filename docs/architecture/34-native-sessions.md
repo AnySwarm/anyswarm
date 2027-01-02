@@ -129,7 +129,10 @@ an explicit provider, exactly one matching model ID and an HTTP(S) base URL
 declared on that model or provider in `models.json`. The SDK's resolved provider,
 model and endpoint must match that declaration. A built-in catalog entry or
 stored login alone cannot authorize a route. The Worker checks authentication
-and verifies the returned session before prompting.
+and verifies the returned session before saving its identity or prompting.
+For either account or explicit routing, a missing or changed session model
+base URL fails with `CONFLICT`. The Worker compares the URL with the selected
+endpoint saved before session creation, even if the SDK mutates its model object.
 The `native.failure` event reports `PI_PROFILE_MISSING` for a missing models file,
 SDK configuration error or unavailable model, and `MISSING_LOGIN` for missing
 authentication. It omits SDK diagnostics. A digest of directory and provider

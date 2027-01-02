@@ -143,8 +143,7 @@ test('Pi rejects missing declarations before a default SDK model or stored login
   await missing();
 });
 
-test('Pi worker resolves the selected SDK profile, fails closed and keeps credentials out of frames', async t => {
-  const f = fixture(t);
+function profileSdk(f: ReturnType<typeof fixture>, endpoint: 'declared' | 'changed' | 'missing' = 'declared') {
   const sdk = join(f.root, 'pi.mjs');
   writeFileSync(sdk, `
     import { readFileSync, writeFileSync } from 'node:fs';
@@ -164,17 +163,44 @@ test('Pi worker resolves the selected SDK profile, fails closed and keeps creden
     export function createExtensionRuntime(){return {}}
     export async function createAgentSession(o) {
       let emit;
+      // Mutate the same object returned by getModel, keeping provider and ID intact.
+      const endpoint = ${JSON.stringify(endpoint)};
+      if (endpoint === 'changed') o.model.baseUrl = 'https://other.invalid/v1';
+      if (endpoint === 'missing') delete o.model.baseUrl;
       o.sessionManager.appendMessage({ role:'assistant', stopReason:'error',
         errorMessage:'401 synthetic-api-key', content:[{ text:'synthetic-actor' }], details:'auth-echo' });
       return {session:{
         sessionId:'thread', sessionFile:o.agentDir+'/sessions/t.jsonl', model:o.model, thinkingLevel:o.thinkingLevel,
         subscribe(fn){emit=fn; return ()=>{}}, dispose(){},
-        async prompt(){emit({type:'message_end',message:{role:'assistant',stopReason:'stop'}})},
+        async prompt(){
+          if (endpoint !== 'declared') throw Error('DENIED');
+          emit({type:'message_end',message:{role:'assistant',stopReason:'stop'}});
+        },
         getLastAssistantText(){return 'ok'}
       }};
     }
   `);
-  const settings = validateSettings(piSettings(f.root, sdk), false, true);
+  return sdk;
+}
+
+for (const endpoint of ['changed', 'missing'] as const) {
+  test('Pi rejects a ' + endpoint + ' session endpoint before saving or prompting', async t => {
+    const f = fixture(t);
+    const settings = validateSettings(piSettings(f.root, profileSdk(f, endpoint)), false, true);
+    writeFileSync(join(f.root, 'models.json'), JSON.stringify({ providers: { 'private-test': {
+      apiKey: 'synthetic-api-key', baseUrl: 'https://private.invalid/v1', models: [{ id: 'test-model' }],
+    } } }));
+    const result = await turn(f, { ...f.base, settings: { ...settings, backend: 'pi' } });
+    assert.equal(result.code, 1);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.frames, [{ type: 'event', name: 'native.failure', data: { code: 'CONFLICT' } }]);
+    assert(!readdirSync(f.home, { recursive: true, encoding: 'utf8' }).some(path => path.endsWith('state.json')));
+  });
+}
+
+test('Pi worker resolves the selected SDK profile, fails closed and keeps credentials out of frames', async t => {
+  const f = fixture(t);
+  const settings = validateSettings(piSettings(f.root, profileSdk(f)), false, true);
   const input: NativeInput = { ...f.base, settings: { ...settings, backend: 'pi' } };
   const check = async (code: string) => {
     const result = await turn(f, input);
@@ -387,13 +413,15 @@ test('a Pi abort or output failure cannot reuse a previous assistant answer as a
     const module = join(f.root, 'pi.mjs');
     writeFileSync(module, `
       let listener;
-      export const ModelRuntime={create:async()=>({registerProvider(){},getModel(){return {id:'test-model',provider:'anyswarm'}}})};
+      export const ModelRuntime={create:async()=>({registerProvider(){},getModel(){return {
+        id:'test-model',provider:'anyswarm',baseUrl:${JSON.stringify(f.base.settings.baseUrl)}
+      }}})};
       export const SessionManager={create(){return {appendMessage(){}}},open(){return {appendMessage(){}}}};
       export const SettingsManager={inMemory(){return {}}};
       export function createExtensionRuntime(){return {}}
       export async function createAgentSession(options){return {session:{
         sessionId:'pi-thread',sessionFile:options.agentDir+'/sessions/one.jsonl',
-        model:{id:'test-model',provider:'anyswarm'},thinkingLevel:'medium',
+        model:options.model,thinkingLevel:'medium',
         subscribe(fn){listener=fn;return ()=>{}},
         async prompt(){if(${JSON.stringify(status)}==='recovered'){listener({type:'message_end',message:{role:'assistant',stopReason:'error'}});listener({type:'message_end',message:{role:'assistant',stopReason:'stop'}})}else if(${JSON.stringify(status)}!=='no-message')listener({type:'message_end',message:{role:'assistant',stopReason:${JSON.stringify(status)}}})},
         getLastAssistantText(){return ${JSON.stringify(status)}==='recovered'?'recovered assistant output':'previous assistant output'},dispose(){},
