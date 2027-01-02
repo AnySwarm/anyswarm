@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 import { providerProjection } from './projection.js';
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -21,6 +21,8 @@ type Stream = (model: unknown, context: unknown, options?: { onPayload?: Payload
 type PiRuntime = {
   stream: Stream;
   streamSimple: Stream;
+  getError(): string | undefined;
+  checkAuth(provider: string): Promise<{ type: string } | undefined>;
   registerProvider(name: string, options: object): void;
   getModel(provider: string, id: string): unknown;
 };
@@ -53,21 +55,27 @@ function protectWorkspace(runtime: PiRuntime, store: StateStore, entry: string) 
 export async function piTurn(input: NativeInput, store: StateStore, invoke: Invoke, emit: Emit): Promise<string> {
   const entry = input.settings.module ?? '/opt/anyswarm-backends/node_modules/@earendil-works/pi-coding-agent/dist/index.js';
   const sdk = await import(pathToFileURL(entry).href) as PiModule;
+  const settings = input.settings;
+  const profile = settings.piProfile;
+  const provider = profile?.provider ?? 'anyswarm';
+  const modelsPath = profile ? join(profile.directory, 'models.json') : null;
+  if (modelsPath && !statSync(modelsPath, { throwIfNoEntry: false })?.isFile()) throw Error('PI_PROFILE_MISSING');
   const runtime = await sdk.ModelRuntime.create({
-    authPath: join(store.directory, 'auth.json'), modelsPath: null,
+    authPath: join(profile?.directory ?? store.directory, 'auth.json'), modelsPath,
     modelsStorePath: join(store.directory, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false,
   });
   if (process.env.ANYSWARM_SHARED_CWD === '1') protectWorkspace(runtime, store, entry);
-  const settings = input.settings;
-  runtime.registerProvider('anyswarm', {
+  if (!profile) runtime.registerProvider('anyswarm', {
     name: 'AnySwarm explicit route', api: 'openai-responses', baseUrl: settings.baseUrl,
     apiKey: settings.apiKey, authHeader: true,
     models: [{ id: settings.model, name: settings.model, api: 'openai-responses',
       reasoning: true, input: ['text'], contextWindow: 200_000, maxTokens: 32_768,
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } }],
   });
-  const model = runtime.getModel('anyswarm', settings.model);
-  if (!model) throw Error('UNAVAILABLE');
+  const model = runtime.getModel(provider, settings.model);
+  if (!model) throw Error(profile ? 'PI_PROFILE_MISSING' : 'UNAVAILABLE');
+  if (profile && runtime.getError()) throw Error('PI_PROFILE_MISSING');
+  if (profile && !(await runtime.checkAuth(provider))) throw Error('MISSING_LOGIN');
   const sessions = join(store.directory, 'sessions');
   mkdirSync(sessions, { recursive: true, mode: 0o700 });
   if (store.previous?.file) {
@@ -106,7 +114,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
     tools: [...(settings.workspace === 'writable' ? ['read', 'bash', 'edit', 'write'] : []), ...input.tools.map(tool => tool.name)], customTools,
   });
   try {
-    if (modelFallbackMessage || session.model?.id !== settings.model || session.model.provider !== 'anyswarm' ||
+    if (modelFallbackMessage || session.model?.id !== settings.model || session.model.provider !== provider ||
         session.thinkingLevel !== settings.effort ||
         (store.previous && session.sessionId !== store.previous.id)) throw Error('CONFLICT');
     store.save(text(session.sessionId), text(session.sessionFile));

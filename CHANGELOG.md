@@ -5,6 +5,8 @@ For the current install commands, see [Releases](docs/en/latest.md) ([中文版]
 
 ## [Unreleased]
 
+- Let trusted local Pi sessions select a provider from an explicit Pi account directory. Pi resolves the API key and additional headers without putting them in the session request.
+
 - Remove the optional Linux Codex project boundary from the 0.8.0 candidate. Stop scoped Runs before upgrading. `ANYSWARM_CODEX_PROJECT` is ignored and local shell reads can extend beyond the project. Explicit Gateway selection and default ChatGPT sign-in are unchanged.
 
 ## [0.8.0]

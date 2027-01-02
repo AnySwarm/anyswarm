@@ -34,7 +34,7 @@ export function sessionProfile(config: SessionOptions): Profile {
   const { environment, stopMs = 10_000 } = config;
   if (!Number.isSafeInteger(stopMs) || stopMs < 1 || stopMs > 120_000) throw failure('INVALID');
   const external = config.command !== undefined;
-  if (typeof config.settings !== 'function') validateSettings(config.settings, external);
+  if (typeof config.settings !== 'function') validateSettings(config.settings, external, environment.trustedLocal);
   const command = config.command ?? {
     command: process.execPath, args: [fileURLToPath(new URL('../native-sessions/worker.js', import.meta.url))],
   };

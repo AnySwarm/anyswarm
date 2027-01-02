@@ -27,6 +27,28 @@ absolute native executable, an absolute Pi module or private Codex command
 capture. The credential should authorize only this deployment's model route;
 it is separate from the sandbox management credential and relay token.
 
+For a trusted local Pi installation, replace `baseUrl` and `apiKey` with a
+`piProfile` reference. For example, a deployment can construct this Profile
+using an absolute SDK entry point and its trusted Pi agent directory.
+
+```ts
+const peer = sessionProfile({
+  environment: localWorktree({ root: leaseRoot }),
+  settings: {
+    backend: 'pi', module: piSdkEntry, model, effort: 'medium',
+    workspace: 'tools-only', piProfile: { directory: piAgentDir, provider },
+  },
+});
+```
+
+Use the provider name from the directory's `models.json` and the exact model
+ID within that provider. Only the built-in Worker on a trusted local
+environment accepts this option. Remote environments and command overrides
+fail with `UNSUPPORTED`. Mixing routes or using a relative directory fails
+with `INVALID`. Keep the directory outside member-controlled workspaces.
+Pi configuration may contain executable credential helpers. Use this mode only
+when the account, SDK, configuration and local processes are trusted.
+
 `workspace` is `tools-only` or `writable`. Tools-only restricts the native tool
 surface for Codex, Pi and DSH; FreeHand rejects it with `UNSUPPORTED`. Writable
 permits the client's native coding tools inside the selected environment.

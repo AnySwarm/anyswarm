@@ -34,6 +34,8 @@ export interface NativeTool {
 
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
   backend: Backend;
+  /** Trusted local Pi SDK configuration. No credentials travel in this reference. */
+  piProfile?: { directory: string; provider: string };
   localAuth?: { directory: string; permission: 'read-only' | 'workspace-write'; mode?: 'chatgpt' | 'gateway'; provider?: string; configuredModel?: boolean; control?: {path:string;token:string} };
   model: string;
   effort: string;
