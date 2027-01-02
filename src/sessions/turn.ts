@@ -1,3 +1,4 @@
+import { isAbsolute } from 'node:path';
 import { projections } from '../contracts/policy.js';
 import { failure } from '../contracts/commands.js';
 import type { Activation, Agent, AgentPort, Cause } from '../contracts/sdk.js';
@@ -14,12 +15,16 @@ export type SessionEvent = { agent: Agent; activation: Activation } & (
   | (NativeReply & { operationId?: string; effect?: string })
 );
 
+type Settings = NativeSettings<string> | (Omit<NativeSettings<'pi'>, 'baseUrl' | 'apiKey' | 'localAuth'> & {
+  piProfile: { directory: string; provider: string };
+});
+
 export interface SessionOptions {
   environment: ExecutionEnvironment;
   workspaces?: Readonly<Record<string, import('../environments/workspace.js').Workspace>>;
   /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
   command?: SessionCommand;
-  settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
+  settings: Settings | ((agent: Agent, activation: Activation) => Settings);
   /** Omit to use the tool routes declared by the author policy. An explicit empty list exposes none. */
   tools?: readonly SessionTool[];
   observe?: (event: SessionEvent) => void;
@@ -37,13 +42,29 @@ function nonempty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-export function validateSettings(settings: NativeSettings<string>, external: boolean) {
+export function validateSettings(input: Settings, external: boolean, trustedLocal?: boolean): NativeSettings<string> {
+  let settings: NativeSettings<string>;
+  if (!external && input?.backend === 'pi' && !input.piProfile &&
+      (!('baseUrl' in input) || !nonempty(input.baseUrl) || input.baseUrl === 'https://pi.invalid'))
+    throw Object.assign(Error('PI_PROFILE_MISSING'), { code: 'PI_PROFILE_MISSING' });
+  if (input && input.piProfile !== undefined) {
+    if (!trustedLocal || external) throw failure('UNSUPPORTED');
+    if (input.backend !== 'pi' || !nonempty(input.piProfile?.directory) || !isAbsolute(input.piProfile.directory) ||
+      !nonempty(input.piProfile.provider) || 'localAuth' in input || 'apiKey' in input || 'baseUrl' in input)
+      throw failure('INVALID');
+    // Preserve the native wire shape without serializing a credential or a usable endpoint.
+    settings = { ...input, apiKey: 'local-sign-in', baseUrl: 'https://pi.invalid' };
+  } else {
+    if (!input || !('baseUrl' in input)) throw failure('INVALID');
+    settings = input;
+  }
   if (!settings || !nonempty(settings.backend) || (!external && !['codex', 'pi', 'dsh', 'freehand'].includes(settings.backend)) ||
     ![settings.model, settings.baseUrl, settings.effort, settings.apiKey].every(nonempty) ||
     !['tools-only', 'writable'].includes(settings.workspace)) throw failure('INVALID');
   const url = URL.parse(settings.baseUrl);
   if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
     throw failure('INVALID');
+  return settings;
 }
 
 type Event = Omit<Extract<SessionEvent, { type: 'input' }>, 'agent' | 'activation'> | NativeOutput | NativeReply;
@@ -57,9 +78,10 @@ export async function runSession(
   received?: (turn: Activation) => void,
 ): Promise<'settled' | 'failed' | 'unknown'> {
   const { self: agent, activation } = port;
-  const settings =
-    typeof options.settings === 'function' ? options.settings(agent, activation) : options.settings;
-  validateSettings(settings, options.external);
+  const settings = validateSettings(
+    typeof options.settings === 'function' ? options.settings(agent, activation) : options.settings,
+    options.external, options.environment.trustedLocal,
+  );
   if (session.thread && session.thread.backend !== settings.backend) throw failure('CONFLICT');
   const tools = await project(port, selectTools(options.tools, projections.get(port)), session.children);
   const wake = cause.kind === 'change' ? cause.wake : undefined;

@@ -1110,6 +1110,11 @@ export interface NativeTool {
 }
 export interface NativeSettings<Backend extends string = 'codex' | 'pi' | 'dsh' | 'freehand'> {
     backend: Backend;
+    /** Trusted local Pi SDK configuration. No credentials travel in this reference. */
+    piProfile?: {
+        directory: string;
+        provider: string;
+    };
     localAuth?: {
         directory: string;
         permission: 'read-only' | 'workspace-write';
@@ -1258,12 +1263,18 @@ export type SessionEvent = {
     operationId?: string;
     effect?: string;
 }));
+type Settings = NativeSettings<string> | (Omit<NativeSettings<'pi'>, 'baseUrl' | 'apiKey' | 'localAuth'> & {
+    piProfile: {
+        directory: string;
+        provider: string;
+    };
+});
 export interface SessionOptions {
     environment: ExecutionEnvironment;
     workspaces?: Readonly<Record<string, import('../environments/workspace.js').Workspace>>;
     /** Defaults to the installed Node worker on this host. Supply its absolute path in a remote image. */
     command?: SessionCommand;
-    settings: NativeSettings<string> | ((agent: Agent, activation: Activation) => NativeSettings<string>);
+    settings: Settings | ((agent: Agent, activation: Activation) => Settings);
     /** Omit to use the tool routes declared by the author policy. An explicit empty list exposes none. */
     tools?: readonly SessionTool[];
     observe?: (event: SessionEvent) => void;
@@ -1278,11 +1289,12 @@ export interface MemberSession {
         sessionId: string;
     };
 }
-export declare function validateSettings(settings: NativeSettings<string>, external: boolean): void;
+export declare function validateSettings(input: Settings, external: boolean, trustedLocal?: boolean): NativeSettings<string>;
 export declare function runSession(options: SessionOptions & {
     command: SessionCommand;
     external: boolean;
 }, session: MemberSession, cause: Cause, port: AgentPort, signal: AbortSignal, received?: (turn: Activation) => void): Promise<'settled' | 'failed' | 'unknown'>;
+export {};
 ```
 
 ## src/sessions/local-codex.ts

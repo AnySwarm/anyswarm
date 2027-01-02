@@ -18,8 +18,7 @@ The settings choose backend, model, reasoning effort, Responses base URL,
 activation credential, workspace policy, optional native executable and optional
 Pi SDK module. Native executable and module overrides must be absolute paths.
 The default paths point into the explicit native-client image. Missing clients
-fail with `UNAVAILABLE`; the Worker does not select a different backend or read
-an operator's model account.
+fail with `UNAVAILABLE`. Account access requires explicit deployment selection.
 
 Validation checks the Agent and activation belong to the same Run, positive
 integer generations, nonempty identities, model and effort, a credential, a
@@ -110,7 +109,7 @@ supply the final result.
 
 ## Pi
 
-The adapter dynamically imports the explicitly installed Pi SDK. Its
+The adapter dynamically imports the explicitly installed Pi SDK. By default its
 ModelRuntime has a private auth location, no user models file and network model
 catalog discovery disabled. It registers one explicit Responses provider and
 selects the exact requested model and thinking level. A fallback notice,
@@ -118,6 +117,38 @@ different model/provider, changed thinking level or mismatched restored session
 fails before prompting. The explicit route declares a 200,000-token context and
 32,768-token per-response maximum. These are native route defaults, not a request
 count or work-window budget.
+
+With [local piProfile selection](32-sessions.md#public-setup-and-deployment-choices),
+the Host checks trust at setup and on every activation. It supplies the directory
+and provider plus inert placeholders for the existing wire format. The Worker
+passes the selected directory's `models.json` and `auth.json` to Pi ModelRuntime,
+leaves the model cache private, disables discovery and skips explicit provider
+registration. The SDK resolves provider credentials and extra HTTP headers.
+The Host never reads their values. Before authentication the Worker requires
+an explicit provider, exactly one matching model ID and an HTTP(S) base URL
+declared on that model or provider in `models.json`. The SDK's resolved provider,
+model and endpoint must match that declaration. A built-in catalog entry or
+stored login alone cannot authorize a route. The Worker checks authentication
+and verifies the returned session before saving its identity or prompting.
+For either account or explicit routing, a missing or changed session model
+base URL fails with `CONFLICT`. The Worker compares the URL with the selected
+endpoint saved before session creation, even if the SDK mutates its model object.
+The `native.failure` event reports `PI_PROFILE_MISSING` for a missing models file,
+SDK configuration error or unavailable model, and `MISSING_LOGIN` for missing
+authentication. It omits SDK diagnostics. A digest of directory and provider
+binds the saved thread to this selection. Changing either or switching between
+explicit and account routes on resume fails with `CONFLICT`.
+
+Set `ANYSWARM_TEST_PI_MODULE` to the absolute Pi SDK entry when running
+`npm run test:focus -- test/cutover/native-sessions/worker.test.ts` to exercise
+header delivery and HTTP 401 handling with synthetic credentials at a local endpoint.
+
+For both new and reopened sessions, the Worker wraps the Pi SessionManager's
+`appendMessage` before session creation. Failed or aborted assistant messages
+retain their stop reason and usage, with empty content and a fixed
+`UNAVAILABLE` error. This prevents HTTP error bodies and echoed headers from
+entering JSONL before the observer receives the event. Existing files are
+not rewritten.
 
 A custom ResourceLoader supplies no discovered extensions, skills, prompts,
 context files or themes. Optional deployment instructions replace the system

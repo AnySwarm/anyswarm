@@ -2490,7 +2490,7 @@
     "chapters": [
       "32-sessions.md"
     ],
-    "sha256": "bc0ec94151fe98e92c0658def11a5806befdb5881edaa350e57dea2170324b60"
+    "sha256": "69e4915839685db4f51617df7d89ba529edf0f6a50510c0055431b52f628c695"
   },
   {
     "path": "src/core/activations/index.ts",
@@ -2756,7 +2756,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "a457ce50915c6a68e40af5010d2989d2534ed5e90e50b0b9e2ac356a0bb76496"
+    "sha256": "d8716853ab6504c2c1340694ca29a41688263649eaebce68023655d95674bec5"
   },
   {
     "path": "src/native-sessions/local-codex.ts",
@@ -2783,7 +2783,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "e17040316868f7b01f34b8c76412e8afec4213da033bdc06be81712e514a504e"
+    "sha256": "66d8791a16b4c3f30d7e3a31d85dc5d35487ff95188ebbe8108e0df39cad50ba"
   },
   {
     "path": "src/native-sessions/projection.ts",
@@ -2810,7 +2810,7 @@
       "34-native-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "6e020eeb962e0ba5e3c7735e8ce3641d152424504c8da3ece6367ac0b2cd4d68"
+    "sha256": "697e9d72357d46b569e45a34608ae0bb679b7ea4512c9f059c2949d297241724"
   },
   {
     "path": "src/process/artifacts.ts",
@@ -2903,7 +2903,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "d84ed4cf63dd16bfb33a826499c147ec9da1fb2eff2cd127e8f03832ab43c456"
+    "sha256": "0b5fced544616fe46f256ca758ec12acf08932b20afd2e72bc3a41a69a097e51"
   },
   {
     "path": "src/sessions/local-codex.ts",
@@ -2927,7 +2927,7 @@
       "32-sessions.md",
       "08-prompts.md"
     ],
-    "sha256": "642b0f080fa77e608989a907aef9fa968bcd69099372a712ba8dc4e208f9300f"
+    "sha256": "876f12b025d93666b7ea65a304fa12553dd498df3e85bc205756b589dcb12ea5"
   },
   {
     "path": "tsconfig.json",

@@ -18,6 +18,7 @@ export type NativeState = {
   effort: string;
   id: string;
   file?: string;
+  piRoute?: string;
 };
 
 /** Serialize calls for one line-oriented Host channel even if the native client invokes concurrently. */
@@ -45,6 +46,8 @@ export function digest(value: unknown): string {
 }
 
 export function validate(input: NativeInput) {
+  if (input?.settings?.backend === 'pi' && !input.settings.piProfile &&
+      (!input.settings.baseUrl || input.settings.baseUrl === 'https://pi.invalid')) throw Error('PI_PROFILE_MISSING');
   if (input.type !== 'start' || input.self?.kind !== 'agent' || input.activation?.kind !== 'activation' ||
       input.self.run !== input.activation.run || !Number.isSafeInteger(input.self.generation) ||
       input.self.generation < 1 || !Number.isSafeInteger(input.activation.generation) || input.activation.generation < 1)
@@ -53,6 +56,10 @@ export function validate(input: NativeInput) {
     input.settings.model, input.settings.effort, input.settings.apiKey]) text(value);
   if (!['codex', 'pi', 'dsh', 'freehand'].includes(input.settings.backend) ||
       !['tools-only', 'writable'].includes(input.settings.workspace)) throw Error('INVALID');
+  const profile = input.settings.piProfile;
+  if (profile !== undefined && (input.settings.backend !== 'pi' || !isAbsolute(text(profile?.directory)) ||
+      !text(profile.provider).trim() || input.settings.apiKey !== 'local-sign-in' ||
+      input.settings.baseUrl !== 'https://pi.invalid' || input.settings.localAuth)) throw Error('INVALID');
   const endpoint = new URL(input.settings.baseUrl);
   if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password ||
       endpoint.search || endpoint.hash) throw Error('INVALID');
@@ -73,9 +80,12 @@ export class StateStore {
   readonly owner: string;
   readonly cwd: string;
   readonly file: string;
+  readonly piRoute?: string;
   readonly previous: NativeState | undefined;
 
   constructor(readonly input: NativeInput, home = process.env.HOME, cwd = process.cwd()) {
+    const profile = input.settings.piProfile;
+    if (profile) this.piRoute = digest([profile.directory, profile.provider]);
     this.cwd = realpathSync(cwd);
     if (!home || !isAbsolute(home)) throw Error('INVALID');
     this.owner = digest([input.self.run, input.self.id, input.self.generation]);
@@ -85,7 +95,7 @@ export class StateStore {
     try {
       const saved = object(JSON.parse(readFileSync(this.file, 'utf8')));
       if (saved.owner !== this.owner || saved.cwd !== this.cwd || saved.backend !== input.settings.backend ||
-          saved.model !== input.settings.model || saved.effort !== input.settings.effort)
+          saved.piRoute !== this.piRoute || saved.model !== input.settings.model || saved.effort !== input.settings.effort)
         throw Error('CONFLICT');
       text(saved.id);
       this.previous = saved as NativeState;
@@ -98,7 +108,7 @@ export class StateStore {
     text(id);
     const saved: NativeState = {
       owner: this.owner, cwd: this.cwd, backend: this.input.settings.backend,
-      model: this.input.settings.model, effort: this.input.settings.effort, id,
+      piRoute: this.piRoute, model: this.input.settings.model, effort: this.input.settings.effort, id,
       ...(file === undefined ? {} : { file }),
     };
     const next = this.file + '.next';
