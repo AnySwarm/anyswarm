@@ -110,25 +110,62 @@ test('Pi account selection requires a trusted built-in local worker and one unam
     { code: 'INVALID' });
 });
 
+test('Pi rejects missing declarations before a default SDK model or stored login can be used', async t => {
+  const f = fixture(t);
+  const sdk = join(f.root, 'fallback.mjs');
+  writeFileSync(sdk, `
+    export const ModelRuntime = { async create() {
+      return {
+        getError() {}, checkAuth() { return { type: 'api_key' } },
+        getModel() { return { provider: 'openai', id: 'gpt-4o', baseUrl: 'https://api.openai.com/v1' } }
+      };
+    }};
+    export const SessionManager = { create() { throw Error('CONFLICT') } };
+  `);
+  writeFileSync(join(f.root, 'auth.json'), JSON.stringify({ openai: { type: 'api_key', key: 'synthetic-login' } }));
+  const settings = validateSettings({ ...piSettings(f.root, sdk), model: 'gpt-4o',
+    piProfile: { directory: f.root, provider: 'openai' } }, false, true);
+  const input: NativeInput = { ...f.base, settings: { ...settings, backend: 'pi' } };
+  const missing = async () => {
+    const result = await turn(f, input);
+    assert.equal(result.code, 1);
+    assert.equal(result.stderr, '');
+    assert.deepEqual(result.frames, [{ type: 'event', name: 'native.failure', data: { code: 'PI_PROFILE_MISSING' } }]);
+  };
+  for (const providers of [{}, { openai: { models: [] } }, { openai: { models: [{ id: 'other' }] } },
+    { openai: { models: [{ id: 'gpt-4o' }] } },
+    { openai: { baseUrl: 'https://private.invalid/v1', models: [{ id: 'gpt-4o' }] } }]) {
+    writeFileSync(join(f.root, 'models.json'), JSON.stringify({ providers }));
+    await missing();
+  }
+  delete input.settings.piProfile;
+  assert.throws(() => validateSettings(input.settings, false, true), { code: 'PI_PROFILE_MISSING' });
+  await missing();
+});
+
 test('Pi worker resolves the selected SDK profile, fails closed and keeps credentials out of frames', async t => {
   const f = fixture(t);
   const sdk = join(f.root, 'pi.mjs');
   writeFileSync(sdk, `
-    import { readFileSync } from 'node:fs';
+    import { readFileSync, writeFileSync } from 'node:fs';
     export const ModelRuntime = { async create({modelsPath, authPath, allowModelNetwork}) {
       if (allowModelNetwork || authPath !== ${JSON.stringify(join(f.root, 'auth.json'))}) throw Error();
       const config = JSON.parse(readFileSync(modelsPath, 'utf8'));
       return {
         getError() {},
-        getModel(provider, id) { return config.providers[provider]?.models.find(m => m.id === id) },
+        getModel(provider, id) { return { provider, id, baseUrl: config.providers[provider].baseUrl } },
         checkAuth(provider) { return config.providers[provider].apiKey ? {type:'api_key'} : undefined },
       };
     }};
-    export const SessionManager = {create(){return {}}};
+    export const SessionManager = {create(){return {appendMessage(message){
+      writeFileSync(${JSON.stringify(f.log)}, JSON.stringify(message));
+    }}}};
     export const SettingsManager = {inMemory(){return {}}};
     export function createExtensionRuntime(){return {}}
     export async function createAgentSession(o) {
       let emit;
+      o.sessionManager.appendMessage({ role:'assistant', stopReason:'error',
+        errorMessage:'401 synthetic-api-key', content:[{ text:'synthetic-actor' }], details:'auth-echo' });
       return {session:{
         sessionId:'thread', sessionFile:o.agentDir+'/sessions/t.jsonl', model:o.model, thinkingLevel:o.thinkingLevel,
         subscribe(fn){emit=fn; return ()=>{}}, dispose(){},
@@ -147,7 +184,7 @@ test('Pi worker resolves the selected SDK profile, fails closed and keeps creden
   };
   await check('PI_PROFILE_MISSING');
   const save = (apiKey?: string) => writeFileSync(join(f.root, 'models.json'), JSON.stringify({
-    providers: { 'private-test': { apiKey, models: [{ provider: 'private-test', id: 'test-model' }] } },
+    providers: { 'private-test': { apiKey, baseUrl: 'https://private.invalid/v1', models: [{ id: 'test-model' }] } },
   }));
   save();
   await check('MISSING_LOGIN');
@@ -155,11 +192,14 @@ test('Pi worker resolves the selected SDK profile, fails closed and keeps creden
   const result = await turn(f, input);
   assert.equal(result.code, 0);
   assert(!JSON.stringify({ input, result }).includes('synthetic-api-key'));
+  assert.deepEqual(JSON.parse(readFileSync(f.log, 'utf8')), {
+    role: 'assistant', stopReason: 'error', content: [], errorMessage: 'UNAVAILABLE',
+  });
   input.settings.piProfile = { directory: f.root, provider: 'another' };
   await check('CONFLICT');
 });
 
-test('installed Pi SDK forwards provider headers and API key on a streaming Responses request',
+for (const status of [200, 401]) test('installed Pi SDK sends provider headers and protects credentials on HTTP ' + status,
   { skip: !process.env.ANYSWARM_TEST_PI_MODULE }, async t => {
     const f = fixture(t);
     let received = 0;
@@ -174,6 +214,11 @@ test('installed Pi SDK forwards provider headers and API key on a streaming Resp
         return;
       }
       received++;
+      if (status === 401) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { message: 'auth-echo synthetic-actor synthetic-api-key' } }));
+        return;
+      }
       const item = { type: 'message', id: 'msg', role: 'assistant', status: 'completed',
         content: [{ type: 'output_text', text: 'ok', annotations: [] }] };
       const response = { id: 'res', object: 'response', created_at: 1, model: 'test-model', status: 'completed',
@@ -200,13 +245,23 @@ test('installed Pi SDK forwards provider headers and API key on a streaming Resp
     } } }));
     const settings = validateSettings(piSettings(f.root, process.env.ANYSWARM_TEST_PI_MODULE!), false, true);
     const result = await turn(f, { ...f.base, settings: { ...settings, backend: 'pi' } }, { shared: true });
-    assert(!/synthetic-api-key|synthetic-actor/.test(JSON.stringify({ settings, result })));
-    assert.equal(result.code, 0);
+    const secret = /synthetic-api-key|synthetic-actor|auth-echo|401 Unauthorized/;
+    assert(!secret.test(JSON.stringify({ settings, result })));
+    assert.equal(result.code, status === 200 ? 0 : 1);
+    let persisted = false;
     for (const file of readdirSync(f.home, { recursive: true, encoding: 'utf8' })) {
-      if (/\.jsonl?$/.test(file)) assert(!/synthetic-api-key|synthetic-actor/.test(readFileSync(join(f.home, file), 'utf8')));
+      if (!/\.jsonl?$/.test(file)) continue;
+      const body = readFileSync(join(f.home, file), 'utf8');
+      assert(!secret.test(body), 'credential or HTTP failure detail persisted');
+      if (file.endsWith('.jsonl') && body.includes('"role":"assistant"')) {
+        persisted = true;
+        assert(body.includes(status === 200 ? '"text":"ok"' : '"errorMessage":"UNAVAILABLE"'));
+      }
     }
+    assert(persisted);
     assert.equal(received, 1);
-    assert.deepEqual(result.frames.at(-1), { type: 'final', text: 'ok' });
+    if (status === 200) assert.deepEqual(result.frames.at(-1), { type: 'final', text: 'ok' });
+    else assert.deepEqual(result.frames.at(-1), { type: 'event', name: 'native.failure', data: { code: 'UNAVAILABLE' } });
   });
 
 test('native Worker exposes a granted tool, returns its result and resumes only its owner', async t => {
@@ -333,7 +388,7 @@ test('a Pi abort or output failure cannot reuse a previous assistant answer as a
     writeFileSync(module, `
       let listener;
       export const ModelRuntime={create:async()=>({registerProvider(){},getModel(){return {id:'test-model',provider:'anyswarm'}}})};
-      export const SessionManager={create(){return {}},open(){return {}}};
+      export const SessionManager={create(){return {appendMessage(){}}},open(){return {appendMessage(){}}}};
       export const SettingsManager={inMemory(){return {}}};
       export function createExtensionRuntime(){return {}}
       export async function createAgentSession(options){return {session:{

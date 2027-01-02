@@ -44,6 +44,9 @@ function nonempty(value: unknown): value is string {
 
 export function validateSettings(input: Settings, external: boolean, trustedLocal?: boolean): NativeSettings<string> {
   let settings: NativeSettings<string>;
+  if (!external && input?.backend === 'pi' && !input.piProfile &&
+      (!('baseUrl' in input) || !nonempty(input.baseUrl) || input.baseUrl === 'https://pi.invalid'))
+    throw Object.assign(Error('PI_PROFILE_MISSING'), { code: 'PI_PROFILE_MISSING' });
   if (input && input.piProfile !== undefined) {
     if (!trustedLocal || external) throw failure('UNSUPPORTED');
     if (input.backend !== 'pi' || !nonempty(input.piProfile?.directory) || !isAbsolute(input.piProfile.directory) ||

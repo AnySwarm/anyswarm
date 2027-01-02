@@ -1,4 +1,4 @@
-import { mkdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { providerProjection } from './projection.js';
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,15 +24,49 @@ type PiRuntime = {
   getError(): string | undefined;
   checkAuth(provider: string): Promise<{ type: string } | undefined>;
   registerProvider(name: string, options: object): void;
-  getModel(provider: string, id: string): unknown;
+  getModel(provider: string, id: string): { id: string; provider: string; baseUrl: string } | undefined;
 };
+type PiManager = { appendMessage(message: Record<string, unknown>): string };
 type PiModule = {
   createAgentSession(options: object): Promise<{ session: PiSession; modelFallbackMessage?: string }>;
   createExtensionRuntime(): unknown;
   ModelRuntime: { create(options: object): Promise<PiRuntime> };
   SettingsManager: { inMemory(options: object): unknown };
-  SessionManager: { create(cwd: string, directory: string): unknown; open(file: string): unknown };
+  SessionManager: { create(cwd: string, directory: string): PiManager; open(file: string): PiManager };
 };
+
+// Pi merges its built-in catalog with models.json. A successful lookup alone
+// says nothing about whether this account explicitly declared the route.
+function declaredEndpoint(path: string, provider: string, id: string): string {
+  try {
+    const providers = object(JSON.parse(readFileSync(path, 'utf8')).providers);
+    if (!Object.hasOwn(providers, provider)) throw Error();
+    const route = object(providers[provider]);
+    if (!Array.isArray(route.models)) throw Error();
+    const matches = route.models.filter(model => model?.id === id);
+    if (matches.length !== 1) throw Error();
+    const endpoint = text(matches[0].baseUrl ?? route.baseUrl);
+    const url = new URL(endpoint);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash)
+      throw Error();
+    return endpoint;
+  } catch {
+    // Never include parser diagnostics, which may contain credential values.
+    throw Error('PI_PROFILE_MISSING');
+  }
+}
+
+// Pi persists messages before a session observer can redact them. Keep the
+// original failure in memory for Pi's control flow, and store only safe fields.
+function protectHistory(manager: PiManager) {
+  const append = manager.appendMessage.bind(manager);
+  manager.appendMessage = message => {
+    const { role, stopReason, api, provider, model, usage, timestamp } = message;
+    if (role !== 'assistant' || (stopReason !== 'error' && stopReason !== 'aborted' && !message.errorMessage))
+      return append(message);
+    return append({ role, stopReason, api, provider, model, usage, timestamp, content: [], errorMessage: 'UNAVAILABLE' });
+  };
+}
 
 // Pi constructs its own cwd and documentation sections after the session
 // envelope is accepted. Protect the serialized provider request too, including
@@ -59,7 +93,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
   const profile = settings.piProfile;
   const provider = profile?.provider ?? 'anyswarm';
   const modelsPath = profile ? join(profile.directory, 'models.json') : null;
-  if (modelsPath && !statSync(modelsPath, { throwIfNoEntry: false })?.isFile()) throw Error('PI_PROFILE_MISSING');
+  const endpoint = modelsPath ? declaredEndpoint(modelsPath, provider, settings.model) : undefined;
   const runtime = await sdk.ModelRuntime.create({
     authPath: join(profile?.directory ?? store.directory, 'auth.json'), modelsPath,
     modelsStorePath: join(store.directory, 'models-store.json'), allowModelNetwork: false, refreshOnCreate: false,
@@ -74,7 +108,8 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
   });
   const model = runtime.getModel(provider, settings.model);
   if (!model) throw Error(profile ? 'PI_PROFILE_MISSING' : 'UNAVAILABLE');
-  if (profile && runtime.getError()) throw Error('PI_PROFILE_MISSING');
+  if (profile && (runtime.getError() || model.provider !== provider || model.id !== settings.model ||
+      model.baseUrl !== endpoint)) throw Error('PI_PROFILE_MISSING');
   if (profile && !(await runtime.checkAuth(provider))) throw Error('MISSING_LOGIN');
   const sessions = join(store.directory, 'sessions');
   mkdirSync(sessions, { recursive: true, mode: 0o700 });
@@ -84,6 +119,7 @@ export async function piTurn(input: NativeInput, store: StateStore, invoke: Invo
   }
   const manager = store.previous
     ? sdk.SessionManager.open(text(store.previous.file)) : sdk.SessionManager.create(store.cwd, sessions);
+  protectHistory(manager);
   const resourceLoader = {
     getExtensions: () => ({ extensions: [], errors: [], runtime: sdk.createExtensionRuntime() }),
     getSkills: () => ({ skills: [], diagnostics: [] }),

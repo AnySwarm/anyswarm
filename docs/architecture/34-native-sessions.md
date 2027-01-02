@@ -124,8 +124,12 @@ and provider plus inert placeholders for the existing wire format. The Worker
 passes the selected directory's `models.json` and `auth.json` to Pi ModelRuntime,
 leaves the model cache private, disables discovery and skips explicit provider
 registration. The SDK resolves provider credentials and extra HTTP headers.
-The Host never reads their values. The Worker requests the exact provider and
-model, checks authentication and verifies the returned session before prompting.
+The Host never reads their values. Before authentication the Worker requires
+an explicit provider, exactly one matching model ID and an HTTP(S) base URL
+declared on that model or provider in `models.json`. The SDK's resolved provider,
+model and endpoint must match that declaration. A built-in catalog entry or
+stored login alone cannot authorize a route. The Worker checks authentication
+and verifies the returned session before prompting.
 The `native.failure` event reports `PI_PROFILE_MISSING` for a missing models file,
 SDK configuration error or unavailable model, and `MISSING_LOGIN` for missing
 authentication. It omits SDK diagnostics. A digest of directory and provider
@@ -134,7 +138,14 @@ explicit and account routes on resume fails with `CONFLICT`.
 
 Set `ANYSWARM_TEST_PI_MODULE` to the absolute Pi SDK entry when running
 `npm run test:focus -- test/cutover/native-sessions/worker.test.ts` to exercise
-header delivery with synthetic credentials and a local streaming endpoint.
+header delivery and HTTP 401 handling with synthetic credentials at a local endpoint.
+
+For both new and reopened sessions, the Worker wraps the Pi SessionManager's
+`appendMessage` before session creation. Failed or aborted assistant messages
+retain their stop reason and usage, with empty content and a fixed
+`UNAVAILABLE` error. This prevents HTTP error bodies and echoed headers from
+entering JSONL before the observer receives the event. Existing files are
+not rewritten.
 
 A custom ResourceLoader supplies no discovered extensions, skills, prompts,
 context files or themes. Optional deployment instructions replace the system

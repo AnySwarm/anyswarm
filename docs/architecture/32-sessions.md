@@ -42,7 +42,9 @@ const peer = sessionProfile({
 ```
 
 Use the provider name from the directory's `models.json` and the exact model
-ID within that provider. Only the built-in Worker on a trusted local
+ID within that provider. Declare the endpoint as `baseUrl` on the provider or
+model. Missing selections and SDK defaults that differ from this declaration
+fail with `PI_PROFILE_MISSING`. Only the built-in Worker on a trusted local
 environment accepts this option. Remote environments and command overrides
 fail with `UNSUPPORTED`. Mixing routes or using a relative directory fails
 with `INVALID`. Keep the directory outside member-controlled workspaces.

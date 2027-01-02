@@ -46,6 +46,8 @@ export function digest(value: unknown): string {
 }
 
 export function validate(input: NativeInput) {
+  if (input?.settings?.backend === 'pi' && !input.settings.piProfile &&
+      (!input.settings.baseUrl || input.settings.baseUrl === 'https://pi.invalid')) throw Error('PI_PROFILE_MISSING');
   if (input.type !== 'start' || input.self?.kind !== 'agent' || input.activation?.kind !== 'activation' ||
       input.self.run !== input.activation.run || !Number.isSafeInteger(input.self.generation) ||
       input.self.generation < 1 || !Number.isSafeInteger(input.activation.generation) || input.activation.generation < 1)
